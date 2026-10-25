@@ -207,7 +207,7 @@ Recall truthfully reports `busy` when bounded admission expires; no duplicate
 model is loaded. Host/provider wrappers must not retain another model lock across
 the whole indexing invocation.
 
-`recall(access,query,*,now_ms,limit=8,max_chars=4096,recent_context=())` returns
+`recall(access,query,*,now_ms,limit=8,max_chars=4096,recent_context=(),minimum_semantic_score=None)` returns
 `RecallResult(candidates,coverage,change_seq)`. Both channels filter scope/state
 before top-k. Vectors are versioned SQLite BLOBs; exact normalized cosine is
 computed in NumPy batches of at most 256 vectors with bounded top-k state. Search
@@ -229,6 +229,15 @@ explicit, bounded policy for its configured model; the core imposes no universal
 gate. Revalidation retains this retrieval evidence while rereading current
 authoritative content. E5 absolute scores are not probabilities; no
 universal cutoff or quality benchmark is asserted by this implementation.
+For automatic use the Host may supply a per-request `minimum_semantic_score`
+(finite cosine in `[-1,1]`). This requires actual semantic evidence at or above
+that floor **before** the final fused-rank result limit and character budget;
+lexical-only or lower-cosine candidates cannot crowd out admitted semantic-only
+results. Omitted/default `None` preserves explicit rank-only candidate search.
+The Host still owns model/profile selection and relevance policy. The existing
+constructor `semantic_threshold` remains an optional semantic-channel floor
+before fusion; a lower request floor cannot restore evidence it excluded. Hosts
+using request admission should normally leave the constructor floor as `None`.
 Coverage is `ready`, `partial`, `unavailable`, `failed` or `busy`, with counts,
 scanned vectors, deadline and character-budget omissions.
 

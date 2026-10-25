@@ -719,9 +719,15 @@ class MemoryStore:
 
     def recall(self, access: AccessScope, query: str, *, now_ms: int,
                limit: int = 8, max_chars: int = 4096,
-               recent_context: Sequence[str] = ()) -> RecallResult:
+               recent_context: Sequence[str] = (),
+               minimum_semantic_score: float | None = None) -> RecallResult:
         self._access(access)
-        if not isinstance(query, str) or len(query) > self._max_text_chars or not 1 <= limit <= 100 or not 0 <= max_chars <= 100000:
+        if (not isinstance(query, str) or len(query) > self._max_text_chars
+                or not 1 <= limit <= 100 or not 0 <= max_chars <= 100000
+                or (minimum_semantic_score is not None
+                    and (isinstance(minimum_semantic_score, bool)
+                         or not isinstance(minimum_semantic_score, (int, float))
+                         or not -1 <= minimum_semantic_score <= 1))):
             raise MemoryValidationError("invalid_recall_options")
         candidate_limit = max(20, limit * 4)
         where, params = self._where(access)
@@ -786,13 +792,19 @@ class MemoryStore:
             self._check()
             candidates = []
             for mid in sorted(ranks, key=lambda key: (-ranks[key], key)):
+                # Automatic admission precedes final item/payload budgets.
+                # Otherwise below-floor lexical+RRF hits could consume the
+                # whole budget before a relevant semantic-only candidate.
+                cosine = semantic_scores.get(mid)
+                if minimum_semantic_score is not None and (cosine is None or cosine < minimum_semantic_score):
+                    continue
                 try:
                     row = self._get(access, mid)
                 except MemoryNotFound:
                     continue
                 if row["state"] == "active":
                     m = self._memory(row)
-                    candidates.append(RecallCandidate(m.memory_id, m.row_version, m.text, m.kind, m.condition, m.scope, m.source, ranks[mid], semantic_scores.get(mid), mid in lexical_ids))
+                    candidates.append(RecallCandidate(m.memory_id, m.row_version, m.text, m.kind, m.condition, m.scope, m.source, ranks[mid], cosine, mid in lexical_ids))
             result = self.revalidate(access, candidates, now_ms=now_ms, max_chars=max_chars, limit=limit)
             coverage = replace(result.coverage, semantic=semantic_error or result.coverage.semantic,
                                scanned_vectors=scanned, scan_limited=scan_limited,

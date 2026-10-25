@@ -562,6 +562,51 @@ def test_raw_query_is_prepared_and_relevance_evidence_survives_revalidation(tmp_
         assert store.revalidate(ACCESS, result.candidates, now_ms=3).candidates == result.candidates
 
 
+@pytest.mark.parametrize("max_chars", [4096, len("面试 distractor-0")])
+def test_request_admission_precedes_final_item_and_payload_budgets(tmp_path, max_chars):
+    class Distractors(SyntheticEmbedder):
+        def _vector(self, text):
+            if "distractor" in text:
+                return [.7, .714142842854285, 0]
+            return [1, 0, 0]
+
+    with MemoryStore(tmp_path / "memory.sqlite", embedder=Distractors()) as store:
+        wanted = save(store, "面接の練習")
+        for n in range(5):
+            save(store, f"面试 distractor-{n}", op=f"distractor-{n}")
+        store.run_index_batch()
+        raw = store.recall(ACCESS, "面试", now_ms=2, limit=4, max_chars=max_chars)
+        assert raw.candidates and wanted.memory_id not in {c.memory_id for c in raw.candidates}
+        assert all(c.lexical_match and c.semantic_score < .84 for c in raw.candidates)
+        admitted = store.recall(ACCESS, "面试", now_ms=2, limit=4, max_chars=max_chars,
+                                minimum_semantic_score=.84)
+        assert [c.memory_id for c in admitted.candidates] == [wanted.memory_id]
+        assert admitted.candidates[0].semantic_score == pytest.approx(1)
+        assert not admitted.candidates[0].lexical_match
+
+
+def test_request_admission_requires_semantic_evidence_and_keeps_constructor_floor(tmp_path):
+    with MemoryStore(tmp_path / "memory.sqlite") as store:
+        save(store)
+        assert store.recall(ACCESS, "coffee", now_ms=2).candidates
+        assert not store.recall(ACCESS, "coffee", now_ms=2, minimum_semantic_score=.84).candidates
+        with pytest.raises(MemoryValidationError, match="invalid_recall_options"):
+            store.recall(ACCESS, "coffee", now_ms=2, minimum_semantic_score=float("nan"))
+        store.configure_embedder(SyntheticEmbedder())
+        store.run_index_batch()
+        assert store.recall(ACCESS, "coffee", now_ms=2, minimum_semantic_score=.84).candidates
+    # A lower per-request floor does not restore vectors excluded by the
+    # explicit constructor floor; neither option is a default relevance policy.
+    class BelowFloor(SyntheticEmbedder):
+        def embed_query(self, query):
+            return [0, .4358898943540673, .9]
+
+    with MemoryStore(tmp_path / "memory.sqlite", embedder=BelowFloor(), semantic_threshold=.95) as store:
+        store.run_index_batch()
+        assert store.recall(ACCESS, "coffee", now_ms=3).candidates[0].lexical_match
+        assert not store.recall(ACCESS, "coffee", now_ms=3, minimum_semantic_score=.84).candidates
+
+
 def test_prepare_snapshot_and_operation_recovery_preserve_receipt_semantics(tmp_path):
     db = tmp_path / "memory.sqlite"
     source = SourceSpan("synthetic", "record", 1, 2, 9)
