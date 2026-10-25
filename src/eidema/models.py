@@ -97,6 +97,20 @@ class OperationResult:
 
 
 @dataclass(frozen=True)
+class MutationPreview:
+    source_spans: tuple[SourceSpan, ...]
+    memory_ids: tuple[str, ...] = ()
+    replay: OperationResult | None = None
+
+
+@dataclass(frozen=True)
+class SourcePolicySnapshot:
+    exclusions: tuple[SourceSpan, ...]
+    retirements: tuple[SourceRetirement, ...]
+    change_seq: int
+
+
+@dataclass(frozen=True)
 class RecallCandidate:
     memory_id: str
     row_version: int
@@ -106,6 +120,8 @@ class RecallCandidate:
     scope: MemoryScope
     source: SourceSpan | None
     score: float = 0.0
+    semantic_score: float | None = None
+    lexical_match: bool = False
 
 
 @dataclass(frozen=True)

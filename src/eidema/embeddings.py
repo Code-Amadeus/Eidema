@@ -20,6 +20,10 @@ class Embedder(Protocol):
     def embed_query(self, query: str) -> Sequence[float]:
         ...
 
+    def prepare_query(self, query: str, *, context: Sequence[str] = ()) -> str:
+        """Fit current input first, then optional context, to the model tokenizer."""
+        ...
+
 
 def normalized(vector: Sequence[float], dimensions: int) -> list[float]:
     values = [float(v) for v in vector]
@@ -29,6 +33,47 @@ def normalized(vector: Sequence[float], dimensions: int) -> list[float]:
     if norm == 0:
         raise ValueError("zero_embedding")
     return [v / norm for v in values]
+
+
+def prepare_embedding_query(tokenizer, query: str, *, max_tokens: int,
+                            context: Sequence[str] = (), prefix: str = "query: ") -> str:
+    """Fit actual tokenizer input, current query before optional context.
+
+    Fast-tokenizer offsets avoid assumptions about bytes, scripts or code.
+    The final measurement covers special tokens and boundary retokenization.
+    Hosts sharing a model can reuse this without constructing another adapter.
+    """
+    def fits(text):
+        return len(tokenizer.encode(prefix + text, truncation=False)) <= max_tokens
+
+    if not fits(""):
+        raise ValueError("query_prefix_exceeds_budget")
+
+    def fit(text):
+        if fits(text):
+            return text
+        encoded = tokenizer(prefix + text, add_special_tokens=True,
+                            truncation=False, return_offsets_mapping=True)
+        offsets = encoded["offset_mapping"][:max_tokens]
+        end = max((end for start, end in offsets if end > start), default=len(prefix))
+        bounded = text[:max(0, end - len(prefix))]
+        while bounded and not fits(bounded):
+            bounded = bounded[:-1]
+        return bounded
+
+    prepared = fit(query)
+    if prepared != query:
+        return prepared
+    for recent in context:
+        if not isinstance(recent, str) or not recent.strip():
+            continue
+        combined = prepared + "\n" + recent
+        bounded = fit(combined)
+        if len(bounded) > len(prepared):
+            prepared = bounded
+        if bounded != combined:
+            break
+    return prepared
 
 
 class LocalE5Embedder:
@@ -91,3 +136,13 @@ class LocalE5Embedder:
             raise ValueError("query_too_long")
         return self._model.encode(text, normalize_embeddings=True,
                                   show_progress_bar=False).tolist()
+
+    def prepare_query(self, query: str, *, context: Sequence[str] = ()) -> str:
+        """Bound the actual prefixed input, including tokenizer special tokens.
+
+        Keep the leading current input before spending remaining capacity on
+        optional recent context. Token offsets avoid assumptions about bytes,
+        scripts or code syntax; the final check also covers boundary retokenizing.
+        """
+        return prepare_embedding_query(self._tokenizer, query, max_tokens=self._max_tokens,
+                                       context=context)

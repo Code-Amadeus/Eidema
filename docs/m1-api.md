@@ -47,11 +47,14 @@ with MemoryStore("memory.sqlite") as store:
 
 One live managed owner is allowed per database. A content-free `.owner` file has
 an OS advisory lock for the store lifetime, including across processes. All
-managed writes, FTS updates, vacuum and WAL checkpoints use the owner's one
+managed writes, FTS updates and WAL checkpoints use the owner's one
 connection/lock. Hosts must not write/checkpoint through other connections or
 replace an online database with an old backup. Use all synchronous methods off
 the conversation event loop, behind a bounded Host worker. Model work never holds
-a write transaction. Store close waits for the one embedding operation.
+a write transaction. `synchronous=FULL` remains enabled. Owner-connection
+`wal_autocheckpoint=256` regularly recycles WAL during ordinary sustained writes;
+long external readers can delay recycling. Store close waits for bounded index
+work and the one active embedding unit.
 
 The operations are:
 
@@ -90,6 +93,24 @@ The operations are:
   still show it. This adds no persisted truth, physical deletion or automatic
   overlap cascade. It is separate from irreversible forget exclusions: forgetting
   the family removes the derived retirement and retains source exclusions.
+- `source_policy(access)` returns one atomic owner-lock
+  `SourcePolicySnapshot(exclusions,retirements,change_seq)` for the whole current
+  user, across character/project switches. It contains coordinates and reasons,
+  never memory bodies.
+- `prepare_mutation(access,target_id,expected_version,*,operation_id,item_id,kind,confirmed_targets=None)`
+  accepts `kind='correct'` or `'forget'` and returns
+  `MutationPreview(source_spans,memory_ids,replay)`. Existing operation outcomes
+  are resolved before looking up a possibly deleted target. A fresh correction
+  previews the exact active target's origin and ID; a fresh forget previews all
+  affected origins and active heads, with the same confirmation checks as
+  `forget`. This read is not a reservation. Host durably records these exact
+  content-free coordinates/IDs before calling the mutator, which rechecks its
+  invariants transactionally. Existing retirement lineage is in `source_policy`.
+- `operation_status(access,*,operation_id,item_id)` returns an existing
+  `OperationResult` with `replayed=True`, or `None` for no committed key. After
+  reacquiring exclusive store ownership on restart, Host uses this and a fresh
+  source-policy snapshot to settle its pending projection. A missing/failed
+  outcome read is not evidence that a mutation failed.
 - `status(access)` reports durable active, indexed, pending and failed counts,
   semantic coverage, embedding version, change sequence and cleanup status.
 - `cleanup()->bool`, `rebuild_fts()`, `close()` and context-manager lifetime.
@@ -98,9 +119,14 @@ Remember/correct return `OperationResult(status,memory_id,row_version,replayed,
 index_state,cleanup_pending)`. A durable save is `saved`/`corrected` before vectors
 are ready. Live operation/item key reuse with identical input returns its original
 durable identity/version; different input conflicts. Clock values are not input
-identity. Live replays recheck current scope. Row-version conflicts fail before
-partial mutation. Forgotten operation IDs return `retired`, with no content/hash
-stored in their ledger. Exceptions are bounded codes in `MemoryConflict`,
+identity. `row_version` is the version originally written by the operation (1
+for each newly created immutable ID); inspect `detail().memory.row_version` for
+the current lifecycle version. Live replays recheck current scope. Row-version
+conflicts fail before partial mutation. Old save/correction operation IDs return
+`retired` after forget, with no content/hash stored in their ledger. Retrying the
+successful forget itself returns `forgotten` with `replayed=True`. Existing v1
+stores encoded forget outcomes as `retired`; the operation kind distinguishes
+that successful forget on read, without a schema change. Exceptions are bounded codes in `MemoryConflict`,
 `MemoryNotFound` and `MemoryValidationError`; provider errors are never logged or
 persisted as raw messages.
 
@@ -126,8 +152,9 @@ versions and overlaps in the deletion transaction; omitted/new/changed targets
 raise `forget_preview_stale`. The UI may cancel. This does not perform semantic
 paraphrase discovery or silently cascade destructive changes.
 
-Logical exclusion commits first. The same owner then optimizes FTS, checkpoints
-and truncates WAL, vacuums, and checkpoints again. SQLite secure-delete and FTS5
+Logical exclusion commits first. The same owner then optimizes FTS and checkpoints
+and truncates WAL. Foreground forget does not run full-database `VACUUM`.
+SQLite secure-delete and FTS5
 secure-delete are enabled with external-content FTS and transactional delete
 triggers. Blocked cleanup remains `cleanup_pending` durably and is retried on
 restart or `cleanup()`. A reader holding an old SQLite snapshot can delay physical
@@ -148,7 +175,8 @@ semantic_threshold=None)` opens immediately without loading a model. Attach a
 Host-owned loaded resource with `configure_embedder(embedder)` offloop. Share that
 resource with other Host users instead of loading duplicate models. The small
 `Embedder` protocol has `version`, `dimensions`, `split_passage(text)`,
-`embed_passages(texts)` and `embed_query(query)`. Passage chunks must be nonempty,
+`embed_passages(texts)`, `embed_query(query)`, and
+`prepare_query(query,*,context=())`. Passage chunks must be nonempty,
 contiguous and concatenate to the full input; incomplete splitting fails visibly.
 The version must identify weights, tokenizer, pooling, normalisation and prefixes.
 A changed version deletes incompatible vectors and sets active entries pending.
@@ -157,8 +185,13 @@ A changed version deletes incompatible vectors and sets active entries pending.
 already local model directory only. It uses local-files-only loading with no
 remote code, CPU inference, `query: `/`passage: ` prefixes, normalized vectors and
 explicit token-length checks. Long passages split at measured codepoint
-boundaries without silent truncation. Overlong queries fail semantic retrieval
-and leave lexical results available. The optional Torch-backed adapter is the
+boundaries without silent truncation. `prepare_query` bounds current input first,
+then optional recent context, using actual tokenizer offsets and checking the
+complete `query: ` prefix plus special tokens. It does not use UTF-8 bytes as
+model tokens. Hosts sharing another model wrapper can reuse the exported pure
+`prepare_embedding_query(tokenizer,query,*,max_tokens,context=(),prefix='query: ')`.
+It needs a fast tokenizer's offset mapping for oversized input. Direct
+`embed_query` still rejects oversized unprepared input. The optional Torch-backed adapter is the
 initial deployment; a Torch-free ONNX adapter/packaging remains follow-up work.
 
 `run_index_batch(limit=8,max_chunks=128,retry_failed=False)` resumes pending active
@@ -166,10 +199,15 @@ rows directly; there is no generic job framework or persisted text queue. Limits
 bound items/chunks per call. A too-large first item or provider failure becomes
 `failed`; later calls may explicitly retry. Each commit rechecks object version,
 scope and lifecycle. Correction/forget invalidate old vectors synchronously;
-late results become stale. Only one embedding operation runs at once; recall
-reports `busy` while the shared resource is occupied.
+late results become stale. Only one embedding unit runs at once. Indexing releases
+resource ownership between individual passage calls (one chunk per model call).
+At most eight queries wait for at most 250 ms each; queries have priority for up
+to four consecutive units when background work waits, then indexing gets a unit.
+Recall truthfully reports `busy` when bounded admission expires; no duplicate
+model is loaded. Host/provider wrappers must not retain another model lock across
+the whole indexing invocation.
 
-`recall(access,query,*,now_ms,limit=8,max_chars=4096)` returns
+`recall(access,query,*,now_ms,limit=8,max_chars=4096,recent_context=())` returns
 `RecallResult(candidates,coverage,change_seq)`. Both channels filter scope/state
 before top-k. Vectors are versioned SQLite BLOBs; exact normalized cosine is
 computed in NumPy batches of at most 256 vectors with bounded top-k state. Search
@@ -177,10 +215,19 @@ scans the entire allowed set unless its explicit scan deadline is reached; then
 `scan_limited=True` and `semantic='partial'`. `scan_timeout_ms=None` requests a
 complete scan. There is no arbitrary recent/ID-ordered permanent subset. Lexical
 and semantic ranks combine with reciprocal rank fusion (constant 60).
+The optional embedder `prepare_query` is invoked before query embedding. Legacy
+custom embedders without it still receive the original query; they own their
+input-length contract and are not automatically claimed to fit a tokenizer.
 
 `semantic_threshold` optionally excludes cosine candidates before rank fusion;
 the returned coverage exposes its value. Default `None` is rank-only selection,
-not a calibrated relevance claim. E5 absolute scores are not probabilities; no
+not automatic admission. Each `RecallCandidate` includes `semantic_score`
+(actual maximum chunk cosine when present) and `lexical_match` alongside fused
+rank `score`. Rank and a lexical hit are not sufficient relevance evidence for
+automatic injection. Host admission may return no candidates and should use an
+explicit, bounded policy for its configured model; the core imposes no universal
+gate. Revalidation retains this retrieval evidence while rereading current
+authoritative content. E5 absolute scores are not probabilities; no
 universal cutoff or quality benchmark is asserted by this implementation.
 Coverage is `ready`, `partial`, `unavailable`, `failed` or `busy`, with counts,
 scanned vectors, deadline and character-budget omissions.
@@ -205,6 +252,10 @@ Restricted Windows runners can choose an authorised temporary path with
 
 `PYTHONPATH=src python tests/local_e5_smoke.py MODEL_DIRECTORY --version EXACT_VERSION`
 runs an explicit local-only smoke with two synthetic Japanese memories and a
-Chinese query. It sets offline environment flags, checks zero lexical hits and
-the semantic top hit, and reports only synthetic labels. It is separate from the
-test suite and is not a benchmark. No real Sessions or paid calls are used.
+Chinese query, a bounded positive/negative corpus, and code/multilingual tokenizer
+limits. It sets offline environment flags, checks zero lexical hits and semantic
+CN-to-JP admission, and reports synthetic scores plus known false negatives. Its
+optional `--admission-threshold` defaults to the tested conservative `.84` example;
+this does not install a core admission policy. See [local e5 evidence](local-e5-evidence.md).
+It is separate from the test suite and is not a benchmark. No real Sessions or
+paid calls are used.

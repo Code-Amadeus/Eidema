@@ -1,9 +1,10 @@
 """Explicit memory with host-owned authority and SQLite-owned durability."""
-from .embeddings import Embedder, LocalE5Embedder
+from .embeddings import Embedder, LocalE5Embedder, prepare_embedding_query
 from .models import (
     AccessScope, MemoryScope, SourceSpan, SourceRetirement, Memory, MemoryDetail, OperationResult,
     RecallCandidate, RecallCoverage, RecallResult, StoreStatus, IndexResult,
     MemoryError, MemoryConflict, MemoryNotFound, MemoryValidationError, ForgetTarget, ForgetPreview,
+    MutationPreview, SourcePolicySnapshot,
 )
 from .store import MemoryStore
 
@@ -12,4 +13,6 @@ __all__ = [
     "SourceSpan", "SourceRetirement", "Memory", "MemoryDetail", "OperationResult", "RecallCandidate",
     "RecallCoverage", "RecallResult", "StoreStatus", "IndexResult", "MemoryError",
     "MemoryConflict", "MemoryNotFound", "MemoryValidationError", "ForgetTarget", "ForgetPreview",
+    "MutationPreview", "SourcePolicySnapshot",
+    "prepare_embedding_query",
 ]

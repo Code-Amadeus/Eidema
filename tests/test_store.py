@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sqlite3
 import threading
+import time
 
 import pytest
 
@@ -120,7 +121,8 @@ def test_family_forget_retired_replays_independent_origin_and_physical_cleanup(t
         assert save(store, secret, source=source).status == "retired"
         assert store.correct(ACCESS, old.memory_id, 1, operation_id="correct", item_id="one",
                              text=secret + " successor", mode="change", now_ms=2).status == "retired"
-        assert store.forget(ACCESS, new.memory_id, 1, operation_id="forget", item_id="one", now_ms=4).status == "retired"
+        repeated_forget = store.forget(ACCESS, new.memory_id, 1, operation_id="forget", item_id="one", now_ms=4)
+        assert repeated_forget.status == "forgotten" and repeated_forget.replayed
         assert all(c.memory_id not in (old.memory_id, new.memory_id) for c in store.revalidate(ACCESS, candidates, now_ms=5).candidates)
         assert all(row[0] is None for row in store._db.execute("SELECT fingerprint FROM operations WHERE memory_id IN (?,?)", (old.memory_id, new.memory_id)))
         store.rebuild_fts()
@@ -453,3 +455,145 @@ def test_correction_source_retirement_is_derived_scoped_and_separate_from_forget
         assert not store.source_retirements(ACCESS)
         assert store.source_exclusions(ACCESS) == (source,)
         assert store.detail(ACCESS, unrelated.memory_id).memory.source == unrelated_source
+
+
+def test_regular_owner_checkpoint_recycles_sustained_wal(tmp_path):
+    db = tmp_path / "memory.sqlite"
+    with MemoryStore(db) as store:
+        assert store._db.execute("PRAGMA synchronous").fetchone()[0] == 2
+        assert store._db.execute("PRAGMA wal_autocheckpoint").fetchone()[0] == 256
+        sizes = []
+        for n in range(600):
+            save(store, "synthetic sustained WAL entry " + str(n), op=f"wal-{n}")
+            if n in (199, 399, 599):
+                sizes.append(Path(str(db) + "-wal").stat().st_size)
+        # Many more committed pages than the threshold must reuse the WAL,
+        # without requiring close/forget/manual cleanup to make progress.
+        assert max(sizes) < 2 * 1024 * 1024
+        assert sizes[-1] <= sizes[0] + 128 * 1024
+        assert len(store.list_memories(ACCESS, limit=1000)) == 600
+
+
+def test_forget_purges_managed_bytes_without_full_vacuum(tmp_path):
+    db = tmp_path / "memory.sqlite"
+    secret = "SyntheticPurgeNoVacuum987654321"
+    with MemoryStore(db, embedder=SyntheticEmbedder()) as store:
+        old = save(store, secret)
+        store.run_index_batch()
+        statements = []
+        store._db.set_trace_callback(statements.append)
+        result = store.forget(ACCESS, old.memory_id, 1, operation_id="purge", item_id="one", now_ms=2)
+        assert not result.cleanup_pending
+        assert not any(s.lstrip().upper().startswith("VACUUM") for s in statements)
+        assert not store._db.execute("SELECT * FROM embeddings").fetchall()
+        assert not store._db.execute("SELECT * FROM search_documents").fetchall()
+        for path in tmp_path.iterdir():
+            if path.is_file() and path.suffix != ".owner":
+                assert secret.encode() not in path.read_bytes()
+                assert secret.lower().encode() not in path.read_bytes()
+
+
+def test_query_takes_next_small_embedding_unit_and_late_index_stays_safe(tmp_path):
+    entered, release = threading.Event(), threading.Event()
+    calls = []
+
+    class FairEmbedder(SyntheticEmbedder):
+        blocking = False
+
+        def embed_passages(self, texts):
+            assert len(texts) == 1
+            calls.append("passage")
+            if self.blocking and not entered.is_set():
+                entered.set()
+                assert release.wait(5)
+            return super().embed_passages(texts)
+
+        def embed_query(self, query):
+            calls.append("query")
+            return super().embed_query(query)
+
+    embedder = FairEmbedder()
+    with MemoryStore(tmp_path / "memory.sqlite", embedder=embedder) as store:
+        wanted = save(store, "coffee")
+        store.run_index_batch()
+        embedder.blocking = True
+        pending = save(store, "late indexing text " * 12, op="late")
+        indexed, recalled = [], []
+        indexer = threading.Thread(target=lambda: indexed.append(store.run_index_batch()))
+        indexer.start()
+        assert entered.wait(5)
+        query = threading.Thread(target=lambda: recalled.append(store.recall(ACCESS, "coffee", now_ms=3)))
+        query.start()
+        deadline = time.monotonic() + 2
+        while not store._embedding_lock._queries and time.monotonic() < deadline:
+            time.sleep(.001)
+        assert store._embedding_lock._queries == 1
+        store.forget(ACCESS, pending.memory_id, 1, operation_id="forget-late", item_id="one", now_ms=4)
+        release.set()
+        query.join(5)
+        indexer.join(5)
+        assert not query.is_alive() and not indexer.is_alive()
+        assert recalled[0].coverage.semantic != "busy"
+        assert wanted.memory_id in {c.memory_id for c in recalled[0].candidates}
+        assert calls[1:3] == ["passage", "query"]
+        assert indexed[0].stale == 1
+
+
+def test_raw_query_is_prepared_and_relevance_evidence_survives_revalidation(tmp_path):
+    class Prepared(SyntheticEmbedder):
+        def prepare_query(self, query, *, context=()):
+            assert query == "code/path.py::value;" * 100
+            assert context == ("optional recent input",)
+            return "面试"
+
+        def embed_query(self, query):
+            assert query == "面试"
+            return super().embed_query(query)
+
+    with MemoryStore(tmp_path / "memory.sqlite", embedder=Prepared()) as store:
+        saved = save(store, "日本語の面接を練習したい")
+        store.run_index_batch()
+        result = store.recall(ACCESS, "code/path.py::value;" * 100, now_ms=2,
+                              recent_context=("optional recent input",))
+        candidate = result.candidates[0]
+        assert candidate.memory_id == saved.memory_id
+        assert candidate.semantic_score == pytest.approx(1.0)
+        assert not candidate.lexical_match
+        assert store.revalidate(ACCESS, result.candidates, now_ms=3).candidates == result.candidates
+
+
+def test_prepare_snapshot_and_operation_recovery_preserve_receipt_semantics(tmp_path):
+    db = tmp_path / "memory.sqlite"
+    source = SourceSpan("synthetic", "record", 1, 2, 9)
+    with MemoryStore(db) as store:
+        saved = save(store, source=source)
+        prepare = store.prepare_mutation(ACCESS, saved.memory_id, 1, operation_id="correct", item_id="one", kind="correct")
+        assert prepare.source_spans == (source,) and prepare.memory_ids == (saved.memory_id,)
+        assert prepare.replay is None
+        assert store.operation_status(ACCESS, operation_id="correct", item_id="one") is None
+        new = store.correct(ACCESS, saved.memory_id, 1, operation_id="correct", item_id="one", text="tea", mode="change", now_ms=2)
+        receipt = store.operation_status(ACCESS, operation_id="remember", item_id="one")
+        assert receipt.row_version == 1
+        assert store.detail(ACCESS, saved.memory_id).memory.row_version == 2
+        policy = store.source_policy(ACCESS)
+        assert policy.retirements == (SourceRetirement(source, "preference_changed"),)
+        assert not policy.exclusions
+        assert policy.change_seq == store.status(ACCESS).change_seq
+        with pytest.raises(MemoryNotFound):
+            store.operation_status(replace(ACCESS, character_id="foreign"), operation_id="remember", item_id="one")
+        prepare = store.prepare_mutation(ACCESS, new.memory_id, 1, operation_id="forget", item_id="one", kind="forget")
+        assert prepare.source_spans == (source,) and prepare.memory_ids == (new.memory_id,)
+        store.forget(ACCESS, new.memory_id, 1, operation_id="forget", item_id="one", now_ms=3)
+    with MemoryStore(db) as store:
+        result = store.operation_status(ACCESS, operation_id="forget", item_id="one")
+        assert result.status == "forgotten" and result.replayed
+        prepared_replay = store.prepare_mutation(ACCESS, new.memory_id, 1, operation_id="forget", item_id="one", kind="forget")
+        assert prepared_replay.replay == result and not prepared_replay.source_spans
+        assert store.operation_status(ACCESS, operation_id="remember", item_id="one").status == "retired"
+        with pytest.raises(MemoryConflict, match="operation_key_reused"):
+            save(store, "different action", op="forget")
+        # The existing v1 encoding is interpreted intentionally, without relying
+        # on a fresh schema or retaining forgotten input fingerprints.
+        store._db.execute("UPDATE operations SET outcome='retired' WHERE operation_kind='forget'")
+        assert store.operation_status(ACCESS, operation_id="forget", item_id="one").status == "forgotten"
+        assert store.source_policy(ACCESS).exclusions == (source,)
