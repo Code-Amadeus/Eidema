@@ -6,9 +6,15 @@ Eidema is a project for persistent memory and persona continuity in AI applicati
 
 ## Status
 
-**Design phase.** There is no installable runtime or stable API yet.
+**M1 implementation.** An independently installable Python package now implements
+explicit remembering, inspection, correction, forgetting and hybrid recall in one
+local SQLite database. See the [M1 API and deployment contract](docs/m1-api.md) and
+[approved scope](docs/m1-scope.md). The API is an initial integration contract.
 
-The initial technology direction is **Python + SQLite**, with related tables in one device-local database per dataset. The concrete schema and interfaces remain design proposals.
+The runtime uses **Python + SQLite**, with authoritative memories, minimal save
+receipts, external-content FTS5 and versioned embedding BLOBs in one database per
+dataset. Multilingual semantic retrieval is the default channel alongside FTS;
+missing or loading local embeddings are reported as degraded coverage.
 
 The first version focuses on **memory**. Host applications continue to use their existing persona settings and response models. Relationship modeling, learned interaction habits, and automatic persona evolution are future work.
 
@@ -16,11 +22,12 @@ The first version focuses on **memory**. Host applications continue to use their
 
 - Cross-session recall with identifiable sources and explicit access scope.
 - User-directed remembering, inspection, correction, and forgetting.
-- Optional background memory formation and consolidation with bounded costs.
+- Bounded, restartable background embedding indexing; automatic memory formation
+  and consolidation remain deferred.
 - Consistent invalidation across memories, summaries, indexes, and in-flight work.
 - Integration with host-owned identity, permissions, and authoritative state.
 
-The first implementation milestone will establish the complete explicit-memory lifecycle before adding optional automatic formation.
+M1 establishes the explicit-memory lifecycle; automatic formation remains a later milestone.
 
 Remembering a shared event does not imply computing a relationship state. Explicit user preferences can be retained without inferring a personality or relationship change.
 
@@ -36,11 +43,17 @@ Deleting a chat retains explicitly saved memories through minimal save receipts,
 - [Benchmark references and coverage gaps (中文)](docs/design/benchmark-references.md) — useful external tasks, metrics, and limits; no evaluation runs or custom benchmark design.
 - [Runtime paths and persona interaction notes (中文)](docs/design/runtime-paths-discussion.md) — proposed hot, warm, and cold responsibilities, including contextual reasoning and temporary salience; still open for discussion.
 
-Table schemas, storage configuration, retrieval, APIs, and concrete resource budgets remain under discussion. The repository documents intended behavior, not implemented capabilities.
+The M1 contract documents implemented behavior and its limits. The broader design
+documents include deferred raw-source search, automatic formation and persona
+directions; their proposed tables and budgets are not all implemented.
 
-The draft is being held for further consideration. Memory selection and injection should account for interaction and persona, alongside factual recall. The three runtime paths are discussion notes, not a finalized architecture or implementation plan.
+Memory selection and injection should account for interaction and persona,
+alongside factual recall. The three runtime paths remain discussion notes.
 
-The 2026-10-26 review adds host-integration constraints to the existing documents. No implementation milestone, candidate-review schema, or standing-set interface is frozen. A license has not yet been selected; reuse is a design goal, not an assertion that an open-source license has already been granted.
+The 2026-10-26 M1 scope fixes the explicit-memory integration contract.
+Candidate-review schemas and standing-set interfaces remain open. A license has
+not yet been selected; reuse is a design goal, not an assertion that an
+open-source license has already been granted.
 
 ## Direction
 
@@ -60,7 +73,9 @@ Eidema 是一个面向 AI 应用的记忆与人格项目，起源于 Amadeus，�
 
 **第一版先解决记忆。** 人格沿用宿主现有配置；关系状态、互动习惯成长与自动人格演化后置。用户应能跨会话召回、查看、纠正和遗忘记忆，后台形成与整理应具有清楚的范围和成本边界。
 
-已确认的方向见[初版记忆边界设计](docs/design/v1-memory-boundaries.md)。初版按 Python + SQLite 推进；具体数据表、检索和预算方案仍在讨论，目前尚未开始运行时实现。
+M1 已实现 Python + SQLite 显式记忆生命周期、FTS 与多语言语义召回。
+语义能力缺失或索引未就绪会明确报告降级，不冒充完整召回。安装及接口见
+[M1 契约](docs/m1-api.md)；自动形成、候选采用与人格成长仍后置。
 
 初版先服务本地 Amadeus，并保留其他宿主接入能力。[数据与 runtime 讨论稿](docs/design/v1-data-runtime-proposal.md)记录技术方向；[初版数据模型](docs/design/v1-data-model.md)细化同一 SQLite 数据库内各表的字段与关系，表结构和 API 尚未冻结。
 
