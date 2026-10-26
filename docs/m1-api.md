@@ -245,6 +245,12 @@ Before actual use call `revalidate(access,candidates,*,now_ms,max_chars=4096,
 limit=100)`. It reads current authoritative text and rechecks identity, scope,
 lifecycle and version; forged/stale DTO bodies are never trusted. Host also must
 recheck its own source authorization, exclusions and actual prompt-token budget.
+`max_chars` accepts a finite codepoint budget from 0 through 1,000,000 for both
+`recall` and `revalidate`; the defaults remain 4096. The budget counts full text
+plus any condition (conditions have a 4096-codepoint input cap). Hosts retaining
+a larger internal candidate pool must budget that whole pool before applying
+their smaller final context quota. For example, 16 entries with a 32768-codepoint
+text limit plus 4096-codepoint conditions need 589824 codepoints.
 `max_chars` is a payload bound, not a token count. Host applies its response-model
 tokenizer or labels its conservative estimate, reserves ordinary conversation
 space, and places memory in a separate user-reference area outside persona and

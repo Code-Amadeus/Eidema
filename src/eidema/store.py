@@ -31,6 +31,9 @@ from .models import (
 )
 
 
+_MAX_RECALL_CHARS = 1_000_000
+
+
 def _identity(value: str) -> None:
     if not isinstance(value, str) or not value.strip() or len(value) > 2048:
         raise MemoryValidationError("invalid_identity")
@@ -742,7 +745,7 @@ class MemoryStore:
                minimum_semantic_score: float | None = None) -> RecallResult:
         self._access(access)
         if (not isinstance(query, str) or len(query) > self._max_text_chars
-                or not 1 <= limit <= 100 or not 0 <= max_chars <= 100000
+                or not 1 <= limit <= 100 or not 0 <= max_chars <= _MAX_RECALL_CHARS
                 or (minimum_semantic_score is not None
                     and (isinstance(minimum_semantic_score, bool)
                          or not isinstance(minimum_semantic_score, (int, float))
@@ -835,7 +838,7 @@ class MemoryStore:
     def revalidate(self, access: AccessScope, candidates: Sequence[RecallCandidate], *,
                    now_ms: int, max_chars: int = 4096, limit: int = 100) -> RecallResult:
         self._access(access)
-        if not isinstance(now_ms, int) or isinstance(now_ms, bool) or now_ms < 0 or not 0 <= max_chars <= 100000 or not 1 <= limit <= 100:
+        if not isinstance(now_ms, int) or isinstance(now_ms, bool) or now_ms < 0 or not 0 <= max_chars <= _MAX_RECALL_CHARS or not 1 <= limit <= 100:
             raise MemoryValidationError("invalid_revalidation_options")
         with self._lock:
             self._check()
