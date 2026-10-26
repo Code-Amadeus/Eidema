@@ -83,3 +83,14 @@ M1 已实现 Python + SQLite 显式记忆生命周期、FTS 与多语言语义�
 
 当前初稿暂留待进一步思考。[Benchmark 参考](docs/design/benchmark-references.md)记录可借鉴指标与覆盖缺口；[热、温、冷路径讨论](docs/design/runtime-paths-discussion.md)保留记忆与人格共同影响提取、注入和交互的方向，尚不冻结架构。
 
+### Exclusive source-policy recovery ownership
+
+`source_policy_recovery_owner(path)` is a maintenance context manager for an
+existing file-backed store. It acquires the same nonblocking singular owner as
+`MemoryStore` and yields the resolved path. It does not open SQLite, initialize
+schema, migrate, checkpoint or clean up data. A live core owner causes
+`MemoryConflict("store_already_owned")`; missing/in-memory stores are rejected.
+The Host must verify readable consistent core authority and configured identity,
+preserve original database/policy files and SQLite auxiliaries, and rebuild only
+derived source policy under this context. It never authorizes clearing unknown
+exclusions, rebinding another identity, or repairing unreadable core data.

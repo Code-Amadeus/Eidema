@@ -74,6 +74,25 @@ def _acquire_owner(path: str):
         raise MemoryConflict("store_already_owned") from None
 
 
+@contextmanager
+def source_policy_recovery_owner(path: str | Path):
+    """Exclusively own an existing file store without opening or changing SQLite.
+
+    For Host maintenance only: callers must validate readable authoritative
+    state and identity before rebuilding derived policy. This acquires the same
+    nonblocking owner lock as MemoryStore, but performs no initialization,
+    migration, checkpoint, cleanup or database access. It cannot recover core.
+    """
+    target = Path(path).resolve()
+    if str(path) == ":memory:" or not target.is_file():
+        raise MemoryValidationError("recovery_requires_existing_file_store")
+    owner = _acquire_owner(str(target))
+    try:
+        yield target
+    finally:
+        owner.close()
+
+
 class _EmbeddingGate:
     """One resource, a bounded query queue, and at most four-query priority.
 

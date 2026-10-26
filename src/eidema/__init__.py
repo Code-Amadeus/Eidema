@@ -6,7 +6,7 @@ from .models import (
     MemoryError, MemoryConflict, MemoryNotFound, MemoryValidationError, ForgetTarget, ForgetPreview,
     MutationPreview, SourcePolicySnapshot,
 )
-from .store import MemoryStore
+from .store import MemoryStore, source_policy_recovery_owner
 
 __all__ = [
     "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",
@@ -14,5 +14,5 @@ __all__ = [
     "RecallCoverage", "RecallResult", "StoreStatus", "IndexResult", "MemoryError",
     "MemoryConflict", "MemoryNotFound", "MemoryValidationError", "ForgetTarget", "ForgetPreview",
     "MutationPreview", "SourcePolicySnapshot",
-    "prepare_embedding_query",
+    "prepare_embedding_query", "source_policy_recovery_owner",
 ]

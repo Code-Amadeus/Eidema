@@ -250,6 +250,20 @@ tokenizer or labels its conservative estimate, reserves ordinary conversation
 space, and places memory in a separate user-reference area outside persona and
 execution rules. Retrieval failure must not fail ordinary chat.
 
+## Exclusive maintenance ownership
+
+`source_policy_recovery_owner(path)` acquires the same nonblocking file owner as
+`MemoryStore` and yields the resolved existing database path. It performs no
+SQLite open, schema initialization, migration, checkpoint or cleanup. A live
+owner raises `MemoryConflict("store_already_owned")`; missing and in-memory
+stores raise `MemoryValidationError("recovery_requires_existing_file_store")`.
+
+Use this context only for explicit Host maintenance: verify readable consistent
+core authority and configured identity, preserve original core/policy files and
+SQLite auxiliaries, then rebuild a derived policy under the held owner. The
+interface does not repair core, authorize rebinding a user, or permit dropping
+unknown irreversible exclusions. The Host owns those recovery decisions.
+
 ## Validation
 
 `python -m pytest -q` runs deterministic temporary-store synthetic tests, including
