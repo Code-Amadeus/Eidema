@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,1);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,2);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -91,3 +91,16 @@ CREATE TABLE IF NOT EXISTS embeddings (
     vector BLOB NOT NULL,
     PRIMARY KEY(memory_id,embedding_version,chunk_no)
 );
+
+-- Generated output dependencies are not source evidence or user operations.
+-- Outputs are whole immutable source revisions; content lives only in the Host.
+CREATE TABLE IF NOT EXISTS recall_uses (
+    user_id TEXT NOT NULL,
+    memory_id TEXT NOT NULL REFERENCES memories(memory_id) ON DELETE CASCADE,
+    row_version INTEGER NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    PRIMARY KEY(user_id,namespace,record_key,revision,memory_id)
+);
+CREATE INDEX IF NOT EXISTS recall_uses_memory ON recall_uses(memory_id);

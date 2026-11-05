@@ -111,6 +111,13 @@ class SourcePolicySnapshot:
 
 
 @dataclass(frozen=True)
+class RecallReference:
+    """Content-free versioned dependency carried across Host model calls."""
+    memory_id: str
+    row_version: int
+
+
+@dataclass(frozen=True)
 class RecallCandidate:
     memory_id: str
     row_version: int

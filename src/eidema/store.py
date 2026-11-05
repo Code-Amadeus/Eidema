@@ -25,7 +25,7 @@ import numpy as np
 from .embeddings import Embedder, normalized
 from .models import (
     AccessScope, MemoryScope, SourceSpan, SourceRetirement, Memory, MemoryDetail, OperationResult,
-    RecallCandidate, RecallCoverage, RecallResult, StoreStatus, IndexResult,
+    RecallReference, RecallCandidate, RecallCoverage, RecallResult, StoreStatus, IndexResult,
     MemoryConflict, MemoryNotFound, MemoryValidationError, ForgetTarget, ForgetPreview,
     MutationPreview, SourcePolicySnapshot,
 )
@@ -196,11 +196,19 @@ class MemoryStore:
             # blocked reader may delay recycling; forget has its own observable
             # durable cleanup marker and explicit TRUNCATE recovery.
             self._db.execute("PRAGMA wal_autocheckpoint=256")
-            self._db.executescript(files("eidema").joinpath("schema.sql").read_text(encoding="utf-8"))
-            version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0]
-            if version != 1:
-                self._db.close()
+            existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
+            version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
+            if version not in (None, 1, 2):
                 raise MemoryValidationError("unsupported_schema")
+            # v1 -> v2 only adds content-free output dependencies. Keep the
+            # version change and schema creation in one explicit transaction.
+            schema = files("eidema").joinpath("schema.sql").read_text(encoding="utf-8")
+            try:
+                self._db.executescript("BEGIN IMMEDIATE;\n" + schema + "\nUPDATE store_state SET schema_version=2 WHERE singleton=1;\nCOMMIT;")
+            except BaseException:
+                if self._db.in_transaction:
+                    self._db.execute("ROLLBACK")
+                raise
             try:
                 self._db.execute("INSERT INTO memory_fts(memory_fts,rank) VALUES('secure-delete',1)")
             except sqlite3.DatabaseError:
@@ -283,7 +291,13 @@ class MemoryStore:
             raise MemoryValidationError("invalid_kind")
         if not isinstance(now_ms, int) or isinstance(now_ms, bool) or now_ms < 0:
             raise MemoryValidationError("invalid_clock")
+        self._source(source)
+
+    @staticmethod
+    def _source(source):
         if source is not None:
+            if not isinstance(source, SourceSpan):
+                raise MemoryValidationError("invalid_source")
             _identity(source.namespace)
             _identity(source.record_key)
             if not isinstance(source.revision, int) or isinstance(source.revision, bool) or source.revision < 1:
@@ -475,9 +489,13 @@ class MemoryStore:
         if old["row_version"] != expected_version:
             raise MemoryConflict("stale_memory_version")
         origins = self._db.execute("SELECT o.*,m.root_id FROM origins o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=?", (access.user_id,)).fetchall()
+        uses = self._db.execute("SELECT u.namespace,u.record_key,u.revision,NULL start_cp,NULL end_cp,m.root_id FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=?", (access.user_id,)).fetchall()
         roots = {old["root_id"]}
         while True:
-            linked = [o for o in origins if o["root_id"] in roots]
+            # Evidence overlap remains linked. Output use adds only a directed
+            # edge to memories explicitly saved FROM that output; co-use of an
+            # answer never makes the other cited memories deletion targets.
+            linked = [o for o in (*origins, *uses) if o["root_id"] in roots]
             expanded = roots | {o["root_id"] for o in origins if o["root_id"] not in roots and any(self._overlap(o, chosen) for chosen in linked)}
             if expanded == roots:
                 break
@@ -495,9 +513,9 @@ class MemoryStore:
                 raise MemoryConflict("forget_linked_scope_unavailable") from None
             heads.append(self._memory(row))
         heads.sort(key=lambda m: m.memory_id)
-        spans = {SourceSpan(o["namespace"], o["record_key"], o["revision"], o["start_cp"], o["end_cp"]) for o in origins if o["root_id"] in roots}
+        spans = {SourceSpan(o["namespace"], o["record_key"], o["revision"], o["start_cp"], o["end_cp"]) for o in (*origins, *uses) if o["root_id"] in roots}
         preview = ForgetPreview(tuple(ForgetTarget(m.memory_id, m.row_version) for m in heads), tuple(heads),
-                                tuple(sorted(spans, key=lambda s: (s.namespace,s.record_key,s.revision,s.start_cp if s.start_cp is not None else -1))))
+                                self._sort_sources(spans))
         return preview, roots
 
     def preview_forget(self, access: AccessScope, target_id: str, expected_version: int) -> ForgetPreview:
@@ -552,7 +570,10 @@ class MemoryStore:
             if old["row_version"] != expected_version or old["state"] != "active":
                 raise MemoryConflict("stale_memory_version")
             source = self._memory(old).source
-            return MutationPreview((source,) if source else (), (target_id,))
+            spans = set(self._use_sources(access, target_id))
+            if source:
+                spans.add(source)
+            return MutationPreview(self._sort_sources(spans), (target_id,))
 
     def forget(self, access: AccessScope, target_id: str, expected_version: int, *,
                operation_id: str, item_id: str, now_ms: int,
@@ -574,9 +595,10 @@ class MemoryStore:
                 self._confirm_forget(preview, confirmed_targets)
                 placeholders = ",".join("?" for _ in roots)
                 family = self._db.execute(f"SELECT memory_id FROM memories WHERE root_id IN ({placeholders})", tuple(roots)).fetchall()
+                for source in preview.source_exclusions:
+                    self._db.execute("INSERT INTO exclusions(user_id,namespace,record_key,revision,start_cp,end_cp) VALUES(?,?,?,?,?,?)", (access.user_id, source.namespace, source.record_key, source.revision, source.start_cp, source.end_cp))
                 for member in family:
                     mid = member[0]
-                    self._db.execute("INSERT INTO exclusions(user_id,namespace,record_key,revision,start_cp,end_cp) SELECT ?,namespace,record_key,revision,start_cp,end_cp FROM origins WHERE memory_id=?", (access.user_id, mid))
                     self._db.execute("INSERT OR IGNORE INTO forgotten VALUES(?,?)", (mid, access.user_id))
                     self._db.execute("UPDATE operations SET outcome='retired',fingerprint=NULL WHERE user_id=? AND memory_id=?", (access.user_id, mid))
                 self._db.execute(f"DELETE FROM memories WHERE root_id IN ({placeholders})", tuple(roots))
@@ -613,7 +635,7 @@ class MemoryStore:
         self._access(access)
         with self._lock:
             self._check()
-            rows = self._db.execute("SELECT DISTINCT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM origins o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.state IN ('superseded','retracted') ORDER BY o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason", (access.user_id,)).fetchall()
+            rows = self._db.execute("SELECT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM origins o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.state IN ('superseded','retracted') UNION SELECT u.namespace,u.record_key,u.revision,NULL,NULL,m.status_reason FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=? AND m.state IN ('superseded','retracted') ORDER BY 1,2,3,4,5,6", (access.user_id, access.user_id)).fetchall()
             return tuple(SourceRetirement(SourceSpan(*row[:5]), row[5]) for row in rows)
 
     def source_policy(self, access: AccessScope) -> SourcePolicySnapshot:
@@ -742,10 +764,12 @@ class MemoryStore:
     def recall(self, access: AccessScope, query: str, *, now_ms: int,
                limit: int = 8, max_chars: int = 4096,
                recent_context: Sequence[str] = (),
-               minimum_semantic_score: float | None = None) -> RecallResult:
+               minimum_semantic_score: float | None = None,
+               ranking: str = "hybrid") -> RecallResult:
         self._access(access)
         if (not isinstance(query, str) or len(query) > self._max_text_chars
                 or not 1 <= limit <= 100 or not 0 <= max_chars <= _MAX_RECALL_CHARS
+                or ranking not in ("hybrid", "semantic_first")
                 or (minimum_semantic_score is not None
                     and (isinstance(minimum_semantic_score, bool)
                          or not isinstance(minimum_semantic_score, (int, float))
@@ -813,7 +837,12 @@ class MemoryStore:
         with self._lock:
             self._check()
             candidates = []
-            for mid in sorted(ranks, key=lambda key: (-ranks[key], key)):
+            if ranking == "semantic_first":
+                ordered_ids = sorted(semantic_scores, key=lambda mid: (-semantic_scores[mid], mid))
+                ordered_ids += sorted(lexical_ids - semantic_scores.keys(), key=lambda mid: (-ranks[mid], mid))
+            else:
+                ordered_ids = sorted(ranks, key=lambda mid: (-ranks[mid], mid))
+            for mid in ordered_ids:
                 # Automatic admission precedes final item/payload budgets.
                 # Otherwise below-floor lexical+RRF hits could consume the
                 # whole budget before a relevant semantic-only candidate.
@@ -834,6 +863,97 @@ class MemoryStore:
             if scan_limited and coverage.semantic == "ready":
                 coverage = replace(coverage, semantic="partial")
             return replace(result, coverage=coverage)
+
+    @staticmethod
+    def _sort_sources(sources):
+        return tuple(sorted(set(sources), key=lambda s: (s.namespace, s.record_key, s.revision,
+                            s.start_cp if s.start_cp is not None else -1,
+                            s.end_cp if s.end_cp is not None else -1)))
+
+    def _use_sources(self, access, memory_id):
+        rows = self._db.execute("SELECT namespace,record_key,revision FROM recall_uses WHERE user_id=? AND memory_id=?", (access.user_id, memory_id)).fetchall()
+        return tuple(SourceSpan(*row) for row in rows)
+
+    def _validate_recall_references(self, access, references):
+        where, params = self._where(access)
+        for mid, version in references.items():
+            row = self._db.execute(f"SELECT m.row_version,m.state FROM memories m WHERE m.memory_id=? AND {where}", (mid, *params)).fetchone()
+            if row is None or row["state"] != "active" or row["row_version"] != version:
+                raise MemoryConflict("stale_memory_version")
+
+    def recall_use_dependencies(self, access: AccessScope, sources: Sequence[SourceSpan], *,
+                                now_ms: int) -> tuple[RecallReference, ...]:
+        """Resolve known projected output uses without reading memory bodies.
+
+        Partial source spans are allowed; any surviving part of a known whole
+        output inherits its dependencies. Unknown sources contribute nothing.
+        The Host still checks its actual projected-history policy and context.
+        """
+        self._access(access)
+        if not isinstance(now_ms, int) or isinstance(now_ms, bool) or now_ms < 0:
+            raise MemoryValidationError("invalid_clock")
+        sources = tuple(sources)
+        for source in sources:
+            if source is None:
+                raise MemoryValidationError("invalid_source")
+            self._source(source)
+        with self._lock:
+            self._check()
+            references = {}
+            for source in sources:
+                try:
+                    self._check_origin(access, source)
+                except MemoryValidationError:
+                    raise MemoryConflict("recall_use_source_unavailable") from None
+                rows = self._db.execute("SELECT memory_id,row_version FROM recall_uses WHERE user_id=? AND namespace=? AND record_key=? AND revision=?", (access.user_id, source.namespace, source.record_key, source.revision)).fetchall()
+                for row in rows:
+                    references[row["memory_id"]] = row["row_version"]
+            self._validate_recall_references(access, references)
+            return tuple(RecallReference(mid, version) for mid, version in sorted(references.items()))
+
+    def register_recall_use(self, access: AccessScope, candidates: Sequence[RecallCandidate | RecallReference], *,
+                            source: SourceSpan, now_ms: int) -> None:
+        """Atomically bind a whole Host output revision to current memory IDs.
+
+        This stores no text, receipts or user-operation outcome. The Host owns
+        the source identity and must register before first delivery. A source's
+        exact dependency set is immutable; retries of that set are idempotent.
+        """
+        self._access(access)
+        self._source(source)
+        if source is None or source.start_cp is not None:
+            raise MemoryValidationError("recall_use_requires_whole_source")
+        if not isinstance(now_ms, int) or isinstance(now_ms, bool) or now_ms < 0:
+            raise MemoryValidationError("invalid_clock")
+        supplied = {}
+        for candidate in candidates:
+            if not isinstance(candidate, (RecallCandidate, RecallReference)):
+                raise MemoryValidationError("invalid_recall_use")
+            _identity(candidate.memory_id)
+            if not isinstance(candidate.row_version, int) or isinstance(candidate.row_version, bool) or candidate.row_version < 1:
+                raise MemoryValidationError("invalid_recall_use")
+            if candidate.memory_id in supplied and supplied[candidate.memory_id] != candidate.row_version:
+                raise MemoryConflict("stale_memory_version")
+            supplied[candidate.memory_id] = candidate.row_version
+        if not supplied:
+            raise MemoryValidationError("invalid_recall_use")
+        with self._lock:
+            self._check()
+            with self._transaction():
+                # All-or-nothing: no surviving subset may protect an answer
+                # generated from a stale or unauthorized candidate.
+                self._validate_recall_references(access, supplied)
+                try:
+                    self._check_origin(access, source)
+                except MemoryValidationError:
+                    raise MemoryConflict("recall_use_source_unavailable") from None
+                existing = self._db.execute("SELECT memory_id,row_version FROM recall_uses WHERE user_id=? AND namespace=? AND record_key=? AND revision=?", (access.user_id, source.namespace, source.record_key, source.revision)).fetchall()
+                if existing:
+                    if dict(existing) != supplied:
+                        raise MemoryConflict("recall_use_source_reused")
+                    return
+                self._db.executemany("INSERT INTO recall_uses(user_id,memory_id,row_version,namespace,record_key,revision) VALUES(?,?,?,?,?,?)", ((access.user_id, mid, version, source.namespace, source.record_key, source.revision) for mid, version in supplied.items()))
+                self._change()
 
     def revalidate(self, access: AccessScope, candidates: Sequence[RecallCandidate], *,
                    now_ms: int, max_chars: int = 4096, limit: int = 100) -> RecallResult:

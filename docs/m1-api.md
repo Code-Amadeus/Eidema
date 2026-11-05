@@ -84,7 +84,7 @@ The operations are:
   current user across character/project changes. Host applies them to all later
   model projections, including sources that are no longer currently visible.
 - `source_retirements(access)` returns frozen `SourceRetirement(source,reason)`
-  entries derived from origins of superseded/retracted memories. The `source` is
+  entries derived from origins and registered output uses of superseded/retracted memories. The `source` is
   a `SourceSpan`; `reason` is `preference_changed` or `corrected_by_user`. These
   content-free coordinates apply across the current user's character/project
   switches, just like known source policy. Host suppresses or clearly qualifies
@@ -101,11 +101,47 @@ The operations are:
   accepts `kind='correct'` or `'forget'` and returns
   `MutationPreview(source_spans,memory_ids,replay)`. Existing operation outcomes
   are resolved before looking up a possibly deleted target. A fresh correction
-  previews the exact active target's origin and ID; a fresh forget previews all
-  affected origins and active heads, with the same confirmation checks as
+  previews the exact active target's origin, registered output-use sources and
+  ID; a fresh forget previews all affected origins/output uses and active heads, with the same confirmation checks as
   `forget`. This read is not a reservation. Host durably records these exact
   content-free coordinates/IDs before calling the mutator, which rechecks its
   invariants transactionally. Existing retirement lineage is in `source_policy`.
+- `recall_use_dependencies(access,sources,*,now_ms)` resolves known output-use
+  sources to a deduplicated tuple of frozen `RecallReference(memory_id,row_version)`
+  objects without reading or returning memory bodies. Unknown sources contribute
+  no references. Partial spans are accepted: a surviving portion of a known
+  whole output inherits its dependencies. A source overlapping an irreversible
+  exclusion raises `MemoryConflict("recall_use_source_unavailable")`; a known
+  output with any stale/inaccessible dependency raises
+  `MemoryConflict("stale_memory_version")`. Capture these references from the
+  actual projected history before a model call and bind its output with
+  `register_recall_use`, alongside any new recall candidates actually shown.
+  This propagates known answer dependencies through ordinary follow-up outputs
+  and fences correction/forget during either model call. This first version
+  conservatively binds the whole output to all known dependencies in its supplied
+  history; it does not assert sentence-level causal use. It performs no semantic
+  paraphrase discovery and creates no origin/evidence relationship. The Host
+  must also compare its actual history projection and recheck context/pending
+  policy before use and delivery; no memory text is automatically added to the
+  model by this API.
+- `register_recall_use(access,candidates,*,source,now_ms)` atomically validates
+  every candidate's active ID, row version and current access, then records the
+  whole generated output's dependency set. `source` must be a whole-record
+  `SourceSpan` (`start_cp=end_cp=None`) for the Host's actual immutable assistant
+  message/revision. It returns `None`. The set must be nonempty; exact duplicate
+  references are harmless. The core imposes no separate dependency-count cap, so
+  the union returned by `recall_use_dependencies` remains registerable as history
+  accumulates. Host input and time budgets bound the work. Candidate bodies and retrieval
+  scores are not trusted or persisted. It accepts `RecallCandidate` and/or the
+  content-free `RecallReference` objects. Exact source/set retries are idempotent;
+  changing a source's binding raises `MemoryConflict("recall_use_source_reused")`.
+  Any stale/missing/unauthorized candidate raises
+  `MemoryConflict("stale_memory_version")` before partial registration. An
+  excluded source raises `MemoryConflict("recall_use_source_unavailable")`.
+  The registration stores no memory/output text, save receipts, operation keys
+  or payload hashes, and changes no memory content/version. Host must recheck
+  its context and pending source policy, and register before first delivery;
+  failure must prevent delivering an unprotected answer.
 - `operation_status(access,*,operation_id,item_id)` returns an existing
   `OperationResult` with `replayed=True`, or `None` for no committed key. After
   reacquiring exclusive store ownership on restart, Host uses this and a fresh
@@ -144,6 +180,18 @@ returns `ForgetPreview(targets,memories,source_exclusions)`, including all conne
 families' current heads and versions. Disjoint spans remain independent. A whole
 record origin overlaps all its spans. If a linked scope is inaccessible, preview
 fails `forget_linked_scope_unavailable` without revealing its text.
+
+Registered output uses are separate from evidence origins. Forget excludes every
+known answer using the forgotten family. If one answer cites both A and B,
+forgetting A excludes that answer while B remains saved. Output co-use never
+links deletion targets. If a user later explicitly saves a memory with that
+answer as its origin, the known derivative enters the existing preview and exact
+confirmation contract. This directed rule continues through further saved
+origins and their registered outputs. Correcting a memory retires its earlier
+output uses with the same lifecycle reason as its origin. After forget, durable
+output exclusions prevent a stale answer from being re-registered or saved as a
+new origin, including after restart. Neither path promises to retract an answer
+already delivered or context already sent to an external model.
 
 The normal single-family path needs no extra confirmation. When there are linked
 families, `forget` requires the user's explicit confirmation of the exact preview
@@ -207,14 +255,24 @@ Recall truthfully reports `busy` when bounded admission expires; no duplicate
 model is loaded. Host/provider wrappers must not retain another model lock across
 the whole indexing invocation.
 
-`recall(access,query,*,now_ms,limit=8,max_chars=4096,recent_context=(),minimum_semantic_score=None)` returns
+`recall(access,query,*,now_ms,limit=8,max_chars=4096,recent_context=(),minimum_semantic_score=None,ranking='hybrid')` returns
 `RecallResult(candidates,coverage,change_seq)`. Both channels filter scope/state
 before top-k. Vectors are versioned SQLite BLOBs; exact normalized cosine is
 computed in NumPy batches of at most 256 vectors with bounded top-k state. Search
 scans the entire allowed set unless its explicit scan deadline is reached; then
 `scan_limited=True` and `semantic='partial'`. `scan_timeout_ms=None` requests a
 complete scan. There is no arbitrary recent/ID-ordered permanent subset. Lexical
-and semantic ranks combine with reciprocal rank fusion (constant 60).
+and semantic ranks combine with reciprocal rank fusion (constant 60) in the
+unchanged default `ranking='hybrid'` mode. Explicit read-only lookup can request
+`ranking='semantic_first'`: all available semantic candidates sort by their raw
+maximum chunk cosine before lexical-only candidates, whose order remains lexical
+rank. Lexical hits cannot displace a higher-cosine semantic-only item. Ties use
+opaque IDs for stable ordering. Candidate `score` retains the existing RRF
+metadata in both modes; `semantic_score` is the actual cosine used to order the
+semantic-first group. Neither field grants automatic relevance or use authority.
+Unavailable, failed, busy, partial or scan-limited semantics remain observable in
+coverage when lexical retrieval supplies some or all results. No score is
+invented for lexical-only candidates.
 The optional embedder `prepare_query` is invoked before query embedding. Legacy
 custom embedders without it still receive the original query; they own their
 input-length contract and are not automatically claimed to fit a tokenizer.
@@ -269,6 +327,50 @@ core authority and configured identity, preserve original core/policy files and
 SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
+
+## Schema 2 and read-only Host bootstrap
+
+Eidema 0.1.3 creates schema 2. Opening a schema-1 store with `MemoryStore`
+transactionally creates `recall_uses` and updates `store_state.schema_version`
+from 1 to 2, without rewriting memory text, receipts, origins, operation outcomes
+or vectors. New and existing schema-2 stores use the same schema. Unsupported
+versions are rejected with `unsupported_schema` before applying schema SQL.
+Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
+the version marker to force an older reader. Preserve an offline backup before
+an application deployment if rollback is required.
+
+The only added table is content-free:
+
+```sql
+CREATE TABLE recall_uses (
+    user_id TEXT NOT NULL,
+    memory_id TEXT NOT NULL REFERENCES memories(memory_id) ON DELETE CASCADE,
+    row_version INTEGER NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    PRIMARY KEY(user_id,namespace,record_key,revision,memory_id)
+);
+CREATE INDEX recall_uses_memory ON recall_uses(memory_id);
+```
+
+Each row represents a whole output source revision, with implicit NULL start/end
+coordinates. Host read-only bootstrap/recovery may accept schemas 1 and 2; it must
+not migrate. The existing `exclusions` table remains authoritative for forgotten
+source policy. For schema 2, retirement projection must union the existing
+obsolete-origin query with:
+
+```sql
+SELECT u.namespace,u.record_key,u.revision,NULL,NULL,m.status_reason
+FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id
+WHERE u.user_id=? AND m.state IN ('superseded','retracted');
+```
+
+Read `change_seq`, exclusions and both retirement channels from one consistent
+snapshot, preserve user identity checks, and fail closed on unsupported or
+unreadable state. After forget, deletion cascades remove only use rows for deleted
+memory IDs; durable exclusions retain the output source policy. `source_policy`
+remains the normal authoritative API and contains no memory/output bodies.
 
 ## Validation
 
