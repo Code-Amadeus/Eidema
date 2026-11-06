@@ -48,6 +48,7 @@ Deleting a chat retains explicitly saved memories through minimal save receipts,
   [Diagnostic results (中文)](docs/experiments/c1-event-mixing-results.md) preserve all failures and uncertain judgments; C1 remains open.
 - [Hindsight C1 selector protocol (中文)](docs/experiments/c1-hindsight-selector-protocol.md) and [measured results (中文)](docs/experiments/c1-hindsight-selector-results.md) — native Recall pruning, evidence use, and incremental CPU/GPU latency.
 - [Held-out evidence-use protocol (中文)](docs/experiments/heldout-evidence-use-protocol.md) and [paired results (中文)](docs/experiments/heldout-evidence-use-results.md) — does a change to the existing answer instructions prevent event mixing without extra calls?
+- [Offline source-to-answer and delivery audit (中文)](docs/experiments/source-to-answer-and-delivery-audit.md) — provenance through the memory panel and SQLite, per-reply evidence, and Host delivery when a lookup is promised but not requested.
 
 The M1 contract documents implemented behavior and its limits. The broader design
 documents include deferred raw-source search, automatic formation and persona

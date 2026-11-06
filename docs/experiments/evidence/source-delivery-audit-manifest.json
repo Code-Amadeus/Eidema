@@ -1,0 +1,147 @@
+{
+  "schema": "eidema-source-to-answer-delivery-audit-v1",
+  "date": "2026-11-06",
+  "status": "offline_audit_complete_no_production_changes",
+  "canonical_measurement": "offline-v5",
+  "anchors": {
+    "amadeus_commit": "6b49f9390eb74babc37c47cf1ad65029ebccdf23",
+    "eidema_core_commit": "6d22588f1e5c59fa29526d45dafcf99210580f8a",
+    "version": "0.1.3",
+    "prior_heldout_archive_sha256": "faeea0f7210c66433f977373f68d72f025fdf2a671fecbf76c09cf602431b535",
+    "prior_scores_sha256": "89520d17b576508f16d6db48253b8789eb403325d34aa0abe396fb1e1aed409a",
+    "archived_E01_routing_raw_file_sha256": "f664394411b2a0a0107ce74ecf765324ef1819b1c326ac6af1f727ffc5eea825",
+    "source_contract_anchors_member": "parent-review/source-contract-anchors.json",
+    "source_contract_anchors_sha256": "5ffcd58fb32393f6adf24df8195862c1cc4ec872acf7514407428352a8dafc01",
+    "report_sha256": {
+      "source-to-answer-and-delivery-audit.md": "c39e11619f134fd48f7cf221635c5cdbf98bb426cdedb7752d02dce895779931",
+      "source-delivery-audit-cases.md": "c9533fe58a233afe92b5284c23ec9f85784fb5170b7b5e13470b7bec2f74d293"
+    }
+  },
+  "prior_input_audit": {
+    "previous_actual_expressions": 44,
+    "pair_count": 22,
+    "compared_entry_appearances": 352,
+    "entry_mismatches": 0,
+    "passed": 27,
+    "failed": 13,
+    "uncertain": 4,
+    "unique_failed_or_uncertain": 17,
+    "overlapping_triage": {
+      "linked_evidence_withheld": 4,
+      "background_misapplied": 4,
+      "narrator_attribution": 6,
+      "unknown_relation_asserted": 5
+    },
+    "unexecuted_slots_from_prior_run": 4,
+    "turn_matrix_member": "parent-review/turn-traces.json",
+    "matrix_sha256": "60c8adda3410f3e4a3f326f961f0bcff94a905d5c03a98488319c3127bfedda5"
+  },
+  "synthetic_replay": {
+    "cases": {
+      "E01-whole": {
+        "host_state": "no_action",
+        "reason_when_accepted_and_on_disk": "conversation_only",
+        "explicit_lookup_calls": 0,
+        "replayed_model_outputs": 1,
+        "assistant_rows_on_disk": 1,
+        "published": 1,
+        "ledger_lifecycle_before_after_test_close": [
+          "current",
+          "discarded"
+        ]
+      },
+      "E01-chunks": {
+        "host_state": "no_action",
+        "reason_when_accepted_and_on_disk": "conversation_only",
+        "explicit_lookup_calls": 0,
+        "replayed_model_outputs": 1,
+        "assistant_rows_on_disk": 1,
+        "published": 1,
+        "ledger_lifecycle_before_after_test_close": [
+          "current",
+          "discarded"
+        ]
+      },
+      "E01-queue": {
+        "host_state": "no_action",
+        "reason_when_accepted_and_on_disk": "conversation_only",
+        "explicit_lookup_calls": 0,
+        "replayed_model_outputs": 1,
+        "assistant_rows_on_disk": 1,
+        "published": 1,
+        "ledger_lifecycle_before_after_test_close": [
+          "current",
+          "discarded"
+        ]
+      },
+      "E02-whole": {
+        "host_state": "memory_lookup",
+        "reason_when_accepted_and_on_disk": "saved_memory_lookup",
+        "explicit_lookup_calls": 1,
+        "replayed_model_outputs": 2,
+        "assistant_rows_on_disk": 2,
+        "published": 2,
+        "ledger_lifecycle_before_after_test_close": [
+          "current",
+          "discarded"
+        ]
+      },
+      "ordinary-whole": {
+        "host_state": "no_action",
+        "reason_when_accepted_and_on_disk": "conversation_only",
+        "explicit_lookup_calls": 0,
+        "replayed_model_outputs": 1,
+        "assistant_rows_on_disk": 1,
+        "published": 1,
+        "ledger_lifecycle_before_after_test_close": [
+          "current",
+          "discarded"
+        ]
+      }
+    },
+    "E01_two_sentences_queued_with_same_turn": true,
+    "E01_lookup_and_result_expression": 0,
+    "external_model_API_calls": 0,
+    "neural_inference_or_downloads": 0,
+    "external_network_connections_attempted_during_production_replay": 0,
+    "audio_synthesized_or_played": false,
+    "M1_panel_cases": [
+      "manual",
+      "user-quoted-third-party",
+      "assistant-anchored",
+      "edited-paraphrase"
+    ],
+    "core_condition_control": true,
+    "M1_SQL_counts": {
+      "memories": 5,
+      "receipts": 5,
+      "origins": 3
+    },
+    "M1_lexical_search": true,
+    "chat_deleted_memory_retained": true,
+    "verification_member": "parent-review/final-verification.json",
+    "parent_verification_sha256": "79c9e5f540dca9054454a02ad8560a959dd87e825f5f64073c04324f3fe71c09",
+    "offline_evidence_checks_passed": 6,
+    "preexisting_worktree_files_unchanged": 68
+  },
+  "archive": {
+    "published": false,
+    "location_relative_to_Amadeus_checkout": "build/memory-source-delivery-audit/memory-source-delivery-audit-v1.zip",
+    "sha256": "2df98e289df97751e190e6187ce4b8e05ca8044fbfe793cdd3eb1d5f482e2f05",
+    "bytes": 429860,
+    "members": 117,
+    "internal_manifest": "memory-source-delivery-audit-v1-manifest.json",
+    "internal_manifest_sha256": "d3c595c60d4a42addc7527f4e4c9b68e2ef24fe497bce6e2a916498f088a926e",
+    "complete_member_sidecar": "memory-source-delivery-audit-v1-members.json",
+    "complete_member_sidecar_sha256": "59807f29fb33a2eb3bd1c0c402dff4af99a4203f8aac9b2ae8b7d31ef8c25140",
+    "parent_verified_crc_sizes_and_hashes": 117,
+    "mismatches": 0,
+    "note": "Local synthetic SQLite/session evidence allowed only inside this local archive. Git contains this compact manifest and documents, not the ZIP."
+  },
+  "limits": [
+    "Turn fixture receipt is not evidence of a real panel write or an end-to-end retrieval score.",
+    "Message role is not nested quote speaker, persisted note author, actor, or event identity.",
+    "Mock UI/IPC/GUI sinks; original response is replayed through actual host owners. Speech reaches an in-memory queue, no rendering pixels or real audio output tested.",
+    "One E01 failure replay and matched controls do not estimate incidence. No future prompt or metadata benefit has been measured."
+  ]
+}
