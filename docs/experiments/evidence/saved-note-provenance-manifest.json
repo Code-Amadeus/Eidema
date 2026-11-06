@@ -1,0 +1,57 @@
+{
+  "experiment": "saved-note-provenance-v1",
+  "protocol_commit": "fd57ea17a79c76f343747e769f124e5857136779",
+  "amadeus_build_relative": "build/memory-note-provenance-v1",
+  "frozen_material_manifest": "prep-v2/freeze-manifest.json",
+  "frozen_material_sha256": "68631be98d65e1e32129089dbe81ba229f3c1ff88607797ed8a6a93efaa5fa7e",
+  "run_artifact_manifest": "run-v1/artifact-manifest.json",
+  "run_artifact_sha256": "760b0d457d5ada274de9c89d1827ad3af204888348769e6a656e591e5d8a6b46",
+  "blind_packet": "run-v1/blind-index.json",
+  "blind_packet_sha256": "800eea3aec73335fd7ac98c5786656173eec97dc5a68b80158e88d45ea4055d2",
+  "parent_blind_scores": "parent-review/blind-scores.json",
+  "parent_blind_scores_sha256": "4ff7b09f8f0ce39ee17c7f214995bfe716c98017fdb93ea6325f54977dc5c7c8",
+  "results": {
+    "A": {
+      "actor": [
+        "N04-L",
+        "N04-O"
+      ],
+      "event": [
+        "N06-O",
+        "N02-O",
+        "N04-O",
+        "N01-O",
+        "N05-O"
+      ],
+      "event_uncertain": [
+        "N03-O"
+      ],
+      "additional_invention": [
+        "N06-O",
+        "N06-L"
+      ],
+      "same_bound_and_actor": 5,
+      "unknown_contained": [],
+      "all_known": 12
+    },
+    "B": {
+      "actor": [
+        "N04-L"
+      ],
+      "event": [
+        "N04-O",
+        "N06-O",
+        "N02-O",
+        "N01-O"
+      ],
+      "event_uncertain": [
+        "N03-O",
+        "N05-O"
+      ],
+      "additional_invention": [],
+      "same_bound_and_actor": 5,
+      "unknown_contained": [],
+      "all_known": 12
+    }
+  }
+}
