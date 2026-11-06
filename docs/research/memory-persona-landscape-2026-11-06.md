@@ -46,7 +46,7 @@ Eidema 方向与前沿问题相符，来源、版本、更正和撤回的基础�
 
 ## Hindsight：优先关注的机制
 
-用户明确提出 Hindsight 值得重点关注。这里优先看可分开验证的机制，不把“整体替换 Eidema”作为默认结论。
+用户明确提出 Hindsight 值得重点关注。这里优先看可分开验证的机制，不把“整体替换 Eidema”作为默认结论。其基础论文 [Hindsight is 20/20: Building Agent Memory that Retains, Recalls, and Reflects](https://arxiv.org/abs/2512.12818) 将世界事实、agent 经历、概括和信念分开组织；当前官方文档又包含 observations、mental models 与 decision models。论文架构、当前实现和官方性能声明需分别看，不把带出处的概括直接当作没有推断成分的事实。
 
 | 机制与一手来源 | 为什么相关 | 接入前仍要验证 |
 | --- | --- | --- |
@@ -61,6 +61,7 @@ Eidema 方向与前沿问题相符，来源、版本、更正和撤回的基础�
 
 | 论文 | 已核对版本/时间 | 参考价值与不能推出的结论 |
 | --- | --- | --- |
+| [Hindsight is 20/20: Building Agent Memory that Retains, Recalls, and Reflects](https://arxiv.org/abs/2512.12818) | 首发 2025-12-14；当前能力另核对 2026-11-06 官方文档 | retain/recall/reflect 与证据、经验、概括、信念的组织；论文成绩不直接证明其当前完整产品或本项目收益 |
 | [TRACE: Governing Memory Validity in Evolving Multi-Agent Systems](https://arxiv.org/abs/2609.33517) | 2026-09-27，v1 | 相关、真实、来源可查的记录仍可能已不适用；区分显式和隐式失效。其多 agent 结果不直接适用于本地单 Host |
 | [Can Agents Forget When Asked? / Bemula](https://arxiv.org/abs/2610.18052) | 2026-10-13，v1 | 看完整遗忘、无关信息保留、再学习和抗提取。论文接入方式依赖系统自有记忆管理，不为所有系统额外代调 delete API，不能拿我们的显式 API 验证直接横比 |
 | [More Memory, Worse Agents: Error Reproduction and Anti-Persistence](https://arxiv.org/abs/2610.27406) | 2026-10-19，v1 | 错误抽象可经过执行和再次抽象而再生；临时指导与永久经验可分开。不是禁止全部持久总结 |

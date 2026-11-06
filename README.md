@@ -44,6 +44,7 @@ Deleting a chat retains explicitly saved memories through minimal save receipts,
 - [Runtime paths and persona interaction notes (中文)](docs/design/runtime-paths-discussion.md) — proposed hot, warm, and cold responsibilities, including contextual reasoning and temporary salience; still open for discussion.
 - [Memory/persona research comparison, 2026-11-06 (中文)](docs/research/memory-persona-landscape-2026-11-06.md) — current implementation, representative projects, recent papers, and evidence limits.
 - [C1 event-mixing diagnostic protocol (中文)](docs/experiments/c1-event-mixing-protocol.md) — bounded post-retrieval controls; no production-policy changes.
+  [Infrastructure-only execution amendment (中文)](docs/experiments/c1-event-mixing-infrastructure-amendment.md) records three preserved network failures and one explicit rerun.
 
 The M1 contract documents implemented behavior and its limits. The broader design
 documents include deferred raw-source search, automatic formation and persona
