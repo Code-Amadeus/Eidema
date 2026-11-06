@@ -73,6 +73,8 @@ flowchart TD
 
 **我的阶段判断：可以把“显式记忆资产与生命周期”当作下一层可以依赖的地基，不把“恰当使用记忆”当作已解决的问题。** 上层今天能依赖可寻址来源、版本/作用域、可撤回记忆、有界候选以及交付复核。不能依赖自动形成、稳定的主体/事件推断、普通聊天主动使用、随时就绪的温路径或通用调度。大库/长笔记扫描和前后台争用也仍需独立验收。
 
-**下一步取舍。** 普通聊天先过[主动提及的误用门槛](design/v1-memory-boundaries.md#普通聊天的主动提及)，再比较是否比不注入更有帮助。显式查找已有确定入口。[当轮模型的语境对照](experiments/contextual-warm-use-results.md)显示，它比没有前文时更能接住省略和话题切换，但仍会把用户的习惯套给别人，也可能说出明确限制用途的私事。建议先验证入模前的用途限制和候选主体混用，不据此启用普通聊天注入。[来源笔记与引文的对照](experiments/saved-note-provenance-results.md)也说明：来源消息的发送方不等于笔记里做事的人。
+**下一步取舍。** 普通聊天先过[主动提及的误用门槛](design/v1-memory-boundaries.md#普通聊天的主动提及)，再比较是否比不注入更有帮助。显式查找已有确定入口。[当轮模型的语境对照](experiments/contextual-warm-use-results.md)显示，它比没有前文时更能接住省略和话题切换，但仍会把用户的习惯套给别人，也可能说出明确限制用途的私事。用途边界已有下述实验依据；普通聊天仍默认关闭自动注入，候选主体混用单独验证。[来源笔记与引文的对照](experiments/saved-note-provenance-results.md)也说明：来源消息的发送方不等于笔记里做事的人。
+
+**用途限制的实测结果。** 对用户标成“只有问起才谈”的合成笔记，[入模前过滤实验](experiments/ask-only-purpose-gate-results.md)将 12 个普通聊天对照中直接说出私事的次数从 3 降到 0，并保留了其余普通笔记。对 12 个有已知来源/依赖的历史场景，只删当前候选仍有 11 个会从旧消息带回受限信息；把对应来源和派生回答也从本轮输入中排除后为 0。直接点选 4/4 能读到更正后的细节，但只有 1/4 把事实及其主体都说得明确；4 次自然语言明确请求中，仅 2 次实际发起查找并在选中后答对。用途标记、单条授权和按用途过滤历史都只存在于实验；现有“查已存记忆”按钮没有选择具体记录。
 
 **复核入口。** Eidema 的实际结构见[源码表结构](../src/eidema/schema.sql)、[API / 部署契约](m1-api.md)和[已批准的 M1 范围](m1-scope.md)。Amadeus 侧在 `c1e48b5a` 查 `docs/memory_direct_lookup.md` 的按钮与回执说明，以及 `docs/memory_source_m0.md`、`docs/memory_m1.md`、`docs/memory_explicit_lookup_results.md`、`server/memory_service.py` 的 `recall_for_session` / `lookup_for_session` / `validate_lookup`、`server/memory_context.py` 的 `pack_reference`；普通聊天数字来自该开发工作区的另存实验报告 `docs/memory_natural_chat_production_results.md`。较广的[数据与运行时提案](design/v1-data-runtime-proposal.md)和[检索设计](design/v1-retrieval-context.md)仍是设计参考。
