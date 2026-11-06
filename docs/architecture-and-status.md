@@ -4,6 +4,8 @@
 
 这是当前实现的阅读入口。先看下面的用户流程和路径表；要落实到字段，再看 [M1 API 契约](m1-api.md)。早期[数据模型提案](design/v1-data-model.md)描述了更大的目标范围，不是现有表结构。Amadeus 的旧 `docs/memory_system_overview.md` 以 2026-10-27 / 0.1.2 为基线，其中“尚无自然语言查找工具”已经过时；自然语言**写入**仍未实现。
 
+供外部评审：[2026-11-07 进展与方向快照](reviews/2026-11-07-memory-direction-snapshot.md)把显式地基、普通聊天与阅读原型分开验收，并列出需要挑战的判断。
+
 **版本边界。** 除非另有说明，“已实现”指 Amadeus 开发分支 `codex/jina-memory-integration` / `c1e48b5a`（自然语言基线 `6b49f939`，新增桌面点选查询），配套 Eidema `codex/explicit-readonly-recall` 的核心修订 `6d22588`（0.1.3，schema 2），来源／交付审计基线为 `8a68e34`；本轮离线实验见下文。Host 分支锁定了对应 wheel；已有验证用隔离的 0.1.3。此次核对的 Amadeus 本地 `main` 仍在 `47954d8b`，依赖和共享 `.venv` 是 0.1.2，默认配置是 E5，特定 E5 快照还带旧的临时 0.84 策略；Eidema 本地 `main` 是 `cbc739e`。不要把开发分支结果当成本机正在运行的实例、已合并的主线或公开发布版。
 
 ## 1. 今天怎么写、怎么读
