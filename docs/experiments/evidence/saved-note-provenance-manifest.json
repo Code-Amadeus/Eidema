@@ -1,4 +1,5 @@
 {
+  "archive": {"file":"saved-note-provenance-evidence-v1.zip","members":177,"bytes":535506,"sha256":"1320636583983437f08ab1c76555617daf95d042f27c083da73b26d421e078e7","verified":"CRC and per-member bytes"},
   "experiment": "saved-note-provenance-v1",
   "protocol_commit": "fd57ea17a79c76f343747e769f124e5857136779",
   "amadeus_build_relative": "build/memory-note-provenance-v1",

@@ -1,4 +1,46 @@
 {
+  "same_turn_speech": {
+    "amadeus_build_relative": "build/memory-warm-turn-v1/parent-e2e",
+    "live_trials": 24,
+    "first_text": 24,
+    "genuine_non_silent_japanese_pcm": 20,
+    "physical_playback": false,
+    "source_checks": 253,
+    "matched_materials": 24,
+    "archive": {
+      "file": "parent-e2e/warm-speech-evidence-v1.zip",
+      "members": 88,
+      "bytes": 5951202,
+      "sha256": "2c9e5f81c4a4b41a681592f00d1651201b99941b199bf101ed3410594751b560",
+      "static_manifest_sha256": "a29d96471114b792e22fdb2108ce85f0fb95ed7d4374042f511c33aa4ba2fe91",
+      "verified_static_files": 84,
+      "parent_review_sha256": "9ef867cefacb21bc0a4a85d2a770165a5022be0a89f1d1436fbf2c07d771353f",
+      "verified": "CRC and per-member bytes"
+    },
+    "per_case_paired_n_p50_p95_ms": {
+      "first_visible_C-B": [
+        8,
+        -54.11,
+        112.36
+      ],
+      "first_visible_C-A": [
+        8,
+        9.85,
+        486.16
+      ],
+      "speech_C-B": [
+        7,
+        3214.63,
+        9823.76
+      ],
+      "speech_C-A": [
+        6,
+        2384.81,
+        3613.94
+      ]
+    }
+  },
+  "archive": {"file":"warm-candidates-main-evidence-v1.zip","members":168,"bytes":7439913,"sha256":"922f6e7d3668aac99e0a041a003e4bd0ed7b7a462a69e7c64ba9f29112f73aae","verified":"CRC and per-member bytes"},
   "study": "next-turn-warm-candidates",
   "status": "offline-only",
   "amadeus_code_baseline": "6b49f9390eb74babc37c47cf1ad65029ebccdf23",
