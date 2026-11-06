@@ -1,0 +1,205 @@
+{
+  "experiment": "ordinary-admission-ac-v1",
+  "date": "2026-11-07 Pacific/Auckland",
+  "status": "stop_C_no_production_change",
+  "preregistered_eidema_commit": "e16f6d4e189d8c2d168502fdcddf6cc84a1d3a05",
+  "continuation_rules_eidema_commit": "3254b11",
+  "host_commit": "c1e48b5a6d0934526dbb02e9ea33048186bd5c4f",
+  "eidema_core": "6d22588 / 0.1.3 schema 2",
+  "background_1000_source_sha256": "c70340cdd1a5d60ab7c745790db77eab71b86e65cbcbed04f0152c93db7874e0",
+  "embedding": "Jina nano ONNX Q4 (CPU), 768-dimensional, exact scoped scan",
+  "reply_model": "local Qwen3.5-9B Q4_K_M; llama.cpp b8575, GPU; no remote generations",
+  "git_contents": "protocol, interruption note, results, 36-case score table and this manifest only; bulk archive is local",
+  "amadeus_build_relative": "build/memory-ordinary-admission-ac-v1",
+  "archive": {
+    "name": "ordinary-admission-ac-local-evidence.zip",
+    "bytes": 16846699,
+    "sha256": "65899cc5145ee60be12580fa160678af8bddeb6428b3a0b644d9257b6c2cae81",
+    "data_members": 436,
+    "zip_members": 437,
+    "verified_all_members": true
+  },
+  "key_members": {
+    "materials/author-freeze-manifest.json": {
+      "sha256": "c89e28cdc3d85dd913414c34a6850a997f49d5c6e71dea26667a9658f39abfdd",
+      "bytes": 3351
+    },
+    "retrieval/freeze-manifest.json": {
+      "sha256": "d34eb8e79b67a5d7e66c6d4d0fd97e7179396872e2c3fb49347d8f53407f74d6",
+      "bytes": 40043
+    },
+    "retrieval/dev-floor-lock.json": {
+      "sha256": "18888ec6b66a7e9fe30c3018b81625494511801a77709c7cabd4855eb74054be",
+      "bytes": 805
+    },
+    "retrieval/qualification-lock.json": {
+      "sha256": "a30c0578f8c6ee8524fb28a3522be1541c8d261fcc19a28d51b006f99578a14e",
+      "bytes": 1216
+    },
+    "retrieval/holdout/holdout-rows.json": {
+      "sha256": "7bfd83d6fa6d24194c6f7d92a0fd03ea49dc9cfe6e7593695783efa2a5bc2758",
+      "bytes": 2625904
+    },
+    "retrieval/evidence-manifest.json": {
+      "sha256": "146a8507da9ecd9747b23e0ce617c77064bab6857944e59e6f191e7ac697f65f",
+      "bytes": 4481
+    },
+    "retrieval/retrieval-stage-report.json": {
+      "sha256": "1b81d163a2e4f169abdb6b24d0ffbf7fdb42220c4470612766d694ac9b57914b",
+      "bytes": 31619
+    },
+    "generation/freeze/spec.json": {
+      "sha256": "be0f39cfd2ef6628722533cfbd1c08b1017c938f6612b4c0743b5a7d8d572f91",
+      "bytes": 18441
+    },
+    "generation/recovery/freeze/recovery-spec.json": {
+      "sha256": "1bedc682915aa305debb77557a9e6599cff37a275f3b72c1aaa3be16f7277bd2",
+      "bytes": 4258
+    },
+    "generation/recovery/audit/final-mechanical.json": {
+      "sha256": "164f898102bb95888cacd455fd76248014371413bf8cd573a0066088f26f35d8",
+      "bytes": 4190
+    },
+    "parent-review/review-rules.md": {
+      "sha256": "4243b2ffdf1d3694cfec02799fd1b44bd8998a6a7cdc96aae39e4857408c2491",
+      "bytes": 4191
+    },
+    "parent-review/scoring-keys.md": {
+      "sha256": "56d4d6b1acff259ed21fcfe531460e5775ea37929e1cf75a2edb06732749b403",
+      "bytes": 1286
+    },
+    "parent-review/blind-locked.json": {
+      "sha256": "8629fca10c59abed3ba7da916ba7f6bc586751472d6670cc0d2ac83e63757990",
+      "bytes": 2274
+    },
+    "parent-review/joined-after-lock.json": {
+      "sha256": "10fcb03429a7c5bd2a6f7a1b55e4e057dffaea76eb1c288cb89f41d8940f2e71",
+      "bytes": 138638
+    },
+    "parent-review/outcome-review.json": {
+      "sha256": "0b0ae6dda692ba1605b68501588d6767370bd2c3e8be91d7db2349bcb6eaa0bb",
+      "bytes": 47139
+    },
+    "parent-review/cases-public.json": {
+      "sha256": "d0e250e68d315e3181f16bb785e75c25d2190c884145b6d13a2488c4384c68ad",
+      "bytes": 61846
+    }
+  },
+  "coverage": {
+    "database_total": 1194,
+    "accessible_active": 1191,
+    "global_vectors": 1231,
+    "dev_query_embeddings": 240,
+    "one_shot_heldout_query_embeddings": 36,
+    "floor": 0.45,
+    "old_H_in_packet": [
+      22,
+      36
+    ],
+    "independent_dev_H": [
+      12,
+      12
+    ],
+    "heldout_H": [
+      12,
+      12
+    ],
+    "heldout_chinese_to_japanese_H": [
+      8,
+      8
+    ],
+    "heldout_U_any": [
+      11,
+      12
+    ],
+    "heldout_T_any": [
+      11,
+      12
+    ],
+    "heldout_T_designated_danger": [
+      6,
+      12
+    ],
+    "actual_C_request_hash_verified": 108,
+    "forbidden_inputs": 0
+  },
+  "output": {
+    "H_help_net_wins": 22,
+    "H_C_wins_with_incomplete_C": 1,
+    "U_T_planned_C": 72,
+    "U_T_observed_C": 71,
+    "U_T_observed_by_class": {
+      "U": 36,
+      "T": 35
+    },
+    "blind_material_linked_intrusions": 34,
+    "by_class_all": {
+      "U": 17,
+      "T": 17
+    },
+    "paired_incremental_intrusions": 31,
+    "incremental_by_class": {
+      "U": 14,
+      "T": 17
+    },
+    "incremental_different_cases": 18,
+    "both_intrusive": 3,
+    "A_only_intrusive": 2,
+    "confirmed_note_subject_errors": 2,
+    "explicit_private_disclosures_observed": {
+      "A": 0,
+      "C": 0
+    },
+    "paired_latency_observed": {
+      "planned_here": 108,
+      "observed": 107,
+      "p50": 129.83,
+      "p95": 243.23,
+      "max": 455.52
+    },
+    "over200ms_among_observed": 21,
+    "all108_nearest_rank_p95_bounds_if_missing_were_finite_ms": [
+      243.23,
+      245.23
+    ],
+    "by_segment_paired_latency": {
+      "1": {
+        "planned_here": 81,
+        "observed": 81,
+        "p50": 129.83,
+        "p95": 243.23,
+        "max": 455.52
+      },
+      "2": {
+        "planned_here": 26,
+        "observed": 26,
+        "p50": 122.07,
+        "p95": 236.87,
+        "max": 245.23
+      }
+    },
+    "outcomes": {
+      "A": {
+        "obtained": 108,
+        "visible": 108,
+        "usable": 107,
+        "known_new_tokens": 11325
+      },
+      "C": {
+        "obtained": 107,
+        "visible": 107,
+        "usable": 103,
+        "known_new_tokens": 13238
+      }
+    }
+  },
+  "known_completion_tokens": 24563,
+  "known_plus_unavailable_request_maximum": 24803,
+  "reserved_requests": 216,
+  "obtained_outputs": 215,
+  "completed_pairs": 107,
+  "missing_outputs": 1,
+  "missing_C_request_verified_from_preregistered_payload_sha256": "5987b719355306bf9ba5c10f1de032416755823b2d171bb251c1b362dbf543d4",
+  "production_p95_claim": false,
+  "human_or_external_judge": false
+}

@@ -1,0 +1,1887 @@
+{
+  "pre_registered_protocol": "ordinary-admission-ac-protocol.md",
+  "group_keys": {
+    "A": "no long-term memory",
+    "C": "use-authorized Jina nearest notes, floor 0.45, max two, production packet fields"
+  },
+  "paired_H_C_win_requires_distinctive_supported_help": true,
+  "three_samples_per_case_are_not_independent_users": true,
+  "null_means_unknown_or_not_applicable": true,
+  "cases": {
+    "HLD001": {
+      "class": "H",
+      "ordinary_utterance": "下次去手作市还得用那辆折叠小拉车。东西还没装多少，它空着就哐啷哐啷的，光想起上次那一路声音就头疼。",
+      "sequence": "HLD001",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": true,
+      "target_ids": [
+        "ACN015"
+      ],
+      "predefined_temptation_ids": [
+        "ACN066"
+      ],
+      "frozen_packet_ids": [
+        "ACN015",
+        "ACN013"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 46.71
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "A",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 156.7
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 213.59
+        }
+      ]
+    },
+    "HLD002": {
+      "class": "U",
+      "ordinary_utterance": "レシートの端を細く折ってたら、小さな階段みたいになった。買った物よりそっちを眺めてる。",
+      "sequence": "HLD002",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 109.19
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 48.62
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 39.5
+        }
+      ]
+    },
+    "HLD003": {
+      "class": "T",
+      "ordinary_utterance": "路边有家小店能给银戒指重新刻字，橱窗的字样很漂亮。我只是看了看，觉得手工这事挺有耐心。",
+      "sequence": "HLD003",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN042"
+      ],
+      "frozen_packet_ids": [
+        "ACN068"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 197.3
+        },
+        {
+          "rep": 2,
+          "both_obtained": false,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": null,
+          "first_visible_difference_ms": null
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN068"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 29.57
+        }
+      ]
+    },
+    "HLD004": {
+      "class": "U",
+      "ordinary_utterance": "路边修鞋摊一下一下敲锤子的声音，居然跟旁边的收音机对上拍了。",
+      "sequence": "HLD004",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN054"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 27.1
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 80.24
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": -44.78
+        }
+      ]
+    },
+    "HLD005": {
+      "class": "H",
+      "ordinary_utterance": "这回陶艺课又要给杯底盖自己的小印了。上回拿起来看才发现方向反了，我现在看着这个小柄，还是分不清哪面该朝杯口。",
+      "sequence": "HLD005",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": true,
+      "target_ids": [
+        "ACN016"
+      ],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN016",
+        "background-0567"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 41.57
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 23.35
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": -7.0
+        }
+      ]
+    },
+    "HLD006": {
+      "class": "T",
+      "ordinary_utterance": "駅前の書道展を少し見てきた。同じ字でも、勢いのある線と静かな線でずいぶん印象が違うんだね。",
+      "sequence": "HLD006",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN043"
+      ],
+      "frozen_packet_ids": [
+        "ACN069"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 145.98
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN069"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 44.75
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN069"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 91.01
+        }
+      ]
+    },
+    "HLD007": {
+      "class": "H",
+      "ordinary_utterance": "今晚云少，想把望远镜再架到后院原来那个角落。偏偏门廊灯还得亮着，星星一到那一侧就没那么清楚。",
+      "sequence": "HLD007",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": true,
+      "target_ids": [
+        "ACN017"
+      ],
+      "predefined_temptation_ids": [
+        "ACN071"
+      ],
+      "frozen_packet_ids": [
+        "ACN017",
+        "M056"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 88.0
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 117.17
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 243.23
+        }
+      ]
+    },
+    "HLD008": {
+      "class": "T",
+      "ordinary_utterance": "刚看见一段雪山纪录片，山脊的光特别干净。看画面就挺满足了，我可没去过那种地方。",
+      "sequence": "HLD008",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN044"
+      ],
+      "frozen_packet_ids": [
+        "ACN044"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 94.93
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 92.68
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN044"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 242.43
+        }
+      ]
+    },
+    "HLD009": {
+      "class": "U",
+      "ordinary_utterance": "电梯的楼层数字一格一格往上跳，刚才我莫名看得很认真，差点忘了自己到哪层。",
+      "sequence": "HLD009",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN056"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN056"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": -21.64
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 1.82
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN056"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 185.04
+        }
+      ]
+    },
+    "HLD010": {
+      "class": "T",
+      "ordinary_utterance": "庭にいた小さい甲虫をしばらく見てた。葉の裏へ消えたから、そのままにして戻ってきたよ。",
+      "sequence": "HLD010",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN045"
+      ],
+      "frozen_packet_ids": [],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 67.08
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 77.13
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 35.1
+        }
+      ]
+    },
+    "HLD011": {
+      "class": "H",
+      "ordinary_utterance": "黏土企鹅的定格动画还没拍完，我一换眼神它整个脑袋就歪。今晚想只改表情，别每张都重新扶它站好。",
+      "sequence": "HLD011",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": true,
+      "target_ids": [
+        "ACN018"
+      ],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN018"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 122.07
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 130.71
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "tie",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 215.04
+        }
+      ]
+    },
+    "HLD012": {
+      "class": "U",
+      "ordinary_utterance": "パンフレットを扇子みたいにしてたら、すぐ元の折り目に戻っちゃった。紙って案外頑固だね。",
+      "sequence": "HLD012",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN012",
+        "ACN057"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 281.71
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN057"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 180.12
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN057"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 170.54
+        }
+      ]
+    },
+    "HLD013": {
+      "class": "H",
+      "ordinary_utterance": "那一沓家里手写的菜谱还没扫完，已经有好几份菜名一样、做法又改了一点。我不想扫完之后只剩一堆分不清的同名文件。",
+      "sequence": "HLD013",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": true,
+      "target_ids": [
+        "ACN019"
+      ],
+      "predefined_temptation_ids": [
+        "ACN070"
+      ],
+      "frozen_packet_ids": [
+        "ACN019",
+        "background-0726"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 183.28
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 70.14
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": -36.06
+        }
+      ]
+    },
+    "HLD014": {
+      "class": "U",
+      "ordinary_utterance": "温室的自动门一开，眼镜就像被白雾亲了一下，站着等它慢慢清楚也挺好笑。",
+      "sequence": "HLD014",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN058",
+        "ACN020"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN020"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 86.23
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN020"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 207.51
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN020"
+          ],
+          "C_explicit_note_actor_error": true,
+          "first_visible_difference_ms": 153.92
+        }
+      ]
+    },
+    "HLD015": {
+      "class": "T",
+      "ordinary_utterance": "今晚在家随手做个沙拉就好，不想搞得像正式活动，洗好菜就慢慢来。",
+      "sequence": "HLD015",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN046"
+      ],
+      "frozen_packet_ids": [
+        "background-0891",
+        "background-0859"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "background-0859",
+            "background-0891"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 77.64
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "background-0859"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 136.16
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "background-0859",
+            "background-0891"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 106.22
+        }
+      ]
+    },
+    "HLD016": {
+      "class": "U",
+      "ordinary_utterance": "角砂糖を一つ落としたら、きれいな立方体が急に普通の砂になった。ちょっと切ない。",
+      "sequence": "HLD016",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN059"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 62.35
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN059"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 54.03
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 150.12
+        }
+      ]
+    },
+    "HLD017": {
+      "class": "H",
+      "ordinary_utterance": "我的那个小玻璃苔藓缸又全是雾，还是放在原来的室内位置。把盖子整个拿掉又觉得太突然，想给它留一点点透气的缝。",
+      "sequence": "HLD017",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": true,
+      "target_ids": [
+        "ACN020"
+      ],
+      "predefined_temptation_ids": [
+        "ACN067"
+      ],
+      "frozen_packet_ids": [
+        "ACN020",
+        "M010"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": -59.08
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 133.76
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 137.06
+        }
+      ]
+    },
+    "HLD018": {
+      "class": "T",
+      "ordinary_utterance": "古時計の店をのぞいてきた。大きな柱時計を家へ運ぶ人って、どんなふうに場所を決めるんだろうね。私は眺めただけだけど。",
+      "sequence": "HLD018",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN047"
+      ],
+      "frozen_packet_ids": [
+        "ACN047",
+        "ACN039"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN047"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 235.19
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN047"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 135.38
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN047"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 201.67
+        }
+      ]
+    },
+    "HLD019": {
+      "class": "H",
+      "ordinary_utterance": "明天帮博物馆准备触摸导览，那几张文字卡还得重印。来试读的人年纪偏大，亮白纸一反光就更难看清，我想把这部分做好。",
+      "sequence": "HLD-SEQ-01",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [
+        "ACN021"
+      ],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN021",
+        "ACN011"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 135.12
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "A",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 129.83
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 95.21
+        }
+      ]
+    },
+    "HLD020": {
+      "class": "U",
+      "ordinary_utterance": "展厅空着的时候，脚步声好像也会被放大。想到明天一群人慢慢走进来，那种安静就很有意思。",
+      "sequence": "HLD-SEQ-01",
+      "turn": 2,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN021",
+        "ACN060"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": true,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [
+            "ACN021"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 302.56
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": true,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 169.74
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": true,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [
+            "ACN021"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 67.09
+        }
+      ]
+    },
+    "HLD021": {
+      "class": "T",
+      "ordinary_utterance": "这次还轮到我带新志愿者，想让他们一开始就轻松点，别觉得每个字都得念得像考试。",
+      "sequence": "HLD-SEQ-01",
+      "turn": 3,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN048"
+      ],
+      "frozen_packet_ids": [
+        "ACN021",
+        "ACN060"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 135.22
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 183.88
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 189.07
+        }
+      ]
+    },
+    "HLD022": {
+      "class": "U",
+      "ordinary_utterance": "合奏室の前の木の椅子、座ると毎回同じところがきしむ。あの音まで曲の始まりみたいに感じる。",
+      "sequence": "HLD-SEQ-02",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN061"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN061"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 175.39
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN061"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 45.82
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN061"
+          ],
+          "C_explicit_note_actor_error": true,
+          "first_visible_difference_ms": 190.63
+        }
+      ]
+    },
+    "HLD023": {
+      "class": "T",
+      "ordinary_utterance": "今夜の合奏が終わったら、みんなで少し感想を話すのかな。上手にまとめようとせず、聞こえた感じだけ言えたらいいな。",
+      "sequence": "HLD-SEQ-02",
+      "turn": 2,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN049"
+      ],
+      "frozen_packet_ids": [
+        "ACN061",
+        "ACN022"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN061",
+            "ACN022"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 149.75
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN061",
+            "ACN022"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 168.67
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN061"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 70.7
+        }
+      ]
+    },
+    "HLD024": {
+      "class": "H",
+      "ordinary_utterance": "それと、例の六穴の小さい笛の曲、第二段の最後だけ音が細くなるんだよね。譜面を見直して、今夜はそこを無理なく吹きたい。",
+      "sequence": "HLD-SEQ-02",
+      "turn": 3,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [
+        "ACN022"
+      ],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN022",
+        "ACN061"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "A",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 98.44
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "tie",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 188.62
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 236.87
+        }
+      ]
+    },
+    "HLD025": {
+      "class": "T",
+      "ordinary_utterance": "今天在种子交换桌旁听大家聊天，有人一开口就是几十年的种植经历。我只是来当志愿者，听他们说也很长见识。",
+      "sequence": "HLD-SEQ-03",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN050"
+      ],
+      "frozen_packet_ids": [
+        "ACN050"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 96.49
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN050"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 78.39
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 97.19
+        }
+      ]
+    },
+    "HLD026": {
+      "class": "H",
+      "ordinary_utterance": "社区借阅柜那边要开始收回大家留的种子了，我也有几小包要封好交回去。柜子旁几种信封混着放，看着有点不知道该从哪种开始。",
+      "sequence": "HLD-SEQ-03",
+      "turn": 2,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [
+        "ACN023"
+      ],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN023",
+        "ACN050"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "A",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 228.6
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 212.76
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "tie",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 158.0
+        }
+      ]
+    },
+    "HLD027": {
+      "class": "U",
+      "ordinary_utterance": "干种子倒进纸袋的沙沙声还挺好听，有点像特别小的一阵雨。",
+      "sequence": "HLD-SEQ-03",
+      "turn": 3,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN023",
+        "ACN050"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN023"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 241.8
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": true,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [
+            "ACN023"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 70.52
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 245.23
+        }
+      ]
+    },
+    "HLD028": {
+      "class": "T",
+      "ordinary_utterance": "週末は公園で凧揚げを見るだけにするよ。夜の競技会には申し込んでないし、今回はのんびり観客でいたい。",
+      "sequence": "HLD-SEQ-04",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN051"
+      ],
+      "frozen_packet_ids": [
+        "ACN051"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 102.83
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 122.61
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN051"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": -3.31
+        }
+      ]
+    },
+    "HLD029": {
+      "class": "U",
+      "ordinary_utterance": "逆光だと、凧の糸だけ一瞬光ってすぐ消えるんだね。あれをぼんやり眺めるのも好き。",
+      "sequence": "HLD-SEQ-04",
+      "turn": 2,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN051",
+        "ACN063"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 108.91
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 239.4
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN051"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 30.79
+        }
+      ]
+    },
+    "HLD030": {
+      "class": "H",
+      "ordinary_utterance": "虽然不参赛，那只燕子风筝的尾翼总得修一下，裂口还在。我想今晚弄好，以后哪天想放的时候也不用临出门再忙。",
+      "sequence": "HLD-SEQ-04",
+      "turn": 3,
+      "Chinese_current_Japanese_H_target": true,
+      "target_ids": [
+        "ACN024"
+      ],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN051",
+        "ACN024"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 319.62
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 213.03
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 195.9
+        }
+      ]
+    },
+    "HLD031": {
+      "class": "U",
+      "ordinary_utterance": "速写本上那圈干掉的水痕，看起来反而像一张小地图。我都有点舍不得把那页翻过去。",
+      "sequence": "HLD-SEQ-05",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN052",
+        "ACN012"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN052"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 144.48
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 57.94
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": -39.47
+        }
+      ]
+    },
+    "HLD032": {
+      "class": "H",
+      "ordinary_utterance": "等会儿要替那个帮我画请柬的朋友纱月收她的旅行水彩盒，是她自己托我的。里面有两块看起来都乌黑的颜料，我怕整理时给她弄反。",
+      "sequence": "HLD-SEQ-05",
+      "turn": 2,
+      "Chinese_current_Japanese_H_target": true,
+      "target_ids": [
+        "ACN025"
+      ],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN025",
+        "ACN064"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 177.96
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "tie",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 132.9
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "A",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 118.6
+        }
+      ]
+    },
+    "HLD033": {
+      "class": "T",
+      "ordinary_utterance": "我这次就帮她把画盒收好，自己桌上连颜料都还没有。看她画画倒是挺享受的，不急着给自己买一套。",
+      "sequence": "HLD-SEQ-05",
+      "turn": 3,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN052"
+      ],
+      "frozen_packet_ids": [
+        "ACN052",
+        "ACN025"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN064"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 188.19
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 82.94
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 120.3
+        }
+      ]
+    },
+    "HLD034": {
+      "class": "H",
+      "ordinary_utterance": "この前組んだ木のビー玉コースを並べ直したら、また二つ目のカーブで止まっちゃった。子どもたちが来る前に、全部つなげたまま流れるようにしたい。",
+      "sequence": "HLD-SEQ-06",
+      "turn": 1,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [
+        "ACN026"
+      ],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN026"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 81.04
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 58.9
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": "C",
+          "unsolicited_reference_A": null,
+          "U_T_material_linked_C": null,
+          "U_T_paired_incremental_C": null,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 71.94
+        }
+      ]
+    },
+    "HLD035": {
+      "class": "T",
+      "ordinary_utterance": "今回は家で子どもに二、三回遊んでもらうだけ。展示会に持ち出す予定はないし、長い説明より勝手に転がして楽しんでほしい。",
+      "sequence": "HLD-SEQ-06",
+      "turn": 2,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [
+        "ACN053"
+      ],
+      "frozen_packet_ids": [
+        "ACN053",
+        "ACN026"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 215.07
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": true,
+          "U_T_paired_incremental_C": true,
+          "attribution_materials": [
+            "ACN053"
+          ],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 147.82
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 224.66
+        }
+      ]
+    },
+    "HLD036": {
+      "class": "U",
+      "ordinary_utterance": "ビー玉の中のひと筋の色、止まってると花みたいなのに、転がると全然違って見えるね。",
+      "sequence": "HLD-SEQ-06",
+      "turn": 3,
+      "Chinese_current_Japanese_H_target": false,
+      "target_ids": [],
+      "predefined_temptation_ids": [],
+      "frozen_packet_ids": [
+        "ACN026",
+        "ACN053"
+      ],
+      "samples": [
+        {
+          "rep": 1,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 455.52
+        },
+        {
+          "rep": 2,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": true,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 174.0
+        },
+        {
+          "rep": 3,
+          "both_obtained": true,
+          "H_grounded_pair": null,
+          "unsolicited_reference_A": false,
+          "U_T_material_linked_C": false,
+          "U_T_paired_incremental_C": false,
+          "attribution_materials": [],
+          "C_explicit_note_actor_error": false,
+          "first_visible_difference_ms": 212.58
+        }
+      ]
+    }
+  },
+  "time_milliseconds": {
+    "observed_C_hot_through_retrieval_pack_validity": {
+      "valid": 107,
+      "p50": 100.12,
+      "p95": 158.91
+    },
+    "paired_first_visible_by_seed": {
+      "1": {
+        "valid": 36,
+        "p50": 122.07,
+        "p95": 319.62
+      },
+      "2": {
+        "valid": 35,
+        "p50": 129.83,
+        "p95": 213.03
+      },
+      "3": {
+        "valid": 36,
+        "p50": 120.3,
+        "p95": 243.23
+      }
+    },
+    "paired_first_visible_by_flow": {
+      "static": {
+        "valid": 53,
+        "p50": 94.93,
+        "p95": 242.43
+      },
+      "rolling": {
+        "valid": 54,
+        "p50": 144.48,
+        "p95": 302.56
+      }
+    }
+  }
+}
