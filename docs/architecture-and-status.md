@@ -73,6 +73,6 @@ flowchart TD
 
 **我的阶段判断：可以把“显式记忆资产与生命周期”当作下一层可以依赖的地基，不把“恰当使用记忆”当作已解决的问题。** 上层今天能依赖可寻址来源、版本/作用域、可撤回记忆、有界候选以及交付复核。不能依赖自动形成、稳定的主体/事件推断、普通聊天主动使用、随时就绪的温路径或通用调度。大库/长笔记扫描和前后台争用也仍需独立验收。
 
-**下一步取舍。** 显式查找已有确定入口。[当轮模型的语境对照](experiments/contextual-warm-use-results.md)显示，它比没有前文时更能接住省略和话题切换，但仍会把用户的习惯套给别人，也可能说出明确限制用途的私事。建议先验证入模前的用途限制和候选主体混用，不据此启用普通聊天注入。[来源笔记与引文的对照](experiments/saved-note-provenance-results.md)也说明：来源消息的发送方不等于笔记里做事的人。
+**下一步取舍。** 普通聊天先过[主动提及的误用门槛](design/v1-memory-boundaries.md#普通聊天的主动提及)，再比较是否比不注入更有帮助。显式查找已有确定入口。[当轮模型的语境对照](experiments/contextual-warm-use-results.md)显示，它比没有前文时更能接住省略和话题切换，但仍会把用户的习惯套给别人，也可能说出明确限制用途的私事。建议先验证入模前的用途限制和候选主体混用，不据此启用普通聊天注入。[来源笔记与引文的对照](experiments/saved-note-provenance-results.md)也说明：来源消息的发送方不等于笔记里做事的人。
 
 **复核入口。** Eidema 的实际结构见[源码表结构](../src/eidema/schema.sql)、[API / 部署契约](m1-api.md)和[已批准的 M1 范围](m1-scope.md)。Amadeus 侧在 `c1e48b5a` 查 `docs/memory_direct_lookup.md` 的按钮与回执说明，以及 `docs/memory_source_m0.md`、`docs/memory_m1.md`、`docs/memory_explicit_lookup_results.md`、`server/memory_service.py` 的 `recall_for_session` / `lookup_for_session` / `validate_lookup`、`server/memory_context.py` 的 `pack_reference`；普通聊天数字来自该开发工作区的另存实验报告 `docs/memory_natural_chat_production_results.md`。较广的[数据与运行时提案](design/v1-data-runtime-proposal.md)和[检索设计](design/v1-retrieval-context.md)仍是设计参考。
