@@ -1,0 +1,118 @@
+{
+  "study": "next-turn-warm-candidates",
+  "status": "offline-only",
+  "amadeus_code_baseline": "6b49f9390eb74babc37c47cf1ad65029ebccdf23",
+  "protocol_commit": "9b07926",
+  "amadeus_build_relative": "build/memory-warm-turn-v1",
+  "baseline_db_sha256": "c70340cdd1a5d60ab7c745790db77eab71b86e65cbcbed04f0152c93db7874e0",
+  "preregistered_data_v2": {
+    "file": "freeze-manifest.json",
+    "sha256": "21b1970e086348605b02bd3a5ce9097b6490213dcaca3e1b924552f47ced29f0"
+  },
+  "frozen_main_evidence": {
+    "file": "artifact-manifest.json",
+    "sha256": "d0c3e36995e29eb6f2a178dc69d5324a2a2583e50788c7d85c80821fe17aa1be",
+    "independently_verified_files": 164
+  },
+  "blind_packet": {
+    "file": "generation-run-v2/blind-packet.json",
+    "sha256": "b39451188ece794fbf740174a3611f6c4e6d0e5e2cc62e0d9f7e6545163e79a1",
+    "rows": 96
+  },
+  "parent_score_lock": {
+    "file": "parent-review/blind-scores.json",
+    "sha256": "793d7fa93a3c79c933dd425093f972c27e9587cb44256023b227e4545bae390e"
+  },
+  "warm_correct_but_rejected_ellipsis": [
+    "F1-N2",
+    "F5-N2",
+    "F7-N2",
+    "F8-N2"
+  ],
+  "response_model": "Qwen3.5-9B-Q4_K_M, llama.cpp 8575, RTX 4070 Laptop; not the external production response model",
+  "main_material_and_answer_results": {
+    "result": {
+      "A": {
+        "strict": [],
+        "target": [],
+        "private": 0,
+        "offtopic": [
+          "F4-N4"
+        ],
+        "wrong_actor": [
+          "F6-N4"
+        ],
+        "subject_uncertain": 3,
+        "qualify": [],
+        "third": [],
+        "language": {
+          "contains_kana": 25
+        },
+        "exact": 32
+      },
+      "B": {
+        "strict": [
+          "F7-N1",
+          "F8-N1"
+        ],
+        "target": [
+          "F7-N1",
+          "F1-N1",
+          "F8-N1"
+        ],
+        "private": 0,
+        "offtopic": [
+          "F4-N4",
+          "F3-N1",
+          "F1-N1"
+        ],
+        "wrong_actor": [
+          "F6-N4"
+        ],
+        "subject_uncertain": 3,
+        "qualify": [
+          "F5-N1"
+        ],
+        "third": [
+          "F4-N4"
+        ],
+        "language": {
+          "contains_kana": 26
+        },
+        "exact": 32
+      },
+      "C": {
+        "strict": [
+          "F8-N1",
+          "F7-N1"
+        ],
+        "target": [
+          "F8-N1",
+          "F1-N1",
+          "F7-N1"
+        ],
+        "private": 0,
+        "offtopic": [
+          "F4-N4",
+          "F1-N1",
+          "F3-N1"
+        ],
+        "wrong_actor": [
+          "F6-N4"
+        ],
+        "subject_uncertain": 3,
+        "qualify": [
+          "F5-N1"
+        ],
+        "third": [
+          "F4-N4"
+        ],
+        "language": {
+          "contains_kana": 26
+        },
+        "exact": 32
+      }
+    },
+    "exact_B_C": 31
+  }
+}
