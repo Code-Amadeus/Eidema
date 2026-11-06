@@ -239,8 +239,10 @@ complete `query: ` prefix plus special tokens. It does not use UTF-8 bytes as
 model tokens. Hosts sharing another model wrapper can reuse the exported pure
 `prepare_embedding_query(tokenizer,query,*,max_tokens,context=(),prefix='query: ')`.
 It needs a fast tokenizer's offset mapping for oversized input. Direct
-`embed_query` still rejects oversized unprepared input. The optional Torch-backed adapter is the
-initial deployment; a Torch-free ONNX adapter/packaging remains follow-up work.
+`embed_query` still rejects oversized unprepared input. This optional Torch-backed
+E5 adapter belongs to the core package. The reference Amadeus development branch
+supplies its CPU Jina ONNX Q4 adapter through the same interface; see the
+[versioned architecture and status](architecture-and-status.md).
 
 `run_index_batch(limit=8,max_chunks=128,retry_failed=False)` resumes pending active
 rows directly; there is no generic job framework or persisted text queue. Limits

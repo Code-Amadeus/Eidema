@@ -6,6 +6,8 @@ Eidema is a project for persistent memory and persona continuity in AI applicati
 
 ## Status
 
+Start with [the current architecture and implementation (中文)](docs/architecture-and-status.md): what the local reference integration actually does, what is gated, and what remains design.
+
 **M1 implementation.** An independently installable Python package now implements
 explicit remembering, inspection, correction, forgetting and hybrid recall in one
 local SQLite database. See the [M1 API and deployment contract](docs/m1-api.md) and
@@ -24,14 +26,14 @@ The first version focuses on **memory**. Host applications continue to use their
 - User-directed remembering, inspection, correction, and forgetting.
 - Bounded, restartable background embedding indexing; automatic memory formation
   and consolidation remain deferred.
-- Consistent invalidation across memories, summaries, indexes, and in-flight work.
+- Invalidation of changed or forgotten memory versions, their indexes and known output dependencies, with Host checks on in-flight work.
 - Integration with host-owned identity, permissions, and authoritative state.
 
 M1 establishes the explicit-memory lifecycle; automatic formation remains a later milestone.
 
 Remembering a shared event does not imply computing a relationship state. Explicit user preferences can be retained without inferring a personality or relationship change.
 
-Deleting a chat retains explicitly saved memories through minimal save receipts, authorized by the host and stored atomically with the memory in Eidema. Forgetting is a separate operation. Response preferences can enter as candidates and be reviewed for stable adoption; adoption and per-turn inclusion are separate decisions. Persona definitions and host-executed settings remain host-owned. Memory text never acquires system-level authority.
+Deleting a chat retains explicitly saved memories through minimal save receipts, authorized by the host and stored atomically with the memory in Eidema. Forgetting is a separate operation. Response preferences can be saved as explicit notes. Candidate review, stable adoption and a per-turn view are design proposals. Persona definitions and host-executed settings remain host-owned. Memory text never acquires system-level authority.
 
 ## Design documents
 
@@ -80,13 +82,15 @@ Eidema 是一个面向 AI 应用的记忆与人格项目，起源于 Amadeus，�
 
 **第一版先解决记忆。** 人格沿用宿主现有配置；关系状态、互动习惯成长与自动人格演化后置。用户应能跨会话召回、查看、纠正和遗忘记忆，后台形成与整理应具有清楚的范围和成本边界。
 
+先看[记忆系统的架构与实现现状](docs/architecture-and-status.md)：显式记忆哪些已经可用，温路径、冷路径和人格哪些还没有实现。
+
 M1 已实现 Python + SQLite 显式记忆生命周期、FTS 与多语言语义召回。
 语义能力缺失或索引未就绪会明确报告降级，不冒充完整召回。安装及接口见
 [M1 契约](docs/m1-api.md)；自动形成、候选采用与人格成长仍后置。
 
 初版先服务本地 Amadeus，并保留其他宿主接入能力。[数据与 runtime 讨论稿](docs/design/v1-data-runtime-proposal.md)记录技术方向；[初版数据模型](docs/design/v1-data-model.md)细化同一 SQLite 数据库内各表的字段与关系，表结构和 API 尚未冻结。
 
-删除聊天保留此前明确保存的记忆，遗忘是独立操作。保存凭据由 Host 核准，与记忆一起存入 Eidema。回复偏好可先进入候选，经审查后稳定采用；长期采用与每轮注入分别判断。人设定义及 Host 执行的语言、TTS、权限等设置仍由宿主管理。[检索与上下文方案](docs/design/v1-retrieval-context.md)说明候选、采用视图与主模型上下文的关系。
+删除聊天保留此前明确保存的记忆，遗忘是独立操作。保存凭据由 Host 核准，与记忆一起存入 Eidema。当前可将回复偏好手动保存为笔记；候选审查、稳定采用和每轮视图仍属设计。人设定义及 Host 执行的语言、TTS、权限等设置仍由宿主管理。[检索与上下文方案](docs/design/v1-retrieval-context.md)说明候选、采用视图与主模型上下文的关系。
 
 当前初稿暂留待进一步思考。[Benchmark 参考](docs/design/benchmark-references.md)记录可借鉴指标与覆盖缺口；[热、温、冷路径讨论](docs/design/runtime-paths-discussion.md)保留记忆与人格共同影响提取、注入和交互的方向，尚不冻结架构。
 
