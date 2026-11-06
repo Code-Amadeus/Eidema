@@ -42,6 +42,8 @@ Deleting a chat retains explicitly saved memories through minimal save receipts,
 - [V1 retrieval and context proposal (中文)](docs/design/v1-retrieval-context.md) — FTS5 and multilingual vectors, Chinese-to-Japanese retrieval, context selection, and experimental token and latency budgets.
 - [Benchmark references and coverage gaps (中文)](docs/design/benchmark-references.md) — useful external tasks, metrics, and limits; no evaluation runs or custom benchmark design.
 - [Runtime paths and persona interaction notes (中文)](docs/design/runtime-paths-discussion.md) — proposed hot, warm, and cold responsibilities, including contextual reasoning and temporary salience; still open for discussion.
+- [Memory/persona research comparison, 2026-11-06 (中文)](docs/research/memory-persona-landscape-2026-11-06.md) — current implementation, representative projects, recent papers, and evidence limits.
+- [C1 event-mixing diagnostic protocol (中文)](docs/experiments/c1-event-mixing-protocol.md) — bounded post-retrieval controls; no production-policy changes.
 
 The M1 contract documents implemented behavior and its limits. The broader design
 documents include deferred raw-source search, automatic formation and persona

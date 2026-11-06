@@ -93,3 +93,16 @@ LongMemEval-V2 的官方评分组合准确率与平均记忆查询时间，说�
 当前只维护上述参考映射和观测需求。关于热、温、冷三条运行路径，以及人格如何影响记忆选择，见[运行路径讨论记录](runtime-paths-discussion.md)。设计暂留在初稿阶段，待用户进一步梳理后再收敛；不继续冻结后台参数。已有的[检索流程](v1-retrieval-context.md)和[生命周期例子](v1-data-model.md)保持产品语义，不为榜单调整范围或遗忘定义。
 
 将来决定运行外部评测时，再固定数据修订、回答模型、judge、可见历史、上下文预算、是否读取原文，以及索引建立和后台成本的计入方式。按需使用少量官方样例与完整运行应明确区分，不冒充官方全量成绩。当前没有运行结果，也没有新的评测工程。
+
+
+## 7. 2026-11-06 参考补充
+
+本文件仍是外部评测的参考映射，不表示已运行这些 benchmark。Amadeus 已开展局部合成接入与交互实验；这些独立结果不能写成外部榜单成绩。近期项目与论文的完整对照见 [研究记录](../research/memory-persona-landscape-2026-11-06.md)。
+
+- [Bemula](https://arxiv.org/abs/2610.18052)：完整自然语言遗忘、无关记忆保留、再学习和抗提取；目前面板/API 遗忘的确定性验证不与其端到端分数直接横比。
+- [MemPABench](https://arxiv.org/abs/2610.30485)：何时澄清、确认或自主行动，区分偏好可见和行为实际遵循。
+- [Memora](https://arxiv.org/abs/2604.20006)：记忆变化下的推理/推荐及旧事实误用，不只测命中。
+- [MemoryArena](https://arxiv.org/abs/2602.16313)：跨会话记忆—行动—反馈循环，补充单独问答的覆盖缺口。
+- [ReverieMem](https://arxiv.org/abs/2606.25632)、[PersMem](https://arxiv.org/abs/2609.34372)、[PGMem](https://arxiv.org/abs/2608.01708)：分别参考角色知识可见性、角色特质影响记忆处理、用户画像与事件依据；三者不能合成一个人格分数。
+
+下一项是 [C1 最小对照诊断](../experiments/c1-event-mixing-protocol.md)，不是外部 benchmark 运行或自建通用 benchmark。其 scope、预算、判据与失败保留独立冻结。
