@@ -79,4 +79,6 @@ flowchart TD
 
 **表达层也有独立的上限。** [同一条已选笔记的 20 对本地表达对照](experiments/selected-note-expression-results.md)只改了“请作为笔记引用”的指令。事实和归属同时正确从 8/20 到 9/20；8 条他人引文中两组都把经历者说对了，但还原讲述者和经历者都正确的各为 7/8，各有 3/8 又把讲述者说成保存者。引用组还新增一次将身份未知的经历安到活动名上的错误，未达采用门槛。既不把这条指令并入生产，也不把保存者的身份当作引文作者的证据。
 
+**点选原文已在隔离原型验证。** [原文与角色译述分栏对照](experiments/selected-note-presentation-results.md)中，Host 一次点选即复核当前版本并显示“你保存的笔记”，20/20 与真实库逐字相同，零生成，点击至可见 p95 约 68 ms。仅原文／仅译述／两栏的本地模型读者严格归属与事实分别为 9/20、0/20、7/20；加译述后，相对原文新增 4 个严重错认案例。保留可独立核对的原文有工程依据，但分栏不等于读者不会认错人；真人理解、正式桌面原文/译述视图和默认角色解释均未验收。
+
 **复核入口。** Eidema 的实际结构见[源码表结构](../src/eidema/schema.sql)、[API / 部署契约](m1-api.md)和[已批准的 M1 范围](m1-scope.md)。Amadeus 侧在 `c1e48b5a` 查 `docs/memory_direct_lookup.md` 的按钮与回执说明，以及 `docs/memory_source_m0.md`、`docs/memory_m1.md`、`docs/memory_explicit_lookup_results.md`、`server/memory_service.py` 的 `recall_for_session` / `lookup_for_session` / `validate_lookup`、`server/memory_context.py` 的 `pack_reference`；普通聊天数字来自该开发工作区的另存实验报告 `docs/memory_natural_chat_production_results.md`。较广的[数据与运行时提案](design/v1-data-runtime-proposal.md)和[检索设计](design/v1-retrieval-context.md)仍是设计参考。

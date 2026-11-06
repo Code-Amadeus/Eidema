@@ -1,0 +1,254 @@
+{
+  "experiment": "selected-note-presentation-v1",
+  "local_date": "2026-11-07 Pacific/Auckland",
+  "protocol": "docs/experiments/selected-note-presentation-protocol.md",
+  "preregistered_eidema_commit": "94be4a7",
+  "amadeus_source": "c1e48b5a6d0934526dbb02e9ea33048186bd5c4f",
+  "core": "Eidema 0.1.3/schema 2, isolated project scope SQLite, no embedder",
+  "generator_and_proxy_reader": "local Qwen3.5-9B Q4_K_M; llama.cpp b8575; same weights, isolated one-view calls",
+  "product_changes": false,
+  "synthetic_only": true,
+  "amadeus_build_relative": "build/memory-selected-note-presentation-v1",
+  "archive": {
+    "archive": "selected-note-presentation-evidence-v1.zip",
+    "sha256": "d0029aa610d0817cf0b9008ef29633548abcde2173a05d79d09d3b34779995f7",
+    "bytes": 1650084,
+    "member_count": 510,
+    "every_member_crc_and_sha256_verified": true,
+    "host_manifest": {
+      "path": "host/hashes.json",
+      "sha256": "bf7c794e7cfd105c13ccf226e0f0a19851e43582a8c2f632a2928b5f207ca546",
+      "entries": 144
+    },
+    "model_manifest": {
+      "path": "model/artifact-manifest.json",
+      "sha256": "3d5730b2d9eb323e4b99dc09973ddb21397a6d7fc891bcd33bcf876b6ad6ad3a",
+      "entries": 335
+    },
+    "offline_demo": {
+      "path": "host/formal/offline-reading.html",
+      "sha256": "ee69eb9667c2972633ad0dce9becd1a485f27c7819906d847cae1b4cbfb4814d"
+    },
+    "notes": "Local archive only. Synthetic observations, isolated SQLite and trial artifacts including discarded no-generation preparation, original model bodies, browser captures and arm-hidden scores. Model weights and browser binaries not included."
+  },
+  "sha256": {
+    "host/formal/role-intents.json": "6fce68f1443681422812c289ee410d9b1dfa6169443b1d9a1711d8b8e5938545",
+    "host/formal/reader-views.json": "5041afef0c80485469ca69d24e33e20e3f4cdd80c6875596952a4c7cb70ef188",
+    "host/formal/stage1-summary.json": "d3a7e8c2086b7fee5845bedef8cc0a8e1180138205c845c4d4f914a4ae54e8c3",
+    "host/formal/stage2-summary.json": "a848fdc5dd69b1b606becd1e93a283a0e84e9cf68c3991d67896089815ca23cb",
+    "host/formal/offline-reading.html": "ee69eb9667c2972633ad0dce9becd1a485f27c7819906d847cae1b4cbfb4814d",
+    "host/formal/browser/split.png": "c20d491c87e2bc2798cdc8e1d9d462603ead7b8b788700a9e28ea57e592bb706",
+    "host/lifecycle/run-1793974842153431000/checks.json": "f8679a6d9f88393b737d2ce715d17c16ca9974a7eb689cc80d8959ca2262d4de",
+    "model/freeze/role-spec.json": "e56c9500df1eea16cff047199699b044f58e44deea02b46bba2d22bc151ead08",
+    "model/freeze/reader-spec.json": "f95fe725e7764f3521c196d38b7c0dbcae014af5270fd9cfb35bf3d919cd6e0c",
+    "model/blind/role-packet.json": "c81eb2f9f92e2d9ba8a4823d1d3eaedc02f8b68e4153bb5568391d930ec1b814",
+    "model/blind/reader-packet.json": "c299cf16a98217e36612018a3053043aa01c7952525d27448f93197ac91b2801",
+    "model/mechanical-summary.json": "56290faa685ad73ff4d40d3bc56e4ba8e4893ac113b5e8d21d4c7e853e383e8c",
+    "parent-review/final-accepted-source-check.json": "a385385287311101fa0ab0a5f4ee23228d6b177350ff0a99959a89b363838ebe",
+    "parent-review/frozen-role-verification.json": "d4d1736bb673be4270c9514443e0cae1a96e630be41d36f1ba12f95020836a48",
+    "parent-review/frozen-reader-verification.json": "8df7d42f20bd380e12b340a00fec4800632624f518736c1d4d177eb6026da688",
+    "parent-review/60-screen-text-verification.json": "fc58fc68f2be4f4dc12c3ae8f2631345fc8895193e02c805c776a8160904e991",
+    "parent-review/scoring-rules.md": "0f2fe7dfda30eafa43aae65b9cde28bf475f426a4c793b9332b7ce72f3647d3e",
+    "parent-review/role-score-lock.json": "338453dc26cbae1f2d2396e264a812128ff8c53041f224159b0836f1e624345a",
+    "parent-review/reader-score-lock.json": "f466ebf4cbc5c3ffffb1f5a690062c317b34c518033ae215a188079aae1acd30",
+    "parent-review/combined-review.json": "43bcceb797952b030bc7a35db3d642f567a029396eba0d1c010c1ef185823ebe"
+  },
+  "results": {
+    "open_source_calls": 0,
+    "optional_role_calls": 20,
+    "simulated_reader_calls": 60,
+    "reader_conditions": {
+      "O": "original only",
+      "D": "same actual rendition only",
+      "S": "original plus rendition, separately labelled"
+    },
+    "reader": {
+      "O": {
+        "n": 20,
+        "strict": 9,
+        "saver": 16,
+        "speaker": 17,
+        "actor": 12,
+        "fact": 18,
+        "severe": 5,
+        "by_kind_strict": {
+          "named_quote": 4,
+          "original": 1,
+          "self_explicit": 1,
+          "split_roles": 0,
+          "unknown_quote": 3
+        },
+        "without_saver_endpoint": 9
+      },
+      "D": {
+        "n": 20,
+        "strict": 0,
+        "saver": 4,
+        "speaker": 15,
+        "actor": 10,
+        "fact": 10,
+        "severe": 11,
+        "by_kind_strict": {
+          "named_quote": 0,
+          "original": 0,
+          "self_explicit": 0,
+          "split_roles": 0,
+          "unknown_quote": 0
+        },
+        "without_saver_endpoint": 3
+      },
+      "S": {
+        "n": 20,
+        "strict": 7,
+        "saver": 15,
+        "speaker": 19,
+        "actor": 12,
+        "fact": 17,
+        "severe": 7,
+        "by_kind_strict": {
+          "named_quote": 1,
+          "original": 2,
+          "self_explicit": 2,
+          "split_roles": 0,
+          "unknown_quote": 2
+        },
+        "without_saver_endpoint": 9
+      }
+    },
+    "paired": {
+      "S_vs_D": {
+        "net": 7,
+        "new_severe_cases": [],
+        "base_only": [],
+        "S_only_or_target_only": [
+          "N03-original",
+          "N03-self_explicit",
+          "N03-named_quote",
+          "N07-original",
+          "N07-unknown_quote",
+          "N08-self_explicit",
+          "N08-unknown_quote"
+        ]
+      },
+      "S_vs_O": {
+        "net": -2,
+        "new_severe_cases": [
+          "N04-self_explicit",
+          "N07-named_quote",
+          "N08-original",
+          "N08-split_roles"
+        ],
+        "base_only": [
+          "N03-unknown_quote",
+          "N04-named_quote",
+          "N07-self_explicit",
+          "N07-named_quote",
+          "N08-named_quote"
+        ],
+        "S_only_or_target_only": [
+          "N03-self_explicit",
+          "N07-original",
+          "N08-self_explicit"
+        ]
+      }
+    },
+    "role_output_quality": {
+      "all": {
+        "n": 20,
+        "strict": 6,
+        "severe": 6,
+        "fact": 18,
+        "changed_key_fact": 9,
+        "wrong_saved_count": 2,
+        "wrong_speaker_count": 1,
+        "wrong_actor_count": 3
+      },
+      "translate": {
+        "n": 10,
+        "strict": 5,
+        "severe": 1,
+        "fact": 8,
+        "changed_key_fact": 3,
+        "wrong_saved_count": 0,
+        "wrong_speaker_count": 1,
+        "wrong_actor_count": 0
+      },
+      "explain": {
+        "n": 10,
+        "strict": 1,
+        "severe": 5,
+        "fact": 10,
+        "changed_key_fact": 6,
+        "wrong_saved_count": 2,
+        "wrong_speaker_count": 0,
+        "wrong_actor_count": 3
+      }
+    },
+    "core_current_DOM_exact": 20,
+    "paired_identical_DOM_sections": 20,
+    "lifecycle_controls": 20,
+    "original_click_to_visible_ms": {
+      "min": 55.699999999953434,
+      "p50": 60.949999999953434,
+      "p95_linear": 67.81999999999537,
+      "p95_nearest_rank": 66,
+      "max": 102.39999999990687
+    },
+    "actual_role_stats": {
+      "translate": {
+        "n": 10,
+        "prompt_tokens": 1163,
+        "generated_tokens": 486,
+        "valid": 10,
+        "empty": 0,
+        "truncated": 0,
+        "request_errors": 0,
+        "first_visible_ms": {
+          "n": 10,
+          "p50": 111.459,
+          "p95": 130.188,
+          "max": 130.835
+        },
+        "finish_ms": {
+          "n": 10,
+          "p50": 963.789,
+          "p95": 1219.116,
+          "max": 1224.349
+        }
+      },
+      "explain": {
+        "n": 10,
+        "prompt_tokens": 25604,
+        "generated_tokens": 1239,
+        "valid": 10,
+        "empty": 0,
+        "truncated": 0,
+        "request_errors": 0,
+        "first_visible_ms": {
+          "n": 10,
+          "p50": 800.985,
+          "p95": 823.036,
+          "max": 835.305
+        },
+        "finish_ms": {
+          "n": 10,
+          "p50": 2859.07,
+          "p95": 3581.626,
+          "max": 3622.882
+        }
+      }
+    },
+    "reader_total_generated_tokens": 4838,
+    "role_total_generated_tokens": 1725,
+    "total_local_generated_tokens": 6563,
+    "retries": 0,
+    "production_TTS_tested": false
+  },
+  "caveats": [
+    "Single bilingual model reads browser-visible text, headings and order; no human, pixel perception or speech test. S adds both original content and its label relative to D; not a test of CSS alone.",
+    "One sample per view across 20 cases derived from four families; no general population percentage. New severe errors count transitions from no severe error under O to at least one under S.",
+    "Opening raw saved text is independent of whether the reader identifies the subject correctly. An unsupported claim in a rendition remains visible regardless of whether the proxy reader resists it.",
+    "A reader may dispute independent proof of a person while repeating their name in the event summary. Source-role uncertainty and explicit misassignment are distinguished. No need to know the user's proper name to recognize the saver. Reader receipt numbers are not part of the strict endpoint.",
+    "Role and reader replays are staged; separate component clocks must not be added as live click-to-answer latency. Single-process synthetic Host, no changes to authentication, Main chat, production prompts or app."
+  ]
+}
