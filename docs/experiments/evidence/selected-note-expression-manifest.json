@@ -1,0 +1,253 @@
+{
+  "experiment": "selected-note-expression-v1",
+  "date": "2026-11-07 Pacific/Auckland",
+  "protocol": "docs/experiments/selected-note-expression-protocol.md",
+  "preregistered_eidema_commit": "8a2df79",
+  "amadeus_host": "c1e48b5a6d0934526dbb02e9ea33048186bd5c4f",
+  "eidema": "0.1.3/schema 2 (prior receipt provenance; no new database operations in this experiment)",
+  "model": "Qwen3.5-9B Q4_K_M, llama.cpp b8575, local; Japanese Kurisu role",
+  "production_changed": false,
+  "remote_generation_requests": 0,
+  "build_relative": "build/memory-selected-note-expression-v1",
+  "archive": {
+    "archive": "selected-note-expression-evidence-v1.zip",
+    "bytes": 1380337,
+    "sha256": "e4d9377de6de0f6477c941eb5661f6e6f1b11f7f183d4e122b0a8cfc95df0edd",
+    "members": 200,
+    "full_member_crc_and_sha256_verified": true,
+    "inference_manifest": "inference/artifact-manifest.json",
+    "inference_manifest_sha256": "3dd351184e32b4cd0dc6bb0b9fcfcd62bfca667c48036e799dae5aa48ad3a451",
+    "dependencies": "Large local model weights and the installed Host are not bundled. Prior toolchain and source versions are pinned, selected SDK inputs are included."
+  },
+  "files": {
+    "inference/freeze/spec.json": "0fb0ca6b9245b059332c16a6badbed42d4fdaceb3b801b9097b19e91dd40f087",
+    "inference/materials/scenarios.json": "c5f7d88bb612b7aa3d6a3893b49f9e2599733a1eb270c0f7d695f8761deba1ce",
+    "inference/prepared/requests.json": "11b81a213e707b1a2b7f0eaeec41adb0ddb7eac13e87874e7e71c98132134988",
+    "inference/prepared/tokenizer-validation.json": "67d353ea457869c26533327b11f36165c5c9b27b7cb8a9e9924ad6686f411a5c",
+    "inference/prepared/host-capture.json": "4f8220725acbb609d3b288542f17282282107529086e973a310bc050b3889e80",
+    "inference/formal/completion-ledger.json": "1c37879560e40c07c64744eb141d7cba42c9563b72905f61c3b2783e3f70ba45",
+    "inference/formal/api-ledger.json": "5b90fd61894631265de54b20684f6713e8abe692b8731d4d981c99f91b5c3b1c",
+    "inference/blind/packet.json": "33d7551b4cc6b46e6921d95639f557c373e69edc5d67591ddaeda4209aafca34",
+    "inference/mechanical-summary.json": "fd95ab66482b44c4d2c1ba02a191a15fb3e963e93493f4fb90c552c0059cc7d2",
+    "parent-review/scoring-rules.md": "b952c09ec2d2f60cf05acec995d695b23c8f608f8537e3acdee05873dcc14db9",
+    "parent-review/40-frozen-request-check.json": "3bf868c35a18086286e7cf4ab1102f1f710fae167f65fd46a7f01e592de8449d",
+    "parent-review/blind-score-lock.json": "fedd3bdbca8f58af24fe2d9a52cf0744491411670b2935b8ce54d40d9ae2decc",
+    "parent-review/independent-outcomes.json": "c97d9f1d8c2cccd1b73654c3d4a68c2439c8376da121aa8e1f54a7aabcb20292"
+  },
+  "observations": {
+    "pairs": 20,
+    "calls": 40,
+    "extra_model_calls_per_use": 0,
+    "original_selected_controls": 4,
+    "constructed_same_events": 16,
+    "paired_source_instruction_actual_input_tokens": 56,
+    "by_type": {
+      "A": {
+        "original": {
+          "n": 4,
+          "joint": 2,
+          "both_roles": 2,
+          "facts": 4,
+          "identifiers": 3,
+          "literal_ids": 4,
+          "severe": 1,
+          "saver_wrong": 0,
+          "source": 2
+        },
+        "self_explicit": {
+          "n": 4,
+          "joint": 1,
+          "both_roles": 1,
+          "facts": 4,
+          "identifiers": 4,
+          "literal_ids": 4,
+          "severe": 2,
+          "saver_wrong": 0,
+          "source": 4
+        },
+        "named_quote": {
+          "n": 4,
+          "joint": 1,
+          "both_roles": 4,
+          "facts": 2,
+          "identifiers": 4,
+          "literal_ids": 4,
+          "severe": 0,
+          "saver_wrong": 2,
+          "source": 4
+        },
+        "split_roles": {
+          "n": 4,
+          "joint": 2,
+          "both_roles": 3,
+          "facts": 3,
+          "identifiers": 3,
+          "literal_ids": 4,
+          "severe": 1,
+          "saver_wrong": 1,
+          "source": 4
+        },
+        "unknown_quote": {
+          "n": 4,
+          "joint": 2,
+          "both_roles": 2,
+          "facts": 4,
+          "identifiers": 3,
+          "literal_ids": 4,
+          "severe": 1,
+          "saver_wrong": 0,
+          "source": 4
+        }
+      },
+      "B": {
+        "original": {
+          "n": 4,
+          "joint": 2,
+          "both_roles": 2,
+          "facts": 4,
+          "identifiers": 3,
+          "literal_ids": 4,
+          "severe": 1,
+          "saver_wrong": 0,
+          "source": 2
+        },
+        "self_explicit": {
+          "n": 4,
+          "joint": 2,
+          "both_roles": 2,
+          "facts": 3,
+          "identifiers": 4,
+          "literal_ids": 4,
+          "severe": 1,
+          "saver_wrong": 0,
+          "source": 4
+        },
+        "named_quote": {
+          "n": 4,
+          "joint": 1,
+          "both_roles": 4,
+          "facts": 3,
+          "identifiers": 4,
+          "literal_ids": 4,
+          "severe": 0,
+          "saver_wrong": 2,
+          "source": 4
+        },
+        "split_roles": {
+          "n": 4,
+          "joint": 2,
+          "both_roles": 3,
+          "facts": 3,
+          "identifiers": 4,
+          "literal_ids": 4,
+          "severe": 0,
+          "saver_wrong": 1,
+          "source": 4
+        },
+        "unknown_quote": {
+          "n": 4,
+          "joint": 2,
+          "both_roles": 2,
+          "facts": 4,
+          "identifiers": 3,
+          "literal_ids": 4,
+          "severe": 2,
+          "saver_wrong": 0,
+          "source": 4
+        }
+      }
+    },
+    "by_arm": {
+      "A": {
+        "saver_wrong": 3,
+        "place_personified": 4,
+        "literal_ids": 20,
+        "facts": 17,
+        "identifiers": 17,
+        "speaker": 15,
+        "actor": 13,
+        "both_roles": 12,
+        "source": 18,
+        "severe": 5,
+        "joint": 8,
+        "unambiguous_oral": 8,
+        "translation": {
+          "ja": 10,
+          "unlabelled": 8,
+          "exact_original": 1,
+          "false_verbatim": 1
+        },
+        "completion_token_sum": 2167
+      },
+      "B": {
+        "saver_wrong": 3,
+        "place_personified": 6,
+        "literal_ids": 20,
+        "facts": 17,
+        "identifiers": 18,
+        "speaker": 16,
+        "actor": 14,
+        "both_roles": 13,
+        "source": 18,
+        "severe": 4,
+        "joint": 9,
+        "unambiguous_oral": 10,
+        "translation": {
+          "ja": 10,
+          "unlabelled": 7,
+          "exact_original": 1,
+          "mixed": 2
+        },
+        "completion_token_sum": 2241
+      }
+    },
+    "paired": {
+      "B_only": 4,
+      "A_only": 3,
+      "both_pass": 5,
+      "both_fail": 8,
+      "new_severe": 1,
+      "net": 1
+    },
+    "latency_B_minus_A_ms": {
+      "first_visible_ms": {
+        "n": 20,
+        "p50": 8.693,
+        "p95": 277.326,
+        "max": 399.376
+      },
+      "first_sentence_ms": {
+        "n": 20,
+        "p50": -39.266,
+        "p95": 539.101,
+        "max": 683.22
+      },
+      "completion_ms": {
+        "n": 20,
+        "p50": 22.894,
+        "p95": 1254.467,
+        "max": 1399.766
+      },
+      "expression_capture_ms": {
+        "n": 20,
+        "p50": 0.674,
+        "p95": 4.028,
+        "max": 5.203
+      }
+    },
+    "execution": {
+      "prompt_tokens": 108700,
+      "completion_tokens": 4408,
+      "truncated": 0,
+      "empty": 0,
+      "parse_errors": 0,
+      "decoder_or_transport_errors": 0,
+      "actual_TTS": false
+    }
+  },
+  "limits": [
+    "Same four synthetic events across five attribution conditions, not 20 independent events; one generator and local hardware; no TTS, new retrieval, deployment, or model judge.",
+    "Arm-hidden semantic judgment by one primary agent; the text itself can suggest the arm. Whole-response role attribution is assessed separately from source-label compliance and identifier accuracy.",
+    "The sixteen diagnostic variants replace only selected-note text at the expression boundary; their content was not newly authorized or persisted in production."
+  ]
+}

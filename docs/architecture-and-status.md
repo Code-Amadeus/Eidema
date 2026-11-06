@@ -77,4 +77,6 @@ flowchart TD
 
 **用途限制的实测结果。** 对用户标成“只有问起才谈”的合成笔记，[入模前过滤实验](experiments/ask-only-purpose-gate-results.md)将 12 个普通聊天对照中直接说出私事的次数从 3 降到 0，并保留了其余普通笔记。对 12 个有已知来源/依赖的历史场景，只删当前候选仍有 11 个会从旧消息带回受限信息；把对应来源和派生回答也从本轮输入中排除后为 0。直接点选 4/4 能读到更正后的细节，但只有 1/4 把事实及其主体都说得明确；4 次自然语言明确请求中，仅 2 次实际发起查找并在选中后答对。用途标记、单条授权和按用途过滤历史都只存在于实验；现有“查已存记忆”按钮没有选择具体记录。
 
+**表达层也有独立的上限。** [同一条已选笔记的 20 对本地表达对照](experiments/selected-note-expression-results.md)只改了“请作为笔记引用”的指令。事实和归属同时正确从 8/20 到 9/20；8 条他人引文中两组都把经历者说对了，但还原讲述者和经历者都正确的各为 7/8，各有 3/8 又把讲述者说成保存者。引用组还新增一次将身份未知的经历安到活动名上的错误，未达采用门槛。既不把这条指令并入生产，也不把保存者的身份当作引文作者的证据。
+
 **复核入口。** Eidema 的实际结构见[源码表结构](../src/eidema/schema.sql)、[API / 部署契约](m1-api.md)和[已批准的 M1 范围](m1-scope.md)。Amadeus 侧在 `c1e48b5a` 查 `docs/memory_direct_lookup.md` 的按钮与回执说明，以及 `docs/memory_source_m0.md`、`docs/memory_m1.md`、`docs/memory_explicit_lookup_results.md`、`server/memory_service.py` 的 `recall_for_session` / `lookup_for_session` / `validate_lookup`、`server/memory_context.py` 的 `pack_reference`；普通聊天数字来自该开发工作区的另存实验报告 `docs/memory_natural_chat_production_results.md`。较广的[数据与运行时提案](design/v1-data-runtime-proposal.md)和[检索设计](design/v1-retrieval-context.md)仍是设计参考。
