@@ -55,7 +55,7 @@ flowchart TD
 | 路径 | 设想中回答的问题 | 这版实际状态 |
 | --- | --- | --- |
 | **热：处理当前请求** | 现在找哪些记忆、哪些可用、要不要提？ | **部分实现。** 已有受限检索、自然语言显式工具、桌面按钮直查、真实检索回执、材料复核与回复交付。普通聊天自动注入默认关闭；恰当地开口、保持安静和引用正确主体仍未普遍解决。 |
-| **温：提前准备本次语境可能需要的东西** | 用户最近在准备什么？什么话题或记忆值得暂时提高关注，又何时过期？ | **未实现。** 生产中没有根据当前语境或人格推理的临时权重、话题推荐或准备缓存。[下一轮候选离线试验](experiments/next-turn-warm-candidates-results.md)实际做过一轮准备，在这批输入中没有新增有效材料；未接入 runtime。后台加载 Jina 和预计算向量没有做这种判断。 |
+| **温：提前准备本次语境可能需要的东西** | 用户最近在准备什么？什么话题或记忆值得暂时提高关注，又何时过期？ | **未实现。** 生产中没有根据当前语境或人格推理的临时权重、话题推荐或准备缓存。[第一轮离线试验](experiments/next-turn-warm-candidates-results.md)发现上轮候选会被当轮短句的相似度挡掉；[第二轮](experiments/contextual-warm-use-results.md)让同一次回复结合前文判断，部分省略追问受益，但换人和隐私门槛未过。两者均未接入 runtime。后台加载 Jina 和预计算向量没有做这种判断。 |
 | **冷：跨时间整理和审查** | 从哪些经历形成新记忆？两条记录是矛盾、变化、条件不同，还是没足够证据？哪些自定义要求该稳定采用？ | **语义部分未实现。** 没有自动抽取、摘要、聚类去重、矛盾裁定或候选采用。已经运行的后台工作是有界索引、模型版本变化后的重建、失效和存储清理；这些维护不会自行产生新事实。 |
 | **Schedule / 持久运行：Host 的另一项职责** | 谁负责定时唤起、错过任务后的恢复、取消、预算、派发和执行回执？ | **在本记忆集成中仍是设计边界。** 索引工作不构成通用调度器；“记得周五提醒我”不等于已经建立任务。不能把记忆建议或角色台词当作执行授权。 |
 
@@ -73,6 +73,6 @@ flowchart TD
 
 **我的阶段判断：可以把“显式记忆资产与生命周期”当作下一层可以依赖的地基，不把“恰当使用记忆”当作已解决的问题。** 上层今天能依赖可寻址来源、版本/作用域、可撤回记忆、有界候选以及交付复核。不能依赖自动形成、稳定的主体/事件推断、普通聊天主动使用、随时就绪的温路径或通用调度。大库/长笔记扫描和前后台争用也仍需独立验收。
 
-**下一步取舍。** 显式查找有了确定入口。普通陪伴还有两个分开的问题：上轮留了有用线索，当轮能否知道“那个”仍指它；另一个是即使拿到了笔记，哪些细节真能用来回答这一次。[提前准备的实测](experiments/next-turn-warm-candidates-results.md)和[保存笔记与引文的对照](experiments/saved-note-provenance-results.md)均为离线研究，没有据此启用普通聊天注入。
+**下一步取舍。** 显式查找已有确定入口。[当轮模型的语境对照](experiments/contextual-warm-use-results.md)显示，它比没有前文时更能接住省略和话题切换，但仍会把用户的习惯套给别人，也可能说出明确限制用途的私事。建议先验证入模前的用途限制和候选主体混用，不据此启用普通聊天注入。[来源笔记与引文的对照](experiments/saved-note-provenance-results.md)也说明：来源消息的发送方不等于笔记里做事的人。
 
 **复核入口。** Eidema 的实际结构见[源码表结构](../src/eidema/schema.sql)、[API / 部署契约](m1-api.md)和[已批准的 M1 范围](m1-scope.md)。Amadeus 侧在 `c1e48b5a` 查 `docs/memory_direct_lookup.md` 的按钮与回执说明，以及 `docs/memory_source_m0.md`、`docs/memory_m1.md`、`docs/memory_explicit_lookup_results.md`、`server/memory_service.py` 的 `recall_for_session` / `lookup_for_session` / `validate_lookup`、`server/memory_context.py` 的 `pack_reference`；普通聊天数字来自该开发工作区的另存实验报告 `docs/memory_natural_chat_production_results.md`。较广的[数据与运行时提案](design/v1-data-runtime-proposal.md)和[检索设计](design/v1-retrieval-context.md)仍是设计参考。

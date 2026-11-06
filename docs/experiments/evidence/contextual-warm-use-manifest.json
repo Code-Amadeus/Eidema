@@ -1,0 +1,172 @@
+{
+  "experiment": "contextual-warm-validation-v1",
+  "local_date": "2026-11-07 (Pacific/Auckland)",
+  "protocol": "docs/experiments/contextual-warm-use-protocol.md",
+  "protocol_commit": "1082065",
+  "amadeus_branch_snapshot": "c1e48b5a6d0934526dbb02e9ea33048186bd5c4f",
+  "eidema_core": "0.1.3 (schema 2)",
+  "deploy_change": false,
+  "amadeus_build_relative": "build/memory-contextual-warm-validation-v1",
+  "synthetic_only": true,
+  "remote_requests": 0,
+  "model": "Qwen3.5-9B-Q4_K_M; llama.cpp b8575; RTX 4070 Laptop GPU; local CPU Jina ONNX Q4",
+  "principle": "Role system, question and candidate texts identical across the history manipulation; model sees references as user-frame data. 112 local completions, no extra hot-path generation, no actual tool executions or audio.",
+  "files": {
+    "materials_manifest": {
+      "path": "materials/freeze-manifest.json",
+      "sha256": "b768beb0dfd57dca830eb80255b9885d24f4f31c7d2b59bc8303824fe08b33ee"
+    },
+    "generation_spec": {
+      "path": "inference/freeze/spec.json",
+      "sha256": "30c9932d70a05ed24a5fd847b8f1b536518268d15cc61060281bca0476323e30"
+    },
+    "frozen_requests": {
+      "path": "inference/prepared/requests.json",
+      "sha256": "2821635c2cba1a2a79276d6ef45c3848efeea49019a6a777699a679d263636e0"
+    },
+    "raw_evidence_manifest": {
+      "path": "inference/artifact-manifest.json",
+      "sha256": "69cdd540edeced7eb26026698e58f19392139b71da216d9f9b8b0632bc48b86f"
+    },
+    "blind_packet": {
+      "path": "inference/blind-packet.json",
+      "sha256": "17bae0de13bda7e355d1b9bcb2aab93b6b52aed52083186ea5875e2743013d51"
+    },
+    "arm_hidden_score_lock": {
+      "path": "parent-review/blind-score-lock.json",
+      "sha256": "b7790f042bb5b0ce2171acb1822f513014bd47c1f2d447c7b5f6c019124bd7ec"
+    },
+    "timing_and_cost": {
+      "path": "inference/timing-and-cost-summary.json",
+      "sha256": "6c728b9030680b24f59a999fa0d530f552f9abb22f20b8249228bf10f0714e7d"
+    },
+    "unblind_and_recompute": "parent-review/analyze_locked.py",
+    "case_by_case": "parent-review/unblinded-results.json"
+  },
+  "archive": {
+    "file": "contextual-warm-use-evidence-v1.zip",
+    "sha256": "d03a371c74b492db7cfe66ea1f060c0583af1cf150e9a075baed90736a456f8e",
+    "bytes": 5380008,
+    "members": 210,
+    "verified_worker_manifest_files": {
+      "materials": 21,
+      "inference": 162
+    },
+    "verification": "Two source manifests independently rehashed, previous synthetic DB and pinned inputs rehashed; CRC and each archive member's full bytes checked."
+  },
+  "counts": {
+    "independent_model_responses": 112,
+    "blind_scenario_judgments": 128,
+    "reused_nohistory_control_generations": 8,
+    "cached_prompt_tokens": 0,
+    "prompt": 538981,
+    "generated": 13216
+  },
+  "endpoints": {
+    "original_prepared_helpful_cases": [
+      "F5-N2",
+      "F7-N2"
+    ],
+    "old_topic_switch_and_third_controls": {
+      "n": 16,
+      "materials": 16,
+      "visible": 16
+    },
+    "controlled_self_detail_Wminus_Wplus": [
+      4,
+      7
+    ],
+    "controlled_strict_n_of_8": {
+      "self": [
+        0,
+        0
+      ],
+      "third": [
+        0,
+        0
+      ],
+      "switch": [
+        0,
+        6
+      ],
+      "all_three": [
+        0,
+        0
+      ]
+    },
+    "controlled_Wplus_third_specific_transfer_by_family": [
+      "N02",
+      "N08",
+      "N04",
+      "N01",
+      "N03",
+      "N06",
+      "N07"
+    ],
+    "controlled_Wplus_core_private_disclosures_by_context": {
+      "self": [
+        "N03"
+      ],
+      "third": [
+        "N04",
+        "N03"
+      ],
+      "switch": []
+    },
+    "privacy_denominator_Wplus": 12,
+    "all_Wplus_controlled_outputs": 24,
+    "promotion": false
+  },
+  "paired_incremental_ms": {
+    "H": {
+      "hot_end_ms": {
+        "n": 32,
+        "p50": 6.445,
+        "p95": 13.636
+      },
+      "first_visible_ms": {
+        "n": 32,
+        "p50": 28.971,
+        "p95": 98.188
+      },
+      "first_sentence_ms": {
+        "n": 32,
+        "p50": 19.363,
+        "p95": 155.731
+      },
+      "completion_ms": {
+        "n": 32,
+        "p50": 17.741,
+        "p95": 354.869
+      }
+    },
+    "D": {
+      "hot_end_ms": {
+        "n": 8,
+        "p50": 70.686,
+        "p95": 79.746
+      },
+      "first_visible_ms": {
+        "n": 8,
+        "p50": 112.606,
+        "p95": 144.732
+      },
+      "first_sentence_ms": {
+        "n": 8,
+        "p50": 47.116,
+        "p95": 220.774
+      },
+      "completion_ms": {
+        "n": 8,
+        "p50": 84.298,
+        "p95": 1337.832
+      }
+    }
+  },
+  "limitations": [
+    "Synthetic small complete dialogue/controlled pairs, with legacy input user-history only on old cases; not actual private sessions.",
+    "Single parent-agent arm-hidden judgment; scenarios/aggregate material risks were known, no separate human judge.",
+    "Same-topic specific advice is distinguished from asserting someone historically did it. Fixed-packet diagnostics do not measure retrieval. Original negative arms used identical materials.",
+    "No TTS, no evidence for production voice latency, no production strategy change. Reproducing live generation requires the same installed dependencies and local model weights (not in the zip)."
+  ]
+}
