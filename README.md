@@ -46,6 +46,7 @@ Deleting a chat retains explicitly saved memories through minimal save receipts,
 - [C1 event-mixing diagnostic protocol (中文)](docs/experiments/c1-event-mixing-protocol.md) — bounded post-retrieval controls; no production-policy changes.
   [Infrastructure-only execution amendment (中文)](docs/experiments/c1-event-mixing-infrastructure-amendment.md) records three preserved network failures and one explicit rerun.
   [Diagnostic results (中文)](docs/experiments/c1-event-mixing-results.md) preserve all failures and uncertain judgments; C1 remains open.
+- [Hindsight C1 selector protocol (中文)](docs/experiments/c1-hindsight-selector-protocol.md) and [measured results (中文)](docs/experiments/c1-hindsight-selector-results.md) — native Recall pruning, evidence use, and incremental CPU/GPU latency.
 
 The M1 contract documents implemented behavior and its limits. The broader design
 documents include deferred raw-source search, automatic formation and persona
