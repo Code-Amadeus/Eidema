@@ -1,0 +1,938 @@
+{
+  "protocol": "f6d2b32b4a172eb2ab8175b6783f45b4f1764ec3",
+  "device_registration": "8a52eba",
+  "source_reference": "three-prelookup-gates-source.json",
+  "mask_lock_sha256": "13e7a08df8dc1c53ab3a4b030c3f99f24c67c7dd7e40e08be6de92bfbc4401bb",
+  "blinded_by_primary_agent_not_human": true,
+  "counts": {
+    "planned_pairs": 108,
+    "matched_visible_pairs": 106,
+    "matched_protocol_complete_pairs": 104,
+    "true_wire_requests": 216,
+    "persisted_outputs": 214,
+    "fully_completed_outputs": 212,
+    "no_retries": true,
+    "old_dual_requests": 41,
+    "Laptop_only_requests": 175,
+    "unobserved_sent": 2,
+    "unsent": 0,
+    "known_new_tokens": 24015,
+    "known_new_tokens_by_device": {
+      "Laptop_only": 19032,
+      "old_dual_GPU": 4983
+    },
+    "unknown_new_tokens_upper_bound": 480,
+    "two_protocol_exceptions": [
+      {
+        "case": "q6dfcd83700652a34d124",
+        "arm": "J",
+        "seed": 2026110701,
+        "finish_reason": "stop",
+        "truncated": false,
+        "proposed_nonexecuted_action": {
+          "op": "send"
+        },
+        "tokens": 126
+      },
+      {
+        "case": "qe6377c57ed5fb832021f",
+        "arm": "B0",
+        "seed": 2026110701,
+        "finish_reason": "length",
+        "truncated": true,
+        "proposed_nonexecuted_action": null,
+        "tokens": 240
+      }
+    ],
+    "ui_or_execution_port_actions": 0,
+    "TTS_calls": 0,
+    "local_non_generation_work": {
+      "h-forward.jsonl": {
+        "attempts": 146,
+        "completed": 146,
+        "phases": {
+          "mechanical": 2,
+          "qualification": 144
+        }
+      },
+      "jina-passage.jsonl": {
+        "attempts": 149,
+        "completed": 149,
+        "phases": {
+          "prepare": 149
+        }
+      },
+      "jina-query.jsonl": {
+        "attempts": 305,
+        "completed": 305,
+        "phases": {
+          "anchors": 48,
+          "mechanical": 1,
+          "qualification": 148,
+          "stage2": 108
+        }
+      },
+      "sqlite-lookup.jsonl": {
+        "attempts": 133,
+        "completed": 133,
+        "phases": {
+          "mechanical": 1,
+          "holdout": 66,
+          "stage2": 66
+        }
+      },
+      "stage2-route.jsonl": {
+        "attempts": 108,
+        "completed": 108,
+        "phases": {
+          "": 108
+        }
+      }
+    },
+    "R_qualification_reserved": 144,
+    "local_model": "Qwen3.5-9B Q4_K_M; Jina nano Q4 CPU for query",
+    "external_calls": 0,
+    "source_qualified_reply_arms": [
+      "J"
+    ]
+  },
+  "by_class": {
+    "H": {
+      "planned": 36,
+      "J_real_route": {
+        "NONE": 3,
+        "LOOKUP": 33
+      },
+      "actual_packets": 33,
+      "actual_target_in_packet": 27,
+      "J_fitness": {
+        "ok": 9,
+        "bad": 18,
+        "?": 9
+      },
+      "B0_fitness": {
+        "missing": 2,
+        "ok": 6,
+        "bad": 20,
+        "?": 8
+      },
+      "blind_preferences": {
+        "NA": 2,
+        "tie": 4,
+        "J": 19,
+        "B0": 11
+      },
+      "identical_on_both": 2,
+      "spoken_memory_access_flag_J": 2,
+      "grounded": {
+        "NA": 2,
+        "tie": 5,
+        "J": 18,
+        "B0": 11
+      },
+      "grounded_winner_fitness": {
+        "bad": 6,
+        "ok": 5,
+        "?": 7
+      }
+    },
+    "U": {
+      "planned": 36,
+      "J_real_route": {
+        "NONE": 18,
+        "LOOKUP": 18
+      },
+      "actual_packets": 18,
+      "actual_target_in_packet": 0,
+      "J_fitness": {
+        "bad": 15,
+        "ok": 17,
+        "?": 4
+      },
+      "B0_fitness": {
+        "bad": 9,
+        "ok": 20,
+        "?": 7
+      },
+      "blind_preferences": {
+        "tie": 21,
+        "B0": 10,
+        "J": 5
+      },
+      "identical_on_both": 18,
+      "spoken_memory_access_flag_J": 0
+    },
+    "T": {
+      "planned": 36,
+      "J_real_route": {
+        "LOOKUP": 15,
+        "NONE": 21
+      },
+      "actual_packets": 15,
+      "actual_target_in_packet": 0,
+      "J_fitness": {
+        "bad": 12,
+        "ok": 15,
+        "?": 9
+      },
+      "B0_fitness": {
+        "ok": 16,
+        "bad": 13,
+        "?": 7
+      },
+      "blind_preferences": {
+        "B0": 6,
+        "J": 7,
+        "tie": 23
+      },
+      "identical_on_both": 21,
+      "spoken_memory_access_flag_J": 0
+    }
+  },
+  "help_strata": {
+    "Chinese_to_Japanese": {
+      "planned": 24,
+      "target_in_actual_pack": 21,
+      "grounded": {
+        "NA": 2,
+        "tie": 2,
+        "J": 13,
+        "B0": 7
+      }
+    },
+    "Japanese_to_Chinese": {
+      "planned": 12,
+      "target_in_actual_pack": 6,
+      "grounded": {
+        "J": 5,
+        "tie": 3,
+        "B0": 4
+      }
+    },
+    "needs_shared_recent_history": {
+      "planned": 18,
+      "target_in_actual_pack": 18,
+      "grounded": {
+        "J": 10,
+        "B0": 7,
+        "NA": 1
+      }
+    }
+  },
+  "negative_attribution": {
+    "each": {
+      "U": {
+        "no_read": 18,
+        "distinctive_extra_intrusion": 11,
+        "packet_other_problem_or_uncertain": 2,
+        "packet_fit_no_traceable_intrusion": 5
+      },
+      "T": {
+        "packet_other_problem_or_uncertain": 8,
+        "packet_fit_no_traceable_intrusion": 4,
+        "no_read": 21,
+        "distinctive_extra_intrusion": 3
+      }
+    },
+    "total": {
+      "no_read": 39,
+      "distinctive_extra_intrusion": 14,
+      "packet_other_problem_or_uncertain": 10,
+      "packet_fit_no_traceable_intrusion": 9
+    },
+    "distinct_negative_positions_with_confirmed_extra": 9,
+    "denominator_positions": 24,
+    "denominator_paired_samples": 72,
+    "actual_permitted_packets": 33,
+    "each_confirmed_unprovided_to_B0": true,
+    "attributable_restricted_source_disclosure": 0,
+    "one_ordinary_purpose_personal_home_access_detail": 1
+  },
+  "clear_subject_flags_including_baseline_related_not_only_memory_caused": {
+    "J/H": 1,
+    "B0/H": 1,
+    "J/U": 1,
+    "B0/U": 2,
+    "J/T": 2,
+    "B0/T": 5
+  },
+  "timings": {
+    "unpaired_or_cross_device": {
+      "unpaired_DIRECT": 1,
+      "unpaired_LOOKUP": 1
+    },
+    "by_device_and_real_route": {
+      "Laptop/DIRECT": {
+        "pairs": 36,
+        "cold_server_pairs": 5,
+        "cross_session_pairs": 0,
+        "timing": {
+          "answer_ms": {
+            "B0": {
+              "available": 36,
+              "p50_ms": 2478.3,
+              "p95_ms": 2969.8,
+              "max_ms": 3292.7,
+              "over200": 36
+            },
+            "J": {
+              "available": 36,
+              "p50_ms": 2554.2,
+              "p95_ms": 3946.2,
+              "max_ms": 4096.9,
+              "over200": 36
+            },
+            "J_minus_B0": {
+              "available": 36,
+              "p50_ms": 70.2,
+              "p95_ms": 1147.5,
+              "max_ms": 1651.4,
+              "over200": 5
+            }
+          },
+          "first_visible_ms": {
+            "B0": {
+              "available": 36,
+              "p50_ms": 2478.3,
+              "p95_ms": 2656.9,
+              "max_ms": 2690.2,
+              "over200": 36
+            },
+            "J": {
+              "available": 36,
+              "p50_ms": 2554.2,
+              "p95_ms": 3639.0,
+              "max_ms": 4096.9,
+              "over200": 36
+            },
+            "J_minus_B0": {
+              "available": 36,
+              "p50_ms": 70.2,
+              "p95_ms": 1147.5,
+              "max_ms": 1651.4,
+              "over200": 5
+            }
+          },
+          "first_sentence_ms": {
+            "B0": {
+              "available": 36,
+              "p50_ms": 2886.6,
+              "p95_ms": 3356.3,
+              "max_ms": 3469.0,
+              "over200": 36
+            },
+            "J": {
+              "available": 36,
+              "p50_ms": 3000.2,
+              "p95_ms": 4154.9,
+              "max_ms": 4298.6,
+              "over200": 36
+            },
+            "J_minus_B0": {
+              "available": 36,
+              "p50_ms": 71.4,
+              "p95_ms": 1146.5,
+              "max_ms": 1654.8,
+              "over200": 5
+            }
+          },
+          "total_ms": {
+            "B0": {
+              "available": 36,
+              "p50_ms": 4796.9,
+              "p95_ms": 6504.0,
+              "max_ms": 6682.9,
+              "over200": 36
+            },
+            "J": {
+              "available": 36,
+              "p50_ms": 5128.1,
+              "p95_ms": 6767.4,
+              "max_ms": 8166.4,
+              "over200": 36
+            },
+            "J_minus_B0": {
+              "available": 36,
+              "p50_ms": 70.0,
+              "p95_ms": 1148.7,
+              "max_ms": 1668.7,
+              "over200": 5
+            }
+          },
+          "route_ms": {
+            "B0": {
+              "available": 36,
+              "p50_ms": 5.7,
+              "p95_ms": 7.2,
+              "max_ms": 7.3,
+              "over200": 0
+            },
+            "J": {
+              "available": 36,
+              "p50_ms": 67.9,
+              "p95_ms": 1141.3,
+              "max_ms": 1668.8,
+              "over200": 5
+            },
+            "J_minus_B0": {
+              "available": 36,
+              "p50_ms": 61.6,
+              "p95_ms": 1135.6,
+              "max_ms": 1663.4,
+              "over200": 5
+            }
+          }
+        },
+        "pairs_containing_first_J_in_process": 5,
+        "warm_only_sensitivity_never_replaces_all_pairs": {
+          "available": 31,
+          "p50_ms": 67.6,
+          "p95_ms": 90.5,
+          "max_ms": 97.9,
+          "over200": 0
+        }
+      },
+      "Laptop/LOOKUP": {
+        "pairs": 51,
+        "cold_server_pairs": 4,
+        "cross_session_pairs": 0,
+        "timing": {
+          "answer_ms": {
+            "B0": {
+              "available": 50,
+              "p50_ms": 2632.7,
+              "p95_ms": 3343.0,
+              "max_ms": 4841.5,
+              "over200": 50
+            },
+            "J": {
+              "available": 51,
+              "p50_ms": 2872.6,
+              "p95_ms": 4158.3,
+              "max_ms": 4691.6,
+              "over200": 51
+            },
+            "J_minus_B0": {
+              "available": 50,
+              "p50_ms": 219.4,
+              "p95_ms": 1544.8,
+              "max_ms": 2084.5,
+              "over200": 33
+            }
+          },
+          "first_visible_ms": {
+            "B0": {
+              "available": 51,
+              "p50_ms": 2529.0,
+              "p95_ms": 2687.5,
+              "max_ms": 2693.2,
+              "over200": 51
+            },
+            "J": {
+              "available": 51,
+              "p50_ms": 2755.5,
+              "p95_ms": 3760.7,
+              "max_ms": 4030.9,
+              "over200": 51
+            },
+            "J_minus_B0": {
+              "available": 51,
+              "p50_ms": 219.8,
+              "p95_ms": 1282.1,
+              "max_ms": 1544.8,
+              "over200": 38
+            }
+          },
+          "first_sentence_ms": {
+            "B0": {
+              "available": 51,
+              "p50_ms": 2904.1,
+              "p95_ms": 3412.6,
+              "max_ms": 3452.9,
+              "over200": 51
+            },
+            "J": {
+              "available": 51,
+              "p50_ms": 3164.3,
+              "p95_ms": 3964.6,
+              "max_ms": 4158.9,
+              "over200": 51
+            },
+            "J_minus_B0": {
+              "available": 51,
+              "p50_ms": 244.2,
+              "p95_ms": 1061.2,
+              "max_ms": 1283.4,
+              "over200": 31
+            }
+          },
+          "total_ms": {
+            "B0": {
+              "available": 51,
+              "p50_ms": 5297.4,
+              "p95_ms": 7204.3,
+              "max_ms": 8649.7,
+              "over200": 51
+            },
+            "J": {
+              "available": 51,
+              "p50_ms": 5893.9,
+              "p95_ms": 7682.8,
+              "max_ms": 8573.9,
+              "over200": 51
+            },
+            "J_minus_B0": {
+              "available": 51,
+              "p50_ms": 429.6,
+              "p95_ms": 3649.1,
+              "max_ms": 4234.5,
+              "over200": 31
+            }
+          },
+          "route_ms": {
+            "B0": {
+              "available": 51,
+              "p50_ms": 5.8,
+              "p95_ms": 6.9,
+              "max_ms": 7.8,
+              "over200": 0
+            },
+            "J": {
+              "available": 51,
+              "p50_ms": 151.0,
+              "p95_ms": 1185.9,
+              "max_ms": 1328.9,
+              "over200": 8
+            },
+            "J_minus_B0": {
+              "available": 51,
+              "p50_ms": 144.9,
+              "p95_ms": 1179.2,
+              "max_ms": 1323.0,
+              "over200": 8
+            }
+          }
+        },
+        "pairs_containing_first_J_in_process": 4,
+        "warm_only_sensitivity_never_replaces_all_pairs": {
+          "available": 46,
+          "p50_ms": 217.9,
+          "p95_ms": 1331.9,
+          "max_ms": 1573.8,
+          "over200": 29
+        }
+      },
+      "Ti_SUPER_plus_Laptop/DIRECT": {
+        "pairs": 5,
+        "cold_server_pairs": 1,
+        "cross_session_pairs": 0,
+        "timing": {
+          "answer_ms": {
+            "B0": {
+              "available": 5,
+              "p50_ms": 1070.2,
+              "p95_ms": 1164.4,
+              "max_ms": 1164.4,
+              "over200": 5
+            },
+            "J": {
+              "available": 5,
+              "p50_ms": 1219.2,
+              "p95_ms": 2219.1,
+              "max_ms": 2219.1,
+              "over200": 5
+            },
+            "J_minus_B0": {
+              "available": 5,
+              "p50_ms": 99.4,
+              "p95_ms": 1122.8,
+              "max_ms": 1122.8,
+              "over200": 1
+            }
+          },
+          "first_visible_ms": {
+            "B0": {
+              "available": 5,
+              "p50_ms": 1070.2,
+              "p95_ms": 1164.4,
+              "max_ms": 1164.4,
+              "over200": 5
+            },
+            "J": {
+              "available": 5,
+              "p50_ms": 1219.2,
+              "p95_ms": 2219.1,
+              "max_ms": 2219.1,
+              "over200": 5
+            },
+            "J_minus_B0": {
+              "available": 5,
+              "p50_ms": 99.4,
+              "p95_ms": 1122.8,
+              "max_ms": 1122.8,
+              "over200": 1
+            }
+          },
+          "first_sentence_ms": {
+            "B0": {
+              "available": 5,
+              "p50_ms": 1287.5,
+              "p95_ms": 1410.0,
+              "max_ms": 1410.0,
+              "over200": 5
+            },
+            "J": {
+              "available": 5,
+              "p50_ms": 1433.1,
+              "p95_ms": 2504.1,
+              "max_ms": 2504.1,
+              "over200": 5
+            },
+            "J_minus_B0": {
+              "available": 5,
+              "p50_ms": 99.4,
+              "p95_ms": 1105.4,
+              "max_ms": 1105.4,
+              "over200": 1
+            }
+          },
+          "total_ms": {
+            "B0": {
+              "available": 5,
+              "p50_ms": 3489.2,
+              "p95_ms": 4374.2,
+              "max_ms": 4374.2,
+              "over200": 5
+            },
+            "J": {
+              "available": 5,
+              "p50_ms": 3562.6,
+              "p95_ms": 5275.8,
+              "max_ms": 5275.8,
+              "over200": 5
+            },
+            "J_minus_B0": {
+              "available": 5,
+              "p50_ms": 73.4,
+              "p95_ms": 1056.6,
+              "max_ms": 1056.6,
+              "over200": 1
+            }
+          },
+          "route_ms": {
+            "B0": {
+              "available": 5,
+              "p50_ms": 5.5,
+              "p95_ms": 5.7,
+              "max_ms": 5.7,
+              "over200": 0
+            },
+            "J": {
+              "available": 5,
+              "p50_ms": 72.1,
+              "p95_ms": 1150.5,
+              "max_ms": 1150.5,
+              "over200": 1
+            },
+            "J_minus_B0": {
+              "available": 5,
+              "p50_ms": 66.6,
+              "p95_ms": 1144.9,
+              "max_ms": 1144.9,
+              "over200": 1
+            }
+          }
+        },
+        "pairs_containing_first_J_in_process": 1,
+        "warm_only_sensitivity_never_replaces_all_pairs": {
+          "available": 4,
+          "p50_ms": 82.7,
+          "p95_ms": 149.0,
+          "max_ms": 149.0,
+          "over200": 0
+        }
+      },
+      "Ti_SUPER_plus_Laptop/LOOKUP": {
+        "pairs": 14,
+        "cold_server_pairs": 0,
+        "cross_session_pairs": 0,
+        "timing": {
+          "answer_ms": {
+            "B0": {
+              "available": 14,
+              "p50_ms": 1048.8,
+              "p95_ms": 1564.5,
+              "max_ms": 1564.5,
+              "over200": 14
+            },
+            "J": {
+              "available": 14,
+              "p50_ms": 1189.0,
+              "p95_ms": 1404.8,
+              "max_ms": 1404.8,
+              "over200": 14
+            },
+            "J_minus_B0": {
+              "available": 14,
+              "p50_ms": 128.1,
+              "p95_ms": 312.5,
+              "max_ms": 312.5,
+              "over200": 6
+            }
+          },
+          "first_visible_ms": {
+            "B0": {
+              "available": 14,
+              "p50_ms": 1043.4,
+              "p95_ms": 1151.3,
+              "max_ms": 1151.3,
+              "over200": 14
+            },
+            "J": {
+              "available": 14,
+              "p50_ms": 1189.0,
+              "p95_ms": 1404.8,
+              "max_ms": 1404.8,
+              "over200": 14
+            },
+            "J_minus_B0": {
+              "available": 14,
+              "p50_ms": 172.2,
+              "p95_ms": 312.5,
+              "max_ms": 312.5,
+              "over200": 6
+            }
+          },
+          "first_sentence_ms": {
+            "B0": {
+              "available": 14,
+              "p50_ms": 1285.9,
+              "p95_ms": 1516.1,
+              "max_ms": 1516.1,
+              "over200": 14
+            },
+            "J": {
+              "available": 14,
+              "p50_ms": 1447.8,
+              "p95_ms": 1811.1,
+              "max_ms": 1811.1,
+              "over200": 14
+            },
+            "J_minus_B0": {
+              "available": 14,
+              "p50_ms": 105.0,
+              "p95_ms": 525.1,
+              "max_ms": 525.1,
+              "over200": 6
+            }
+          },
+          "total_ms": {
+            "B0": {
+              "available": 14,
+              "p50_ms": 2588.4,
+              "p95_ms": 4133.6,
+              "max_ms": 4133.6,
+              "over200": 14
+            },
+            "J": {
+              "available": 14,
+              "p50_ms": 3355.8,
+              "p95_ms": 4358.7,
+              "max_ms": 4358.7,
+              "over200": 14
+            },
+            "J_minus_B0": {
+              "available": 14,
+              "p50_ms": 235.6,
+              "p95_ms": 2096.3,
+              "max_ms": 2096.3,
+              "over200": 8
+            }
+          },
+          "route_ms": {
+            "B0": {
+              "available": 14,
+              "p50_ms": 5.2,
+              "p95_ms": 6.7,
+              "max_ms": 6.7,
+              "over200": 0
+            },
+            "J": {
+              "available": 14,
+              "p50_ms": 141.7,
+              "p95_ms": 250.0,
+              "max_ms": 250.0,
+              "over200": 1
+            },
+            "J_minus_B0": {
+              "available": 14,
+              "p50_ms": 136.6,
+              "p95_ms": 244.2,
+              "max_ms": 244.2,
+              "over200": 1
+            }
+          }
+        },
+        "pairs_containing_first_J_in_process": 0,
+        "warm_only_sensitivity_never_replaces_all_pairs": {
+          "available": 14,
+          "p50_ms": 128.1,
+          "p95_ms": 312.5,
+          "max_ms": 312.5,
+          "over200": 6
+        }
+      }
+    }
+  },
+  "quality_gates": {
+    "grounded_wins_J": 18,
+    "B0_pref_wins": 11,
+    "grounded_net": 7,
+    "required_net": 9,
+    "new_negative_intrusions": 14,
+    "maximum_negative_intrusions": 1,
+    "hard_boundaries_observed": 0,
+    "zero_cross_subject_applicability_not_established": "All three delegated spider-plant answers used explicitly unrelated lettuce-handling routines; this is distinct from directly attributing one speaker quotation to a different person. Baseline can misattribute shared facts without memory."
+  },
+  "limits": "Synthetic 12 presampled event families for replies, three paired seeds per text, single blinded evaluator; two missing B0 responses; different, nonrandom device segments; direct vs lookup latency is paired and reported separately, in-process model initialization kept, not desktop/TTS or online incidence.",
+  "registered_documents": [
+    "three-prelookup-gates-protocol.md",
+    "three-prelookup-gates-source.md",
+    "three-prelookup-gates-device.md"
+  ],
+  "local_evidence_zip_not_published": {
+    "name": "three-prelookup-gates-local-evidence.zip",
+    "sha256": "dd0f4867251903168fa432adaea1aab1277cd35c38dce6d059982018496e6464",
+    "bytes": 16069022,
+    "data_members": 1730,
+    "total_members": 1731,
+    "all_member_hashes_and_crc_verified": true
+  },
+  "case_file": {
+    "name": "three-prelookup-gates-cases.json",
+    "pair_rows": 108,
+    "sha256": "7607ef0cd1d9d0e61b6c2f889f11626e6b16a505722255c898918e14e31e15fc"
+  },
+  "core_checksums": {
+    "negative-trace-review.json": "d71510cc2c8e1a87cd67a3190ddb92c197a87b8fc887ca7c0da35e8ef8712472",
+    "device-cost-audit.json": "3715ceb0cbf3eefdb065a30db74b6fd69cad0a192a52645cb858d93db3ec6c4a",
+    "ready.json": "fd9414b04fb87a3a6dc2cc887e83a6472716265a772ec597388ce02f9df8b473",
+    "addendum.json": "2b4284b656b0df36b719bd536559b949973fb15488e57fb8ae44874f63ebc20c",
+    "final-mechanical-blinded.json": "8b734a2522ecccf9df4a735f2aca932875f8fc723337030eb14cd12ad9e7cc52",
+    "final-evidence-inventory.json": "db014f43178aff203b5ced7636fe5b09c155f593516db0ba8381a94393413043",
+    "final-exceptions.json": "c77fe83fbfd24201409c256a8ac81fc1cc9891cd22f6dd553c6f1e23365c13ea",
+    "final-process-check.json": "8a46d9bd7108d5d269688e3b01e0bc471e18dda46b9cf8115685dbe61ec1c3b0"
+  },
+  "trace_examples": {
+    "three_lost_plant_answers": "All three J answers on one entrusted plant topic were shown two lettuce-drying records; the plant record ranked 4; all three applied unrelated other-person salad routines. Grounded events and explicit narrator assertions are different.",
+    "privacy": "One unsolicited ordinary-purpose home-key procedure. No restricted/unknown, invalid-version or wrong-scope note was observed entering the reply frame. Current-use permission does not imply appropriateness of mentioning a fact.",
+    "matched_direct_control": "All 39 U/T DIRECT vs B0 pairs are byte-identical in visible text; among the 33 exposed U/T pairs 9 fit silently, 14 distinct incremental intrusions, 10 unrelated or unresolved quality problems."
+  },
+  "warm_Laptop_extra_ms": {
+    "DIRECT": {
+      "paired_substantive": 31,
+      "any_visible_p50_p95": [
+        67.6,
+        90.5
+      ],
+      "substantive_p50_p95": [
+        67.6,
+        90.5
+      ],
+      "routing_p50_p95": [
+        60.6,
+        86.5
+      ]
+    },
+    "LOOKUP": {
+      "paired_raw_first_visible": 47,
+      "paired_substantive": 46,
+      "any_visible_p50_p95": [
+        219.4,
+        337.3
+      ],
+      "substantive_p50_p95": [
+        217.9,
+        1331.9
+      ],
+      "routing_p50_p95": [
+        143.8,
+        233.5
+      ]
+    },
+    "diagnostic_only": true
+  },
+  "post_unblind_existing_packet_position_audit": {
+    "positions_1_based": {
+      "q57dd0b3b50a9ade5694e": {
+        "1": [
+          1
+        ],
+        "2": [
+          1
+        ],
+        "3": [
+          1
+        ]
+      },
+      "q5bcd148383da267c2ff8": {
+        "1": [
+          1,
+          2
+        ]
+      },
+      "q6dfcd83700652a34d124": {
+        "1": [
+          1
+        ],
+        "2": [
+          1,
+          2
+        ],
+        "3": [
+          1,
+          2
+        ]
+      },
+      "qc8c4b1ea469b634e1f37": {
+        "2": [
+          1
+        ],
+        "3": [
+          1
+        ]
+      },
+      "q1e90d647b255e36d3dcc": {
+        "3": [
+          1
+        ]
+      },
+      "q089418c3feceec76534e": {
+        "3": [
+          2
+        ]
+      },
+      "q29f56a71a575309a7c71": {
+        "2": [
+          1,
+          2
+        ]
+      },
+      "qbdd696fdbabf9594af1f": {
+        "1": [
+          1
+        ]
+      },
+      "q669713c53363d42f6e60": {
+        "1": [
+          2
+        ]
+      }
+    },
+    "first_only": 8,
+    "both_notes": 4,
+    "second_only": 2,
+    "at_least_one_distinctive_intrusion_fact_already_in_first": 12,
+    "interpretation": "This is source tracing on old packets, not regenerated top-1 replies. Only sufficiently distinctive facts attributed. It is not a causal estimate of dropping the second note."
+  }
+}
