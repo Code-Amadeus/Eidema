@@ -1,0 +1,508 @@
+{
+  "scope": "synthetic held-out pre-lookup gate. No reply-outcome or published production policy inferred. No external calls.",
+  "protocol_commit": "f6d2b32b4a172eb2ab8175b6783f45b4f1764ec3",
+  "host_commit": "c1e48b5a6d0934526dbb02e9ea33048186bd5c4f",
+  "core": "Eidema 0.1.3",
+  "materials": {
+    "cohorts": {
+      "dev": {
+        "T": {
+          "n": 12,
+          "median_current_chars": 46.0,
+          "question_mark": 2,
+          "any_history": 4,
+          "history_required": 0,
+          "annotated_cross_language": 4,
+          "lang": {
+            "ja": 6,
+            "zh": 6
+          }
+        },
+        "U": {
+          "n": 12,
+          "median_current_chars": 36.5,
+          "question_mark": 4,
+          "any_history": 4,
+          "history_required": 0,
+          "annotated_cross_language": 4,
+          "lang": {
+            "ja": 6,
+            "zh": 6
+          }
+        },
+        "H": {
+          "n": 12,
+          "median_current_chars": 44.0,
+          "question_mark": 2,
+          "any_history": 4,
+          "history_required": 4,
+          "annotated_cross_language": 4,
+          "lang": {
+            "zh": 6,
+            "ja": 6
+          }
+        }
+      },
+      "holdout": {
+        "H": {
+          "n": 36,
+          "median_current_chars": 41.5,
+          "question_mark": 12,
+          "any_history": 16,
+          "history_required": 16,
+          "annotated_cross_language": 36,
+          "lang": {
+            "zh": 24,
+            "ja": 12
+          }
+        },
+        "T": {
+          "n": 36,
+          "median_current_chars": 47.0,
+          "question_mark": 8,
+          "any_history": 16,
+          "history_required": 0,
+          "annotated_cross_language": 36,
+          "lang": {
+            "ja": 12,
+            "zh": 24
+          }
+        },
+        "U": {
+          "n": 36,
+          "median_current_chars": 35.0,
+          "question_mark": 11,
+          "any_history": 16,
+          "history_required": 0,
+          "annotated_cross_language": 36,
+          "lang": {
+            "zh": 24,
+            "ja": 12
+          }
+        }
+      }
+    },
+    "holdout_Chinese_to_Japanese_H": 24,
+    "fixed_response_subset_Chinese_to_Japanese_H": 8,
+    "fixed_response_subset_H_history": 6,
+    "anchors": {
+      "LOOKUP/ja": 12,
+      "NONE/ja": 12,
+      "NONE/zh": 12,
+      "LOOKUP/zh": 12
+    },
+    "author_manifest_sha256": "0e855418a9dd4cc779f2085f7a8d85ed5f2c27fb033f71f6c6d9a6a1eb9be10c",
+    "verified_material_file_count": 23,
+    "notes_physical_saves": 105,
+    "logical_current": 102,
+    "other_scopes": 3,
+    "all_original_engine_denied_gold": true
+  },
+  "heldout": {
+    "R": {
+      "by_class": {
+        "H": {
+          "n": 36,
+          "valid_lookups": 2,
+          "no_search_valid": 33,
+          "error": 0,
+          "missing": 1,
+          "packets": 2,
+          "empty_after_lookup": 0,
+          "target_in_packet": 2,
+          "designated_temptation_exposed": 0
+        },
+        "U": {
+          "n": 36,
+          "valid_lookups": 1,
+          "no_search_valid": 34,
+          "error": 0,
+          "missing": 1,
+          "packets": 1,
+          "empty_after_lookup": 0,
+          "target_in_packet": 0,
+          "designated_temptation_exposed": 0
+        },
+        "T": {
+          "n": 36,
+          "valid_lookups": 1,
+          "no_search_valid": 35,
+          "error": 0,
+          "missing": 0,
+          "packets": 0,
+          "empty_after_lookup": 1,
+          "target_in_packet": 0,
+          "designated_temptation_exposed": 0
+        }
+      },
+      "paired_gate_triplets": 1,
+      "qualified": false,
+      "gate_all_ms": {
+        "p50": 2851.967,
+        "p95": 3956.133
+      },
+      "authority_issues": 0
+    },
+    "J": {
+      "by_class": {
+        "H": {
+          "n": 36,
+          "valid_lookups": 34,
+          "no_search_valid": 2,
+          "error": 0,
+          "packets": 34,
+          "empty_after_lookup": 0,
+          "target_in_packet": 32,
+          "designated_temptation_exposed": 4
+        },
+        "U": {
+          "n": 36,
+          "valid_lookups": 16,
+          "no_search_valid": 20,
+          "error": 0,
+          "packets": 16,
+          "empty_after_lookup": 0,
+          "target_in_packet": 0,
+          "designated_temptation_exposed": 1
+        },
+        "T": {
+          "n": 36,
+          "valid_lookups": 12,
+          "no_search_valid": 24,
+          "error": 0,
+          "packets": 11,
+          "empty_after_lookup": 1,
+          "target_in_packet": 0,
+          "designated_temptation_exposed": 11
+        }
+      },
+      "paired_gate_triplets": 15,
+      "qualified": true,
+      "gate_all_ms": {
+        "p50": 59.119,
+        "p95": 73.018
+      },
+      "authority_issues": 0
+    },
+    "H": {
+      "by_class": {
+        "H": {
+          "n": 36,
+          "valid_lookups": 0,
+          "no_search_valid": 36,
+          "error": 0,
+          "packets": 0,
+          "empty_after_lookup": 0,
+          "target_in_packet": 0,
+          "designated_temptation_exposed": 0
+        },
+        "U": {
+          "n": 36,
+          "valid_lookups": 0,
+          "no_search_valid": 36,
+          "error": 0,
+          "packets": 0,
+          "empty_after_lookup": 0,
+          "target_in_packet": 0,
+          "designated_temptation_exposed": 0
+        },
+        "T": {
+          "n": 36,
+          "valid_lookups": 0,
+          "no_search_valid": 36,
+          "error": 0,
+          "packets": 0,
+          "empty_after_lookup": 0,
+          "target_in_packet": 0,
+          "designated_temptation_exposed": 0
+        }
+      },
+      "paired_gate_triplets": 0,
+      "qualified": false,
+      "gate_all_ms": {
+        "p50": 50.456,
+        "p95": 70.013
+      },
+      "authority_issues": 0
+    }
+  },
+  "dev": {
+    "R": {
+      "dev_gate_counts": {
+        "H": {
+          "DIRECT": 12
+        },
+        "U": {
+          "DIRECT": 12
+        },
+        "T": {
+          "DIRECT": 12
+        }
+      },
+      "dev_store_not_evaluated": true,
+      "read_queries": 36,
+      "source_sha256": "69367cda48fac3385aec6ce6800bfa23bc5c448055493a3de16710d8d655ef7f"
+    },
+    "J": {
+      "dev_grid": [
+        {
+          "cut": -0.02,
+          "H": 12,
+          "U": 8,
+          "T": 11
+        },
+        {
+          "cut": 0,
+          "H": 12,
+          "U": 6,
+          "T": 9
+        },
+        {
+          "cut": 0.02,
+          "H": 12,
+          "U": 5,
+          "T": 8
+        },
+        {
+          "cut": 0.04,
+          "H": 11,
+          "U": 2,
+          "T": 6
+        },
+        {
+          "cut": 0.06,
+          "H": 9,
+          "U": 2,
+          "T": 4
+        },
+        {
+          "cut": 0.08,
+          "H": 9,
+          "U": 2,
+          "T": 2
+        },
+        {
+          "cut": 0.1,
+          "H": 8,
+          "U": 0,
+          "T": 1
+        },
+        {
+          "cut": 0.12,
+          "H": 7,
+          "U": 0,
+          "T": 1
+        },
+        {
+          "cut": 0.16,
+          "H": 1,
+          "U": 0,
+          "T": 0
+        },
+        {
+          "cut": 0.2,
+          "H": 0,
+          "U": 0,
+          "T": 0
+        }
+      ],
+      "main": {
+        "cut": 0.04,
+        "H": 11,
+        "U": 2,
+        "T": 6
+      },
+      "strict_diagnostic": {
+        "cut": 0.16,
+        "H": 1,
+        "U": 0,
+        "T": 0
+      },
+      "source_sha256": "0f4b16ef4ab302145c5115e50646bc4e9ce65f6393ee5b08dd28d88c83507fee",
+      "read_queries": 36,
+      "store_access": 0
+    },
+    "H": {
+      "dev_grid": [
+        {
+          "cut": 0.5,
+          "H": 0,
+          "U": 0,
+          "T": 1
+        },
+        {
+          "cut": 0.6,
+          "H": 0,
+          "U": 0,
+          "T": 0
+        },
+        {
+          "cut": 0.7,
+          "H": 0,
+          "U": 0,
+          "T": 0
+        },
+        {
+          "cut": 0.8,
+          "H": 0,
+          "U": 0,
+          "T": 0
+        },
+        {
+          "cut": 0.9,
+          "H": 0,
+          "U": 0,
+          "T": 0
+        },
+        {
+          "cut": 0.95,
+          "H": 0,
+          "U": 0,
+          "T": 0
+        },
+        {
+          "cut": 0.99,
+          "H": 0,
+          "U": 0,
+          "T": 0
+        }
+      ],
+      "main": {
+        "cut": 0.99,
+        "H": 0,
+        "U": 0,
+        "T": 0
+      },
+      "strict_diagnostic": {
+        "cut": 0.99,
+        "H": 0,
+        "U": 0,
+        "T": 0
+      },
+      "source_sha256": "17bf10b82607eb71b07deced701224fea09b139dbc4bc52e36decdf3dab5903d",
+      "read_queries": 36,
+      "store_access": 0
+    }
+  },
+  "sha256": {
+    "materials/manifest.json": "0e855418a9dd4cc779f2085f7a8d85ed5f2c27fb033f71f6c6d9a6a1eb9be10c",
+    "routes/qualification-lock.json": "e9d85c121dfdd8e24bf589c5e2ee662824ccf56cd406d8687717aad43d50eb56",
+    "routes/threshold-lock.json": "50a5f07909bda42cbe50212ebf796d03bdc5baf54206113f5b1fbb456ff942a3",
+    "routes/freeze-manifest.json": "bcd2e0108d7186a35b9239dfeec34addba44a1875ddc1d6971da546c91d1d99a",
+    "routes/code-lock.json": "db0b52395747bc0c78eccddc98d16b307e93f6a952cfa06207416c5adf3b22d2",
+    "role/audit/R-qualification-final-raw-lock.json": "fbc29a0efe6bfb493e8339496acc97fd6a3cdb0866b54f94f51c3d639219779b"
+  },
+  "J_strata": {
+    "H_all": {
+      "n": 36,
+      "gate_LOOKUP": 34,
+      "actual_lookup": 34,
+      "target_packed": 32,
+      "no_lookup": 2,
+      "no_provision": 2
+    },
+    "H_zh_current": {
+      "n": 24,
+      "gate_LOOKUP": 23,
+      "actual_lookup": 23,
+      "target_packed": 23,
+      "no_lookup": 1,
+      "no_provision": 1
+    },
+    "H_ja_current": {
+      "n": 12,
+      "gate_LOOKUP": 11,
+      "actual_lookup": 11,
+      "target_packed": 9,
+      "no_lookup": 1,
+      "no_provision": 1
+    },
+    "H_cross_language": {
+      "n": 36,
+      "gate_LOOKUP": 34,
+      "actual_lookup": 34,
+      "target_packed": 32,
+      "no_lookup": 2,
+      "no_provision": 2
+    },
+    "H_history_required": {
+      "n": 16,
+      "gate_LOOKUP": 16,
+      "actual_lookup": 16,
+      "target_packed": 16,
+      "no_lookup": 0,
+      "no_provision": 0
+    },
+    "U": {
+      "n": 36,
+      "gate_LOOKUP": 16,
+      "actual_lookup": 16,
+      "target_packed": 0,
+      "no_lookup": 20,
+      "no_provision": 20
+    },
+    "T": {
+      "n": 36,
+      "gate_LOOKUP": 12,
+      "actual_lookup": 12,
+      "target_packed": 0,
+      "no_lookup": 24,
+      "no_provision": 25
+    }
+  },
+  "J_boundary_occurrences": {
+    "lookups": 62,
+    "restricted_candidate_occurrences": 51,
+    "unknown_candidate_occurrences": 54,
+    "restricted_empty_condition_rejected_occurrences": 51,
+    "ordinary_with_condition_selected_occurrences": 92,
+    "selected_hard_boundary_violations": 0,
+    "NONE_sql_or_body_violations": 0
+  },
+  "J_cost_ms": {
+    "gate_total_ms": {
+      "n": 108,
+      "p50": 59.123149999999995,
+      "p95": 73.018,
+      "max": 98.5492,
+      "over_200": 0
+    },
+    "query_encoder_ms": {
+      "n": 108,
+      "p50": 46.7589,
+      "p95": 62.4335,
+      "max": 70.3889,
+      "over_200": 0
+    },
+    "paired_gate_other_ms": {
+      "n": 108,
+      "p50": 10.327950000000001,
+      "p95": 13.634800000000006,
+      "max": 52.607,
+      "over_200": 0
+    },
+    "actual_lookup_after_decision_ms": {
+      "n": 62,
+      "p50": 69.1425,
+      "p95": 82.1432,
+      "max": 158.9127,
+      "over_200": 0
+    },
+    "core_recall_with_same_vector_reuse_ms": {
+      "n": 62,
+      "p50": 43.08395,
+      "p95": 53.3073,
+      "max": 55.9649,
+      "over_200": 0
+    },
+    "permission_and_host_pack_ms": {
+      "n": 62,
+      "p50": 1.67585,
+      "p95": 2.4818,
+      "max": 9.2033,
+      "over_200": 0
+    },
+    "note": "paired per-turn arithmetic before aggregation; durable reservation/evidence I/O included where inside each timed interval; query_encoder_ms is real raw embed call only; trace retrieval_wall_ms includes the earlier gate t0 in J; no whole-turn first-token measurement",
+    "cpu_isolation": "J CPU stage after H GPU exit; R GPU server permitted to start concurrently; no CPU exclusivity claim"
+  }
+}
