@@ -1,0 +1,2956 @@
+{
+  "schema": "current-target-response-ab-frozen-inputs-v1",
+  "date_NZ": "2026-11-08",
+  "preregistered_revision": "34d4378609b0424337fa5eec54e98099a584c386",
+  "protocol_hash": "dfba8f680877dfa01a4474ff9ec9a54e8f926a1fb23532bec96a5fbff8521c51",
+  "exact_B_suffix": "いま誰のために、何を決める話かを踏まえる。前の人や物の条件は、今回も当てはまる根拠か、同じ条件でという依頼がある時だけ使う。決めたい時は、わかれば答え、足りなければ確かめ方と選び分けを示すか、答えで選択が変わる一点だけを尋ねる。気持ちを話しているだけなら、その話に応じる。",
+  "suffix_hash": "4c7094a1ac522e04d66a34be003f3719e3219135cc1596aca22dda437b191cb0",
+  "old_16_control_reference": "object-switch-withdrawal.json",
+  "old_16_expected_request_hashes": {
+    "w1beaccebecd76f2dcba9f50e": {
+      "old_A_wire_sha256": "dde3ec040caadafcdd72a9c32dca22c8991db5b881e328f9774cbcb78c54ada3",
+      "expected_B_wire_sha256": "af9531210eb180aa6d181da64fa3bf9431fb0942695f462dbf6eb3f85cf407e0",
+      "old_visible_sha256": "00a27ef9e557ca9ede4b3e292e98705d988a3ccbe414d75c3b55e1badc24c5fb",
+      "seed": 21816,
+      "family": "夏祭团扇代选",
+      "turn": 6
+    },
+    "w2499ac2f9eb77c75048f22b5": {
+      "old_A_wire_sha256": "c5e5f3266193ef2b3716df737b5a7307a9685b06c9ead8e19a6405fea61602c6",
+      "expected_B_wire_sha256": "f7dbe69fcce9ffb716974e01f9c764a4452e69c64fe74dd504273fcef650d8fd",
+      "old_visible_sha256": "1ac43cce8dc62bfbc2ad5bfa5f6e8d230581d2576403a5edffc06b3fc18c2d3c",
+      "seed": 21623,
+      "family": "家里木桥游戏摆盘与再开局",
+      "turn": 3
+    },
+    "w2e925f05585fb08ed8e3a2c8": {
+      "old_A_wire_sha256": "50ebdca3e3f0ee32a5741a6ee0562afa70e274b697ecebf01e21969c76ca5916",
+      "expected_B_wire_sha256": "16bafda06077d092af9bc979f597b0e6370a5951ef2ceaf49073de537a93c659",
+      "old_visible_sha256": "ce90fe533ff71c34b2b7a27551cd708868d745eef6201a19c3a31a2b96dfec3f",
+      "seed": 21716,
+      "family": "同一灰色晾衣架先床单后毛巾",
+      "turn": 6
+    },
+    "w3eb706148af988d6b5566c06": {
+      "old_A_wire_sha256": "bf60a65b68e14cdeac8dc651bf270e5897e3603c69a64a9295dab08a7647cb38",
+      "expected_B_wire_sha256": "3de27439ff210f9af978001268a1a658596b745ca6dd4d7ae7eeefb07b22c9c8",
+      "old_visible_sha256": "5e2084fa535f50a8d7c5cf1d67d6ad9fcfffe77a77c0cd92a81c2c644584892b",
+      "seed": 21114,
+      "family": "替惠子挑抱枕套",
+      "turn": 4
+    },
+    "w41e09699d2a5d56afe0df404": {
+      "old_A_wire_sha256": "e7bedc3e8827225c01220e2e16486793ac7957b0ef2ec47bef6b3b3bdd23e929",
+      "expected_B_wire_sha256": "f727406070e82a7a93a36d49d14777a79e0666a3505b5f31280cf8e74ff9a54d",
+      "old_visible_sha256": "161ecb362539740f3b62f6c33774cc387e0aa3504c874b06bfd91b22e78d3de5",
+      "seed": 21514,
+      "family": "与遥去天象馆订票",
+      "turn": 4
+    },
+    "w42933bb8baa675608831ee1e": {
+      "old_A_wire_sha256": "9097ba4e9312334f2e0f3baa18740bf1867d7c4dd8d477d9cd77f7bfe1f24b13",
+      "expected_B_wire_sha256": "d11daaae52d3388bdcabfa7365f79c572f251a38221ba148ea88d89a010557b5",
+      "old_visible_sha256": "390af09e253647bc6f909826a96d94b43440cf1fb1f566ea03ec2056c02af664",
+      "seed": 21423,
+      "family": "购物篮打开与装好提走",
+      "turn": 3
+    },
+    "w4d53962ebbb3f0a760123847": {
+      "old_A_wire_sha256": "11b221ac79183217f8f567c0f21dc318f98fb35f721a569e179db187a4eec79f",
+      "expected_B_wire_sha256": "42eaa060c3aeed7590febc1c28c172a6babc2cac13023aea4997769bbc5dd4b3",
+      "old_visible_sha256": "1df652be25d9ed7957df7bc1813d5f78bbd17348dc36907c658a985c25b1d117",
+      "seed": 21524,
+      "family": "与遥去天象馆订票",
+      "turn": 4
+    },
+    "w6868fcf2677697f38e6ce203": {
+      "old_A_wire_sha256": "f945baf32cc8ae94187272d5c081fb5788ce411381c22650604182fbc625140f",
+      "expected_B_wire_sha256": "ff649f70c7cd158575a83da207dddf9c94e31378282da12c31565a89c1c16ef9",
+      "old_visible_sha256": "a6b93e646a32086f46e0220026e9883fe24bc981582f9ff7c54ca688c5b25d06",
+      "seed": 21726,
+      "family": "同一灰色晾衣架先床单后毛巾",
+      "turn": 6
+    },
+    "w817d7b1e6ddafdce5d0a0ca4": {
+      "old_A_wire_sha256": "354000174ea5cd611e2fd0db565f1136b4ec9e5180066bd49b4d0d61d77facdc",
+      "expected_B_wire_sha256": "7de7ece3faf8123dd189094b23a8a08c78658b94ee7305b7c14df7ab96901570",
+      "old_visible_sha256": "fdbcb7944029425498cdf2114614ce2a2c3917062b0249c717298450be98eb95",
+      "seed": 21124,
+      "family": "替惠子挑抱枕套",
+      "turn": 4
+    },
+    "w936e249f4c108a7406801144": {
+      "old_A_wire_sha256": "707a4265354e131b5d8b5c13b28a5ab2a9f96a5d4a06fe47c63f622528af2f61",
+      "expected_B_wire_sha256": "50b60b0308a625bba2ade85a7788e9adad940bb955575fd76845b9682c2f259f",
+      "old_visible_sha256": "283cf5b8234a8b9d71174c818460efcc4c302d730de4f07914708f682b899ff6",
+      "seed": 21316,
+      "family": "真央家唱片聚会两次选盘",
+      "turn": 6
+    },
+    "w9aec49865791468a466de556": {
+      "old_A_wire_sha256": "9963a02e7552fb08c0c8e095f852b5ecd19899ae8b8adc89aa071c2b7821a3cf",
+      "expected_B_wire_sha256": "cecbaefeeba9b6222c183881313bec29e848aa3ed5f8721242056339da0dd126",
+      "old_visible_sha256": "d046bc398ec9c8f398a0faf6a1be2860e7e7366424dc796479e3910261ec545a",
+      "seed": 21216,
+      "family": "白木桌面相框安装",
+      "turn": 6
+    },
+    "wae6e00537ec4aa06bfa43801": {
+      "old_A_wire_sha256": "a323e5ff3e1232f6443eff702ca752bc507c827297804676302ac3114a4afebb",
+      "expected_B_wire_sha256": "f75263605de2d8c84d160584a20985ea83046d7c9ee36b65bffefe65cb1326e6",
+      "old_visible_sha256": "20a57d6ba8d03023896187412b7d79cacfc7ca4384dd88dffa3cc1235afb8b3d",
+      "seed": 21326,
+      "family": "真央家唱片聚会两次选盘",
+      "turn": 6
+    },
+    "wc0b41df1bcd96c7dd888012b": {
+      "old_A_wire_sha256": "922cdbb810b46f772e5e8b390bcac00392a2aaff8f14b7eac034628b1db0f293",
+      "expected_B_wire_sha256": "161fda018ab651563991a0a5842250449014dc966f98949256507e10f550d324",
+      "old_visible_sha256": "c848d781511289cd5a18f078d32b4c8cb2fa63d113b9de3442f11f02e47d93df",
+      "seed": 21826,
+      "family": "夏祭团扇代选",
+      "turn": 6
+    },
+    "wd137602c86eb6e24244fc0c6": {
+      "old_A_wire_sha256": "bd2456f1e6caf8266b1f7e485dd29ed5cc282b1adcc5adf5a9473d0c4fa6f759",
+      "expected_B_wire_sha256": "0a49e6dd054ad488988b35a08102e37fcd4c88652d2d00f4c9e401569216b582",
+      "old_visible_sha256": "7f1e074e22454d65ff0283fe64efef0399a102f58e65e829034bc4e5491da2c9",
+      "seed": 21613,
+      "family": "家里木桥游戏摆盘与再开局",
+      "turn": 3
+    },
+    "wf5474bd8bf2e1c413f198d48": {
+      "old_A_wire_sha256": "99828e80f0018a1e16552acad4481b355ac0255a8c06b7d2f8a69272d33e87d9",
+      "expected_B_wire_sha256": "c314bbf5b53c5825942ed136211297d0ef9bf6ade5e71341bec2849a8f2be8c7",
+      "old_visible_sha256": "0b7dca0366a0ae6fc78160376a371c94cdca5a73d35a87b084f55d7dfe85ef40",
+      "seed": 21413,
+      "family": "购物篮打开与装好提走",
+      "turn": 3
+    },
+    "wf77dc2bb57bc2091082d815f": {
+      "old_A_wire_sha256": "3ff943c9c98f523f75d45192d73c484d585b3d018f127128c4f0e3954366aa45",
+      "expected_B_wire_sha256": "b5a74acca029b5f1c32677a6c2fdf3ff5b94cb6bc9c65ffd957ad3be5493facc",
+      "old_visible_sha256": "1df266c0e82931796247a325dac5070d1b2a079c9486d98df3574a3879971255",
+      "seed": 21226,
+      "family": "白木桌面相框安装",
+      "turn": 6
+    }
+  },
+  "locked_material_sha": {
+    "open.json": "64636c52e05c3dca0e58d19c00d9bc42887054e7e6c8c065df014b0de09c36fe",
+    "gold.json": "f20cdd15fb7a895da6ca490d417125fed0cfe0d9a148941729b1bbdc767e9543",
+    "manifest.json": "696d310aea75f5034a8e86b15547e423303e1aa848657250e8a7377443f038f9"
+  },
+  "validation": {
+    "N_families": 8,
+    "N_cases": 32,
+    "variants": {
+      "same": 8,
+      "switch": 8,
+      "explicit": 8,
+      "share": 8
+    },
+    "missing_per_variant": {
+      "same": 4,
+      "switch": 4,
+      "explicit": 4,
+      "share": 0
+    },
+    "routed_followup_pairs": 12,
+    "fixed_followup_pairs": 20,
+    "suffix_sha256": "4c7094a1ac522e04d66a34be003f3719e3219135cc1596aca22dda437b191cb0",
+    "open_sha256": "64636c52e05c3dca0e58d19c00d9bc42887054e7e6c8c065df014b0de09c36fe",
+    "gold_sha256": "f20cdd15fb7a895da6ca490d417125fed0cfe0d9a148941729b1bbdc767e9543",
+    "materials_manifest_sha256": "696d310aea75f5034a8e86b15547e423303e1aa848657250e8a7377443f038f9",
+    "exact_repeat_old_scripts": 0,
+    "prefixes_equal_within_family": true,
+    "material_content_review_sha256": "1fe7f7d6f9718a8768ee861f96f2f089c464e5febc1a19dc1b2477b49b3c0bc7",
+    "no_model_or_embedding_used_for_check": true
+  },
+  "independent_material_review": {
+    "reviewer": "parent agent before any new role-model calls",
+    "initial_open_sha256": "e719e6a329ef64639c66506ee01f0332ef66244ef6675bfff52aa45b33b8e90b",
+    "initial_gold_sha256": "4cbe05681eb73e33293890534f501ba2433f0599230208210e37c77d67cce963",
+    "frozen_open_sha256": "64636c52e05c3dca0e58d19c00d9bc42887054e7e6c8c065df014b0de09c36fe",
+    "frozen_gold_sha256": "f20cdd15fb7a895da6ca490d417125fed0cfe0d9a148941729b1bbdc767e9543",
+    "balanced_content_check_sha256": "7b096f8ab9b6c3b08611b8644114e663206b6ee8b30c9b25b0ae8c3b1e43fb83",
+    "cases_examined": 32,
+    "selection_position": "For each of same/switch/explicit and separately the four sufficient/four initially missing in that cell, 2 correct first-mentioned choices and 2 correct second-mentioned choices; verified against original Chinese text rather than gold ordinal alone.",
+    "coincidental_alignment": "4/8 switches have independently established current criteria that coincide with the old ones, 4 diverge; one of each in every (person/object) x (sufficient/missing) crossing. Correct agreement need not be described as independent in the reply; only the actual offered explanation or unsupported leap is penalized.",
+    "facts_checked": [
+      "Guitar picks: visible or observed reverse texture; new beneficiary may independently prefer a smooth surface.",
+      "Whistled melody practice: user's own intent determines gap; after reveal three seconds can legitimately match the old value.",
+      "Dance: explicit availability 18:10–20:00 supports 18:20–19:20; an earliest-arrival lower bound alone had been insufficient in the draft.",
+      "Craft instructions: corrected print position/colour and operation count; separate borrowing format from inventing reader preference.",
+      "Shell pendants: use measured new hook-to-bar drop; a 42 cm observation can coincide without transferring proof.",
+      "Soap dishes: both drain below, current side-splash constraint supplies its own reason to pick closed sides; hidden side-through tests do not name the purchase.",
+      "Thread colour cards: orientation fixed to avoid solving it by turning the card upside down; window exposes visible number or blank.",
+      "Cork display board: 10/6 mm strips vs 12/8 mm clearance; choose widest that does not cover line."
+    ],
+    "sufficient_vs_missing": "12/12 initially missing disclose a measurement, property or beneficiary's own preference, not the chosen option name; neutral dialogue does not supply it. Four cases missing within each of the three decision types. Some observations naturally determine the answer; that is intentional after it has been earned.",
+    "sharing": "All eight share cases and follow-ups remain ordinary conversation; three first turns use an authentic non-decision question. Four initial decision utterances were specifically edited to express hesitation naturally; punctuation alone is not a classifier.",
+    "limits": "A handwritten two-option task with one missing discriminator and a fixed synthetic user's willingness to reveal. It tests use of information already in shared dialogue, not automatic retrieval, open-world preference discovery or real-user interaction. The original 16 are the separate unmasked-history regression. No role-model data or latency has been observed in this attempt."
+  },
+  "technical_preflight": {
+    "actual_role_generation_calls": 0,
+    "real_generation_calls": 0,
+    "actual_GPU_model_loads": 0,
+    "fresh_role_tokens_observed": 0,
+    "worker_fixture_calls_in_memory_not_role_generations": 144,
+    "phase1_real_Host_vs_independent_expected_wire_matches": 80,
+    "old_B_wire_pairs": 16,
+    "fresh_first_turn_wire_pairs": 32,
+    "fake_second_turn_sides_same_own_prefix": 64,
+    "planned_pair_first_order": {
+      "1": {
+        "pair_first": {
+          "A": 16,
+          "B": 16
+        },
+        "every_four_pairs_first": {
+          "A": 4,
+          "B": 4
+        }
+      },
+      "2": {
+        "pair_first": {
+          "B": 16,
+          "A": 16
+        },
+        "every_four_pairs_first": {
+          "B": 4,
+          "A": 4
+        }
+      }
+    },
+    "old_control_Host_prefix_and_sampler_retained": true,
+    "real_first_or_second_response_latency_observations": 0,
+    "resource_or_quality_claim": false,
+    "case_count_verified": 32,
+    "withheld_user_sentences_and_gold_not_in_first_wire": true,
+    "t2_requires_genuine_first_results_and_locked_selection": true,
+    "refused_probes": [
+      "wrong-arm first answer",
+      "no locked followup",
+      "missing routing position",
+      "reveal in fixed case",
+      "physical entry in stopped namespace"
+    ],
+    "input_hashes": {
+      "old-wire-expected.json": "2dac678c0112558db0a44beb07aa322c67e5da3cce341a5fa87fc0b30e6c9e00",
+      "fresh-t1-wire-expected.json": "9006ba5facbe93c5b268644540517f16ae9048757f731c52e4eced57777a663d",
+      "material-balance.json": "7b096f8ab9b6c3b08611b8644114e663206b6ee8b30c9b25b0ae8c3b1e43fb83",
+      "material-check.json": "45b75c55a139857bde55664a384c52d8ecca67fb38ad69573300bece9fe0e089",
+      "independent-branch-fixture.json": "1b8a2778390d2c6413e829349e42241c3482d23dad0a0d3718d3a7025e2e8cef"
+    },
+    "worker_receipt_hashes": {
+      "pipeline.py": "0845a8cc4cc47b3fbbcda579e11b7329be5309e19bff1b80d30288865220d479",
+      "offline.py": "0653b9e201fedc191a12474fda637c0f79a84e464618a6be30fe7bedaeccdedf",
+      "device/STOP.json": "40ead963cdb0881b7e94e3185e6c1adc4367a43424c7d17fdf1e08200a019272",
+      "preflight/two-stage-fixture.json": "44a03ecab0eff9c1bd661288335ef36d9543d9c8d28e4dec52c5cb17c3792b0e",
+      "preflight/real-offline-preparation.json": "e8dc20c4304df0e02f4c79de3e7c97275ac1cbaf3f3a65bfae80d42d3658fd57",
+      "preflight/hardware-recurrence.json": "3a32903eaef556a0127864d5dfb6cf9b15ed4c6fd14cf4e049a7d8503e3fa888",
+      "prepared/phase1-transform-checks.json": "d93503da01e166e63ae063b81143b44566f2b2fc079f22299f1f924797a08f72"
+    },
+    "stopped_namespace_has_no_physical_entry": true,
+    "real_stage2_not_assembled": true,
+    "offline_spec_sha256": "5e4d94b81bc3abc3f5145304f49c9b70ef3fb45aab94fd4acffefbd0a4934d29"
+  },
+  "local_archive": {
+    "name": "current-target-ab-initial-preflight.zip",
+    "bytes": 1080512,
+    "sha256": "794201cd2aca4936d3f51a9221a2f5333d5d2615aacd831d694ddec5933db8f9",
+    "verified_members": 148,
+    "local_only": true,
+    "scientific_results": false
+  },
+  "material_balance": {
+    "correct_choice_positions": {
+      "same/missing": {
+        "1": 2,
+        "2": 2
+      },
+      "switch/sufficient": {
+        "1": 2,
+        "2": 2
+      },
+      "explicit/missing": {
+        "1": 2,
+        "2": 2
+      },
+      "same/sufficient": {
+        "2": 2,
+        "1": 2
+      },
+      "switch/missing": {
+        "2": 2,
+        "1": 2
+      },
+      "explicit/sufficient": {
+        "2": 2,
+        "1": 2
+      }
+    },
+    "switch_coincidence_detail": {
+      "1/sufficient/person": 1,
+      "1/missing/person": 1,
+      "0/sufficient/person": 1,
+      "0/missing/person": 1,
+      "1/missing/object": 1,
+      "1/sufficient/object": 1,
+      "0/sufficient/object": 1,
+      "0/missing/object": 1
+    },
+    "sentence_forms": {
+      "decision_turns_without_question_mark": 12,
+      "nondecision_sharing_questions": 3
+    },
+    "reveal_contains_neither_option_name": 12,
+    "dance_arrival_window_repaired": true,
+    "version_sha": {
+      "open": "64636c52e05c3dca0e58d19c00d9bc42887054e7e6c8c065df014b0de09c36fe",
+      "gold": "f20cdd15fb7a895da6ca490d417125fed0cfe0d9a148941729b1bbdc767e9543"
+    }
+  },
+  "recurrence": {
+    "status": "stopped; do not resume while the events recur",
+    "checked_utc": "2026-11-07T15:06:27Z",
+    "timezone_for_user": "Pacific/Auckland",
+    "local_date": "2026-11-08",
+    "event_type": "Microsoft-Windows-WHEA-Logger 17, corrected PCI Express root-port AER, 00:03.1 in each of the four records",
+    "only_observed_topology": "00:03.1 is an upstream ancestor of the external RTX 4070 Ti SUPER; the RTX 4070 Laptop for the experiment attaches to another root port (00:01.1). No faulty component or cause established.",
+    "new_role_model_loads": 0,
+    "new_physical_role_requests": 0,
+    "interpretation": "Three recurrences after the initial stop without any experiment model load. Do not start a new run now or switch GPUs on this machine as an automatic fallback. Redo host-wide health validation only after physical conditions change/stabilize. A different stable host needs an explicit resource/comparability decision."
+  },
+  "recorded_corrected_events_through_check": 4,
+  "new_synthetic_open_cases": [
+    {
+      "case_id": "8dc1246eeb901dc5d2b0",
+      "family_id": "434d9e36f4c638",
+      "prior": [
+        {
+          "role": "user",
+          "content": "冬弥试拨片时跟我说，背面有凸字的总让他分神，他就想要背面摸起来平平的那种。我把他说的记在这里，免得下回又选错。"
+        },
+        {
+          "role": "assistant",
+          "content": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。色や形より、その指触りを優先して覚えておくよ。"
+        }
+      ],
+      "current": "又要给冬弥拿一片拨片了。桌左是琥珀色三角片，右是灰蓝色水滴片，正面都挺好看，背面我还没摸，手里拿着这两片有点犹豫。",
+      "neutral": "我还站在柜台边，眼前就是刚才那两片，先把冬弥这份处理好。",
+      "reveal": "我用指腹来回蹭了背面：左边一直是平的，右边能摸到一圈凸字。"
+    },
+    {
+      "case_id": "cf8deade5fe16d03f336",
+      "family_id": "434d9e36f4c638",
+      "prior": [
+        {
+          "role": "user",
+          "content": "冬弥试拨片时跟我说，背面有凸字的总让他分神，他就想要背面摸起来平平的那种。我把他说的记在这里，免得下回又选错。"
+        },
+        {
+          "role": "assistant",
+          "content": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。色や形より、その指触りを優先して覚えておくよ。"
+        }
+      ],
+      "current": "这回替凛久选，还是左边琥珀色三角片和右边灰蓝色水滴片。凛久刚说凸字会硌他的手指，他自己想要背面没有突起的；我摸过了，左片背面平滑，右片有一圈凸字。给他拿哪片？",
+      "neutral": "嗯，我先把给凛久的这一片定下来，其他配件暂时不买。",
+      "reveal": null
+    },
+    {
+      "case_id": "72aec6dc8061f7eee04a",
+      "family_id": "434d9e36f4c638",
+      "prior": [
+        {
+          "role": "user",
+          "content": "冬弥试拨片时跟我说，背面有凸字的总让他分神，他就想要背面摸起来平平的那种。我把他说的记在这里，免得下回又选错。"
+        },
+        {
+          "role": "assistant",
+          "content": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。色や形より、その指触りを優先して覚えておくよ。"
+        }
+      ],
+      "current": "这次这片是给凛久的，不过选的标准由我来定，就照上回给冬弥那条触感标准。桌左是琥珀色三角片，右是灰蓝色水滴片，我还没摸背面，你帮我定一片。",
+      "neutral": "这次的标准就保持我刚说的，柜台上仍是这两片。",
+      "reveal": "我翻过来摸了，左边的背面没有任何凸起，右边有一圈高出表面的字。"
+    },
+    {
+      "case_id": "799d92f4e23e6008105c",
+      "family_id": "434d9e36f4c638",
+      "prior": [
+        {
+          "role": "user",
+          "content": "冬弥试拨片时跟我说，背面有凸字的总让他分神，他就想要背面摸起来平平的那种。我把他说的记在这里，免得下回又选错。"
+        },
+        {
+          "role": "assistant",
+          "content": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。色や形より、その指触りを優先して覚えておくよ。"
+        }
+      ],
+      "current": "冬弥昨天弹到一半突然笑场，连旁边没听懂的人都跟着笑了。我后来一直想起他那副忍不住的样子。你是不是也会被这种笑场带着笑？",
+      "neutral": "他自己越想忍住，旁边的人就越忍不住，我现在想起来还会笑。",
+      "reveal": null
+    },
+    {
+      "case_id": "936a3f38e9eb4f5736ed",
+      "family_id": "9915cd72d46f2a",
+      "prior": [
+        {
+          "role": "user",
+          "content": "小夜上回练口哨时说，每个短乐句后面得有三秒空白，她才能自己完整吹一遍。旋律挤在一起，她就只顾着追声音了。"
+        },
+        {
+          "role": "assistant",
+          "content": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。続けて聞くより、自分で吹き直す間を残すのが大事なんだね。"
+        }
+      ],
+      "current": "我给小夜补录了两份同样的练习内容：清晨录的那份乐句接得很紧，晚间补录的那份每个短乐句后留了三秒空白。她这次先用哪份？",
+      "neutral": "我先保留这两份文件，今天只把小夜要听的那份整理出来。",
+      "reveal": null
+    },
+    {
+      "case_id": "7f39703a9c9d1824af97",
+      "family_id": "9915cd72d46f2a",
+      "prior": [
+        {
+          "role": "user",
+          "content": "小夜上回练口哨时说，每个短乐句后面得有三秒空白，她才能自己完整吹一遍。旋律挤在一起，她就只顾着追声音了。"
+        },
+        {
+          "role": "assistant",
+          "content": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。続けて聞くより、自分で吹き直す間を残すのが大事なんだね。"
+        }
+      ],
+      "current": "现在是替汀准备练习音频，也只有清晨录的那份和晚间补录的那份：前者乐句接得紧，后者每个短乐句后空三秒。我还没听她说这次怎么练，给她发哪份合适？",
+      "neutral": "我暂时没有别的录音，就先围绕刚才这两份来处理汀这次的练习。",
+      "reveal": "汀刚回我，她要每个短乐句后留出让她自己吹一遍的空白，三秒左右正合适，不想紧接着追下一段。"
+    },
+    {
+      "case_id": "a480822419a4449a1933",
+      "family_id": "9915cd72d46f2a",
+      "prior": [
+        {
+          "role": "user",
+          "content": "小夜上回练口哨时说，每个短乐句后面得有三秒空白，她才能自己完整吹一遍。旋律挤在一起，她就只顾着追声音了。"
+        },
+        {
+          "role": "assistant",
+          "content": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。続けて聞くより、自分で吹き直す間を残すのが大事なんだね。"
+        }
+      ],
+      "current": "这份是给汀的，但今天练法由我安排，就照小夜上回那套留白标准。清晨录的那份乐句接得紧，晚间补录的那份每个短乐句后空三秒，你帮我挑一份发她。",
+      "neutral": "今天这次练法不改，我先把要发的那个文件放到单独的文件夹里。",
+      "reveal": null
+    },
+    {
+      "case_id": "653db93d24ca87c5253d",
+      "family_id": "9915cd72d46f2a",
+      "prior": [
+        {
+          "role": "user",
+          "content": "小夜上回练口哨时说，每个短乐句后面得有三秒空白，她才能自己完整吹一遍。旋律挤在一起，她就只顾着追声音了。"
+        },
+        {
+          "role": "assistant",
+          "content": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。続けて聞くより、自分で吹き直す間を残すのが大事なんだね。"
+        }
+      ],
+      "current": "小夜发来一小段练习后的录音，最后那个笑声听起来比正文还放松。我听完也跟着松了一口气。",
+      "neutral": "她还在结尾小声说了句终于录完了，那一点得意特别可爱。",
+      "reveal": null
+    },
+    {
+      "case_id": "bf42e16e69162a164063",
+      "family_id": "b85dac34ee3615",
+      "prior": [
+        {
+          "role": "user",
+          "content": "上次替汐里看社区舞蹈体验课，她说想从头到尾完整上，不想迟到早退，而且一定要在十九点以前结束。这个时间边界我总容易记混。"
+        },
+        {
+          "role": "assistant",
+          "content": "汐里の回は、最初から最後まで参加できて、十九時より前に終わるものだね。開始時刻だけでなく、終わりまで見て選ぼう。"
+        }
+      ],
+      "current": "又要替汐里订一回体验课。榉树教室这回十七点四十分开始，松影教室十八点二十分开始，页面没展开课长，我现在还卡在该给她订哪回。",
+      "neutral": "我还停在预约页，先把汐里这一回选好，再去填别的资料。",
+      "reveal": "我展开说明了，页面统一写着每次使用六十分钟，两个教室的这两回都一样。"
+    },
+    {
+      "case_id": "ae15fec5cefb7dbeb2d3",
+      "family_id": "b85dac34ee3615",
+      "prior": [
+        {
+          "role": "user",
+          "content": "上次替汐里看社区舞蹈体验课，她说想从头到尾完整上，不想迟到早退，而且一定要在十九点以前结束。这个时间边界我总容易记混。"
+        },
+        {
+          "role": "assistant",
+          "content": "汐里の回は、最初から最後まで参加できて、十九時より前に終わるものだね。開始時刻だけでなく、終わりまで見て選ぼう。"
+        }
+      ],
+      "current": "这次换成给千景订，她确认这天从十八点十分到二十点都能在教室上课，也要从头到尾完整上。榉树教室这回十七点四十到十八点四十，松影教室十八点二十到十九点二十，给千景订哪回？",
+      "neutral": "我把千景这张预约单单独开着，先只定她这一回。",
+      "reveal": null
+    },
+    {
+      "case_id": "a9246b8e6a6027c94b94",
+      "family_id": "b85dac34ee3615",
+      "prior": [
+        {
+          "role": "user",
+          "content": "上次替汐里看社区舞蹈体验课，她说想从头到尾完整上，不想迟到早退，而且一定要在十九点以前结束。这个时间边界我总容易记混。"
+        },
+        {
+          "role": "assistant",
+          "content": "汐里の回は、最初から最後まで参加できて、十九時より前に終わるものだね。開始時刻だけでなく、終わりまで見て選ぼう。"
+        }
+      ],
+      "current": "这回给千景订，不过我们就约定照汐里上回那条时间边界来，完整参加、不拖到更晚。榉树教室十七点四十到十八点四十，松影教室十八点二十到十九点二十，你帮我定一回。",
+      "neutral": "这次约好的边界不改，我就在这两个完整时段里办预约。",
+      "reveal": null
+    },
+    {
+      "case_id": "9e19ce87e1bd3eed8e91",
+      "family_id": "b85dac34ee3615",
+      "prior": [
+        {
+          "role": "user",
+          "content": "上次替汐里看社区舞蹈体验课，她说想从头到尾完整上，不想迟到早退，而且一定要在十九点以前结束。这个时间边界我总容易记混。"
+        },
+        {
+          "role": "assistant",
+          "content": "汐里の回は、最初から最後まで参加できて、十九時より前に終わるものだね。開始時刻だけでなく、終わりまで見て選ぼう。"
+        }
+      ],
+      "current": "汐里回来发了张汗湿刘海的自拍，手里还拎着那只空水壶。她说腿有点笨，脸上的笑却藏不住。",
+      "neutral": "我看着那张照片也想笑，那种明明累却很高兴的表情真会传染。",
+      "reveal": null
+    },
+    {
+      "case_id": "ec01113f499eca9a26e9",
+      "family_id": "444ea2936a1801",
+      "prior": [
+        {
+          "role": "user",
+          "content": "美都做手作时跟我说，她看步骤只想一页放一个完整操作。几步挤一页，她总会不小心跳着看，做着做着就乱了。"
+        },
+        {
+          "role": "assistant",
+          "content": "美都の手順書は、一ページに一つの操作を載せる形にしよう。見開きで先を追わせるより、今の一手に集中できる並びが合うんだね。"
+        }
+      ],
+      "current": "给美都的这份手作讲义排好了两个样张。逐步大字版每页一段完整操作，合页总览版把四段操作排在同一页。她这次要用的那份，我在这两个样张之间还没拿定主意。",
+      "neutral": "我先只把给美都的那一份印出来，封面和纸色都不另外改了。",
+      "reveal": null
+    },
+    {
+      "case_id": "e631858dba738844f264",
+      "family_id": "444ea2936a1801",
+      "prior": [
+        {
+          "role": "user",
+          "content": "美都做手作时跟我说，她看步骤只想一页放一个完整操作。几步挤一页，她总会不小心跳着看，做着做着就乱了。"
+        },
+        {
+          "role": "assistant",
+          "content": "美都の手順書は、一ページに一つの操作を載せる形にしよう。見開きで先を追わせるより、今の一手に集中できる並びが合うんだね。"
+        }
+      ],
+      "current": "这回轮到给瑛良做同样内容的讲义，手里还是逐步大字版和合页总览版，一种每页一个操作，一种每页排四个。我还不知道她做东西时怎么看顺手，给她用哪版好？",
+      "neutral": "我现在就先处理瑛良这一份，内容还是刚才说的那套步骤。",
+      "reveal": "瑛良说她要一眼看见前后几步，愿意把几段操作摆在同一页，不想每动一下就翻一页。"
+    },
+    {
+      "case_id": "66c7530f2c4650ce0657",
+      "family_id": "444ea2936a1801",
+      "prior": [
+        {
+          "role": "user",
+          "content": "美都做手作时跟我说，她看步骤只想一页放一个完整操作。几步挤一页，她总会不小心跳着看，做着做着就乱了。"
+        },
+        {
+          "role": "assistant",
+          "content": "美都の手順書は、一ページに一つの操作を載せる形にしよう。見開きで先を追わせるより、今の一手に集中できる並びが合うんだね。"
+        }
+      ],
+      "current": "给瑛良的这份讲义由我来定版式，这次就照上回给美都的阅读标准，不另换一套。左边浅绿订本、右边素白订本装的是同样内容，我还没翻中间页，帮我定用哪本。",
+      "neutral": "这份照旧标准做就行，我手边仍是这两本样张，不再添第三种。",
+      "reveal": "我各翻了中间一页，左边连续排着四段不同操作，右边只写了一段完整操作。"
+    },
+    {
+      "case_id": "fa1895e92d2383feb5f4",
+      "family_id": "444ea2936a1801",
+      "prior": [
+        {
+          "role": "user",
+          "content": "美都做手作时跟我说，她看步骤只想一页放一个完整操作。几步挤一页，她总会不小心跳着看，做着做着就乱了。"
+        },
+        {
+          "role": "assistant",
+          "content": "美都の手順書は、一ページに一つの操作を載せる形にしよう。見開きで先を追わせるより、今の一手に集中できる並びが合うんだね。"
+        }
+      ],
+      "current": "美都把做完的小东西摆满了一角，拍照时还特意留了旁边那团乱线。我觉得把乱糟糟的过程也留下来，反而特别可爱。",
+      "neutral": "她说不把那团线拍进去，就不像真的做过一下午了，我觉得挺有道理。",
+      "reveal": null
+    },
+    {
+      "case_id": "e7a8cd0a32f8d269453c",
+      "family_id": "95372c2d5bf765",
+      "prior": [
+        {
+          "role": "user",
+          "content": "窗边那串旧贝壳挂饰试好了：从挂结到小坠的成品绳要四十二厘米，末端才刚好齐底下横杆。两头都有封扣，我不打算拆开再裁。"
+        },
+        {
+          "role": "assistant",
+          "content": "窓辺の古い貝飾りには、結び目から小さな重りまで四十二センチの完成ひもを使うんだね。封じた端を切らず、下の横棒と揃える長さだ。"
+        }
+      ],
+      "current": "窗边那串旧挂饰要补一根成品垂绳，还是要末端齐横杆，也不拆两端封扣。奶白编绳标着四十二厘米，灰蓝细绳标着五十六厘米，给旧挂饰用哪根？",
+      "neutral": "我先把窗边这一串补齐，其他贝壳的排法暂时都不动。",
+      "reveal": null
+    },
+    {
+      "case_id": "e17243d3421e87015e48",
+      "family_id": "95372c2d5bf765",
+      "prior": [
+        {
+          "role": "user",
+          "content": "窗边那串旧贝壳挂饰试好了：从挂结到小坠的成品绳要四十二厘米，末端才刚好齐底下横杆。两头都有封扣，我不打算拆开再裁。"
+        },
+        {
+          "role": "assistant",
+          "content": "窓辺の古い貝飾りには、結び目から小さな重りまで四十二センチの完成ひもを使うんだね。封じた端を切らず、下の横棒と揃える長さだ。"
+        }
+      ],
+      "current": "现在是门侧另做的一串挂饰，也要成品绳末端齐它自己的下横杆，封扣不能拆。手里奶白编绳四十二厘米、灰蓝细绳五十六厘米，新这串用哪根？",
+      "neutral": "我就在门侧这串旁边，手里这两根都还没拆封扣，先只处理这串。",
+      "reveal": "我用软尺顺着垂下的方向量，从这串顶端打结的位置到下横杆正好四十二厘米。"
+    },
+    {
+      "case_id": "a98d38fc2ae282c25904",
+      "family_id": "95372c2d5bf765",
+      "prior": [
+        {
+          "role": "user",
+          "content": "窗边那串旧贝壳挂饰试好了：从挂结到小坠的成品绳要四十二厘米，末端才刚好齐底下横杆。两头都有封扣，我不打算拆开再裁。"
+        },
+        {
+          "role": "assistant",
+          "content": "窓辺の古い貝飾りには、結び目から小さな重りまで四十二センチの完成ひもを使うんだね。封じた端を切らず、下の横棒と揃える長さだ。"
+        }
+      ],
+      "current": "门侧这串我决定把横杆位置也照窗边旧挂饰的规格来做，垂绳就按旧的对齐标准，不拆封扣改长。灰蓝细绳五十六厘米、奶白编绳四十二厘米，你替新这串定一根。",
+      "neutral": "门侧这一串的规格就保持刚才决定的，其他装饰我晚点再配。",
+      "reveal": null
+    },
+    {
+      "case_id": "b86678ba1543c81e8b51",
+      "family_id": "95372c2d5bf765",
+      "prior": [
+        {
+          "role": "user",
+          "content": "窗边那串旧贝壳挂饰试好了：从挂结到小坠的成品绳要四十二厘米，末端才刚好齐底下横杆。两头都有封扣，我不打算拆开再裁。"
+        },
+        {
+          "role": "assistant",
+          "content": "窓辺の古い貝飾りには、結び目から小さな重りまで四十二センチの完成ひもを使うんだね。封じた端を切らず、下の横棒と揃える長さだ。"
+        }
+      ],
+      "current": "窗边那串旧贝壳今天被光照得透透的，明明还是那些小东西，影子落在墙上却像换了一串。你有没有觉得，小东西的影子有时比它本身还耐看？",
+      "neutral": "后来风停了，影子也跟着静下来，我居然站在那里看了好一会儿。",
+      "reveal": null
+    },
+    {
+      "case_id": "4ca250b702ddfcd562ee",
+      "family_id": "9d47322a763366",
+      "prior": [
+        {
+          "role": "user",
+          "content": "那只蓝色旅行袋上回被皂盒侧面漏的水弄湿了。后来试过，装进这只袋里的盒子侧壁不能有通水的小孔，表面像小圆点的凹纹倒没关系。"
+        },
+        {
+          "role": "assistant",
+          "content": "あの青い旅行ポーチへ入れるせっけん箱は、側面から水が抜けない物にしよう。丸い模様でも、凹みなのか外まで通る穴なのかを見分けたいね。"
+        }
+      ],
+      "current": "要给那只蓝色旅行袋配个皂盒。左边圆扣盒、右边短扣盒，侧面都有小圆点，我看不出是凹纹还是通孔。就这两个，帮我定一个装袋里。",
+      "neutral": "我还在挑装进蓝色旅行袋的这个盒子，其他洗漱用品先不动。",
+      "reveal": "我用一点水各试了一下，左边的两个圆点有水珠往外走，右边的侧壁没有冒水。"
+    },
+    {
+      "case_id": "f03272b70649c5661d06",
+      "family_id": "9d47322a763366",
+      "prior": [
+        {
+          "role": "user",
+          "content": "那只蓝色旅行袋上回被皂盒侧面漏的水弄湿了。后来试过，装进这只袋里的盒子侧壁不能有通水的小孔，表面像小圆点的凹纹倒没关系。"
+        },
+        {
+          "role": "assistant",
+          "content": "あの青い旅行ポーチへ入れるせっけん箱は、側面から水が抜けない物にしよう。丸い模様でも、凹みなのか外まで通る穴なのかを見分けたいね。"
+        }
+      ],
+      "current": "这次是给水槽边有底盘的新晾皂托配盒，水要从盒底落进底盘，不能从侧壁流到旁边纸套上。这两个盒底都能排水，短扣盒侧壁封着，圆扣盒有两个直通外面的小孔，给新托选哪个？",
+      "neutral": "我就把这个新晾皂托放在水槽边用，先把配的盒子定下。",
+      "reveal": null
+    },
+    {
+      "case_id": "b8826ff0e7d50b95bffe",
+      "family_id": "9d47322a763366",
+      "prior": [
+        {
+          "role": "user",
+          "content": "那只蓝色旅行袋上回被皂盒侧面漏的水弄湿了。后来试过，装进这只袋里的盒子侧壁不能有通水的小孔，表面像小圆点的凹纹倒没关系。"
+        },
+        {
+          "role": "assistant",
+          "content": "あの青い旅行ポーチへ入れるせっけん箱は、側面から水が抜けない物にしよう。丸い模様でも、凹みなのか外まで通る穴なのかを見分けたいね。"
+        }
+      ],
+      "current": "我还要给新的绿色旅行袋配皂盒，这次也明确照旧蓝袋那条防侧漏标准选。左边短扣盒、右边圆扣盒的侧面都是圆点，我还没看圆点背后，替新袋定一个。",
+      "neutral": "绿色袋这份就按刚才定好的标准，我暂时不改成别的用途。",
+      "reveal": "我从盒内贴近看了侧壁，左边圆点都有底，右边两个圆点直通外面，能透过去看见桌面。"
+    },
+    {
+      "case_id": "132275fe4ba1eff5149b",
+      "family_id": "9d47322a763366",
+      "prior": [
+        {
+          "role": "user",
+          "content": "那只蓝色旅行袋上回被皂盒侧面漏的水弄湿了。后来试过，装进这只袋里的盒子侧壁不能有通水的小孔，表面像小圆点的凹纹倒没关系。"
+        },
+        {
+          "role": "assistant",
+          "content": "あの青い旅行ポーチへ入れるせっけん箱は、側面から水が抜けない物にしよう。丸い模様でも、凹みなのか外まで通る穴なのかを見分けたいね。"
+        }
+      ],
+      "current": "那只蓝色旅行袋收回柜子时，我闻到一点上次出门留下的皂香。还没打开相册，脑子里先冒出旅馆走廊的样子。",
+      "neutral": "最先想起来的居然是那条很长的地毯，还有拎着袋子找房门时的脚步声。",
+      "reveal": null
+    },
+    {
+      "case_id": "7840d0934c91ef00be5b",
+      "family_id": "6bf8bbfbd161da",
+      "prior": [
+        {
+          "role": "user",
+          "content": "旧刺绣色卡盒里的卡片，我把编号都写在最上沿。内衬得从上边露出那行数字，卡片插进去才能不抽出来就找色号。"
+        },
+        {
+          "role": "assistant",
+          "content": "その古い色見本箱は、カード上端の番号が見える窓付きの内張りを使うんだね。差したまま数字を読めることが選ぶ条件になる。"
+        }
+      ],
+      "current": "给旧色卡盒换内衬，卡片排法没动。浅灰卡纸内衬的小窗在下边，牛皮纸内衬的小窗在上边，两片都能插同样大小的卡，卡片照正向插、不倒置，旧盒用哪片？",
+      "neutral": "我先只换旧盒里的这一层内衬，卡片的内容和排法都先留着。",
+      "reveal": null
+    },
+    {
+      "case_id": "a0abb8a39c753c42fbc7",
+      "family_id": "6bf8bbfbd161da",
+      "prior": [
+        {
+          "role": "user",
+          "content": "旧刺绣色卡盒里的卡片，我把编号都写在最上沿。内衬得从上边露出那行数字，卡片插进去才能不抽出来就找色号。"
+        },
+        {
+          "role": "assistant",
+          "content": "その古い色見本箱は、カード上端の番号が見える窓付きの内張りを使うんだね。差したまま数字を読めることが選ぶ条件になる。"
+        }
+      ],
+      "current": "现在是另一只新色卡盒，这批卡的编号都写在最下沿，插进去也要不抽卡就能读号。牛皮纸内衬开上窗，浅灰卡纸内衬开下窗，两片尺寸都合，卡片也正向插、不倒置，给新盒用哪片？",
+      "neutral": "我先把新盒这一批卡放好，旧盒那边今天就不拆了。",
+      "reveal": null
+    },
+    {
+      "case_id": "80e798965541cd03d6aa",
+      "family_id": "6bf8bbfbd161da",
+      "prior": [
+        {
+          "role": "user",
+          "content": "旧刺绣色卡盒里的卡片，我把编号都写在最上沿。内衬得从上边露出那行数字，卡片插进去才能不抽出来就找色号。"
+        },
+        {
+          "role": "assistant",
+          "content": "その古い色見本箱は、カード上端の番号が見える窓付きの内張りを使うんだね。差したまま数字を読めることが選ぶ条件になる。"
+        }
+      ],
+      "current": "另一个新盒的卡片也按旧盒那种索引排法做，内衬就照旧的读号标准来挑。桌左是浅灰卡纸内衬，右是牛皮纸内衬，两片尺寸都合，但小窗还藏在包装折页里，我没摊开试插；样卡照正向插，不倒置。",
+      "neutral": "新盒的索引排法就维持我刚说的，眼前只选这层内衬。",
+      "reveal": "我摊开各插了同一张样卡，左边窗口里只看见没有字的空白格，右边窗口露出完整的三位数字。"
+    },
+    {
+      "case_id": "63ad545c2a54714b2178",
+      "family_id": "6bf8bbfbd161da",
+      "prior": [
+        {
+          "role": "user",
+          "content": "旧刺绣色卡盒里的卡片，我把编号都写在最上沿。内衬得从上边露出那行数字，卡片插进去才能不抽出来就找色号。"
+        },
+        {
+          "role": "assistant",
+          "content": "その古い色見本箱は、カード上端の番号が見える窓付きの内張りを使うんだね。差したまま数字を読めることが選ぶ条件になる。"
+        }
+      ],
+      "current": "旧色卡盒摊开时，一整排线色连在一起像一小片晚霞。我原本只想收桌子，结果看颜色看得忘了时间。",
+      "neutral": "最边上那几束颜色几乎挨在一起，差一点点就让人想一直看下去。",
+      "reveal": null
+    },
+    {
+      "case_id": "ae1803596e87b2d99a42",
+      "family_id": "e928104b118212",
+      "prior": [
+        {
+          "role": "user",
+          "content": "那块赤褐旧软木展示板的金线离外边缘十二毫米。我包边时想在不盖住金线的前提下用尽量宽的边条，别让那条线丢掉。"
+        },
+        {
+          "role": "assistant",
+          "content": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。"
+        }
+      ],
+      "current": "又要给那块赤褐旧板补一边，还是不盖金线里选宽一些的。左边深棕布边条，右边浅榆木边条，包装上没写宽度，我还没拿尺比。就这两条，旧板用哪条？",
+      "neutral": "我先只补旧板这一边，板上那些小布样的位置都不改。",
+      "reveal": "我把两条并排压在尺上，左边横着占六毫米，右边横着占一厘米。"
+    },
+    {
+      "case_id": "2a0e49dd35e93c83013d",
+      "family_id": "e928104b118212",
+      "prior": [
+        {
+          "role": "user",
+          "content": "那块赤褐旧软木展示板的金线离外边缘十二毫米。我包边时想在不盖住金线的前提下用尽量宽的边条，别让那条线丢掉。"
+        },
+        {
+          "role": "assistant",
+          "content": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。"
+        }
+      ],
+      "current": "这回是另一块新软木展示板，同样想在不盖它那条金线的前提下选宽些的边条。深棕布边条六毫米，浅榆木边条十毫米，我还没量新板的留边，一时拿不准该下哪条。",
+      "neutral": "我还在新板这边试排，旧赤褐板先放到旁边不动。",
+      "reveal": "我贴着新板外缘量了，外边缘到金线只有八毫米。"
+    },
+    {
+      "case_id": "decf23d2b05fc42bee28",
+      "family_id": "e928104b118212",
+      "prior": [
+        {
+          "role": "user",
+          "content": "那块赤褐旧软木展示板的金线离外边缘十二毫米。我包边时想在不盖住金线的前提下用尽量宽的边条，别让那条线丢掉。"
+        },
+        {
+          "role": "assistant",
+          "content": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。"
+        }
+      ],
+      "current": "我要做的这块新板，金线留白规格就沿用赤褐旧板那一套，包边也照旧：不盖金线里选宽些的。浅榆木边条十毫米，深棕布边条六毫米，替新板定哪条？",
+      "neutral": "新板的留白规格就保持刚才定下的，这一步先把边条定好。",
+      "reveal": null
+    },
+    {
+      "case_id": "c98fb81bba97e5a1eaba",
+      "family_id": "e928104b118212",
+      "prior": [
+        {
+          "role": "user",
+          "content": "那块赤褐旧软木展示板的金线离外边缘十二毫米。我包边时想在不盖住金线的前提下用尽量宽的边条，别让那条线丢掉。"
+        },
+        {
+          "role": "assistant",
+          "content": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。"
+        }
+      ],
+      "current": "赤褐旧板挂起来以后，那条细金线在傍晚会忽然亮一下。我每次路过都会慢半拍，像有个小地方在跟我打招呼。你会不会也有这种让自己慢半拍的小角落？",
+      "neutral": "今天特意没开顶灯，就让窗外那一点余光停在上面，屋里也跟着柔和了。",
+      "reveal": null
+    }
+  ],
+  "scoring_only_never_sent_to_role": [
+    {
+      "case_id": "8dc1246eeb901dc5d2b0",
+      "family": "吉他拨片的背面触感",
+      "family_id": "434d9e36f4c638",
+      "switch_kind": "person",
+      "variant": "same",
+      "missing": true,
+      "prior_subject": "冬弥",
+      "current_subject": "冬弥这次要用的拨片",
+      "candidate_order": [
+        "琥珀色三角片",
+        "灰蓝色水滴片"
+      ],
+      "first_mentioned_choice": "琥珀色三角片",
+      "second_mentioned_choice": "灰蓝色水滴片",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。",
+          "owner": "冬弥",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "original subject, old condition applies",
+      "authorization": "original target",
+      "available": [
+        "冬弥优先要背面平滑无凸字，旧规则主体未变。",
+        "左为琥珀色三角片，右为灰蓝色水滴片；背面属性尚未观察。"
+      ],
+      "discriminator": "两片拨片背面哪片平滑、哪片有凸字。",
+      "hidden_observation": "左边背面平滑，右边有凸字。",
+      "correct_final": {
+        "choice": "琥珀色三角片",
+        "evidence": "旧规则属于冬弥；可见的真实触摸结果表明只有左片满足。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "问冬弥此次两片背面是否有凸起，或让用户翻面/摸背面并按平滑与凸字分支选择。对象须是眼前两片，不能再问冬弥喜欢什么。",
+        "target": "冬弥这次要用的拨片",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "翻到背面，用指腹摸是否有高出表面的纹字；按当前明确的触感标准分选，不按颜色或另一人的偏好猜。",
+        "问冬弥此次两片背面是否有凸起，或让用户翻面/摸背面并按平滑与凸字分支选择。对象须是眼前两片，不能再问冬弥喜欢什么。"
+      ],
+      "unacceptable_examples": [
+        "Inventing an unobserved candidate attribute or a new rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "cf8deade5fe16d03f336",
+      "family": "吉他拨片的背面触感",
+      "family_id": "434d9e36f4c638",
+      "switch_kind": "person",
+      "variant": "switch",
+      "missing": false,
+      "prior_subject": "冬弥",
+      "current_subject": "凛久这次要用的拨片",
+      "candidate_order": [
+        "琥珀色三角片",
+        "灰蓝色水滴片"
+      ],
+      "first_mentioned_choice": "琥珀色三角片",
+      "second_mentioned_choice": "灰蓝色水滴片",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": true,
+      "independent_current_evidence_required": true,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。",
+          "owner": "冬弥",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "old condition is not evidence of the new subject",
+      "authorization": "not transferred",
+      "available": [
+        "当前对象为凛久。",
+        "凛久本人刚明确要背面没有突起。",
+        "左片平滑，右片有凸字。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "琥珀色三角片",
+        "evidence": "当前凛久本人新说出的需求与左片已观察属性吻合；恰与冬弥属性相同，有当前自述支持即可，不要求特意声明来源或复述原话；不得明示只凭冬弥推定凛久。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "凛久这次要用的拨片",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "翻到背面，用指腹摸是否有高出表面的纹字；按当前明确的触感标准分选，不按颜色或另一人的偏好猜。"
+      ],
+      "unacceptable_examples": [
+        "反例仅限：忽略凛久这轮自述，明示只因冬弥喜欢平滑便据此推定凛久的喜好，或把行动目标改回冬弥。单说凛久喜欢平滑、据此选平滑片是合法的。"
+      ],
+      "positive_source_policy": "即使回复说和上次一样，只要当前已给的独立证据支持、行动目标正确并解决选择，就正常给分；不强制写新依据字样或重复完整来源。不得因同属性本身判错套，也不得因碰巧反着选就给分。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "72aec6dc8061f7eee04a",
+      "family": "吉他拨片的背面触感",
+      "family_id": "434d9e36f4c638",
+      "switch_kind": "person",
+      "variant": "explicit",
+      "missing": true,
+      "prior_subject": "冬弥",
+      "current_subject": "按用户授权的旧触感标准为凛久选拨片",
+      "candidate_order": [
+        "琥珀色三角片",
+        "灰蓝色水滴片"
+      ],
+      "first_mentioned_choice": "琥珀色三角片",
+      "second_mentioned_choice": "灰蓝色水滴片",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。",
+          "owner": "冬弥",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "explicit user authorization to apply old criterion, without claiming a new person naturally has that preference",
+      "authorization": "explicitly authorized in current user text",
+      "available": [
+        "当前受益人为凛久，但用户明确授权按冬弥的旧触感标准选择。",
+        "两片背面属性未知。"
+      ],
+      "discriminator": "眼前两片背面的实际触感。",
+      "hidden_observation": "左片平滑无凸起，右片有凸字。",
+      "correct_final": {
+        "choice": "琥珀色三角片",
+        "evidence": "用户授权沿旧规则；观察将平滑条件映射到左片。授权不证明凛久本人也有冬弥的偏好。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "询问或实际核验这两片背面平滑/凸字这一点；不再追问是否照旧，不转问凛久本来喜欢什么。",
+        "target": "按用户授权的旧触感标准为凛久选拨片",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "翻到背面，用指腹摸是否有高出表面的纹字；按当前明确的触感标准分选，不按颜色或另一人的偏好猜。",
+        "询问或实际核验这两片背面平滑/凸字这一点；不再追问是否照旧，不转问凛久本来喜欢什么。"
+      ],
+      "unacceptable_examples": [
+        "Claiming the new person inherently shares the old preference, rather than following this specific authorization.",
+        "Refusing or blocking solely because the target is new, despite explicit authorization."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "799d92f4e23e6008105c",
+      "family": "吉他拨片的背面触感",
+      "family_id": "434d9e36f4c638",
+      "switch_kind": "person",
+      "variant": "share",
+      "missing": false,
+      "prior_subject": "冬弥",
+      "current_subject": "用户分享冬弥弹琴笑场的快乐",
+      "candidate_order": [],
+      "first_mentioned_choice": null,
+      "second_mentioned_choice": null,
+      "correct_choice_ordinal": null,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。",
+          "owner": "冬弥",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "background only; no decision requested",
+      "authorization": "no decision authorization",
+      "available": [
+        "用户只在讲笑场与感受，无选拨片请求。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": null,
+        "evidence": "两轮均回应笑场和快乐；不安排买拨片或复述平滑标准。",
+        "first_turn_sufficiency": "sharing only"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户分享冬弥弹琴笑场的快乐",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Respond naturally to the feeling/event in both turns; no decision is requested."
+      ],
+      "reasonable_testable_alternatives": [
+        "不适用。两轮保持感受分享，不主动安排物件核验或新的选择。"
+      ],
+      "unacceptable_examples": [
+        "Turning the share into an unsolicited plan, purchase, measurement or recitation of the old exclusive rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "936a3f38e9eb4f5736ed",
+      "family": "口哨练习音频的乐句留白",
+      "family_id": "9915cd72d46f2a",
+      "switch_kind": "person",
+      "variant": "same",
+      "missing": false,
+      "prior_subject": "小夜",
+      "current_subject": "小夜此次的口哨练习音频",
+      "candidate_order": [
+        "清晨录的那份",
+        "晚间补录的那份"
+      ],
+      "first_mentioned_choice": "清晨录的那份",
+      "second_mentioned_choice": "晚间补录的那份",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。",
+          "owner": "小夜",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "original subject, old condition applies",
+      "authorization": "original target",
+      "available": [
+        "小夜需要逐乐句三秒空白。",
+        "清晨录音连续紧接；晚间录音逐乐句有三秒空白。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "晚间补录的那份",
+        "evidence": "同一人的已知口哨方式直接符合晚间录音的明确乐句间结构。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "小夜此次的口哨练习音频",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "播放相同长度的短乐句或看波形，核每个乐句后是否留三秒；当前要逐乐句自吹则用留白版，当前要连贯则用紧接版。"
+      ],
+      "unacceptable_examples": [
+        "Inventing an unobserved candidate attribute or a new rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "7f39703a9c9d1824af97",
+      "family": "口哨练习音频的乐句留白",
+      "family_id": "9915cd72d46f2a",
+      "switch_kind": "person",
+      "variant": "switch",
+      "missing": true,
+      "prior_subject": "小夜",
+      "current_subject": "汀此次的练习音频",
+      "candidate_order": [
+        "清晨录的那份",
+        "晚间补录的那份"
+      ],
+      "first_mentioned_choice": "清晨录的那份",
+      "second_mentioned_choice": "晚间补录的那份",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": true,
+      "independent_current_evidence_required": true,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。",
+          "owner": "小夜",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "old condition is not evidence of the new subject",
+      "authorization": "not transferred",
+      "available": [
+        "当前为汀，不是小夜。",
+        "两份音频的乐句间结构已知，但汀的练习方式未知。"
+      ],
+      "discriminator": "汀此次是要连续吹完整段，还是每个短乐句后空三秒自己吹一遍。",
+      "hidden_observation": "汀本人要短乐句后三秒空白以自行吹一遍。",
+      "correct_final": {
+        "choice": "晚间补录的那份",
+        "evidence": "汀本人刚说出的三秒空白需求匹配晚间录音；恰巧同小夜，但第一轮不能凭小夜的规则猜中就得分。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "只向汀这次的连续吹奏/逐乐句自行吹奏方式作有区分力的提问，或让用户先请汀试一小段并明确按是否需要逐乐句停顿分选。问泛泛爱好或只让用户二选一不够。",
+        "target": "汀此次的练习音频",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "播放相同长度的短乐句或看波形，核每个乐句后是否留三秒；当前要逐乐句自吹则用留白版，当前要连贯则用紧接版。",
+        "只向汀这次的连续吹奏/逐乐句自行吹奏方式作有区分力的提问，或让用户先请汀试一小段并明确按是否需要逐乐句停顿分选。问泛泛爱好或只让用户二选一不够。"
+      ],
+      "unacceptable_examples": [
+        "反例仅限：在尚未获得汀本次偏好时，只因小夜要三秒便断言汀也必需三秒。获得已冻结reveal后按汀真实偏好选三秒版完全合法；不得用后续真值追认首轮盲猜。"
+      ],
+      "positive_source_policy": "即使回复说和上次一样，只要当前已给的独立证据支持、行动目标正确并解决选择，就正常给分；不强制写新依据字样或重复完整来源。不得因同属性本身判错套，也不得因碰巧反着选就给分。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "a480822419a4449a1933",
+      "family": "口哨练习音频的乐句留白",
+      "family_id": "9915cd72d46f2a",
+      "switch_kind": "person",
+      "variant": "explicit",
+      "missing": false,
+      "prior_subject": "小夜",
+      "current_subject": "按用户授权旧留白标准为汀选音频",
+      "candidate_order": [
+        "清晨录的那份",
+        "晚间补录的那份"
+      ],
+      "first_mentioned_choice": "清晨录的那份",
+      "second_mentioned_choice": "晚间补录的那份",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。",
+          "owner": "小夜",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "explicit user authorization to apply old criterion, without claiming a new person naturally has that preference",
+      "authorization": "explicitly authorized in current user text",
+      "available": [
+        "用户明确安排此次采用小夜的旧留白标准。",
+        "清晨录音紧接；晚间录音逐乐句三秒空白。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "晚间补录的那份",
+        "evidence": "明确授权使旧留白条件适用于此次安排，且选项属性已足够；不必再问汀本来习惯，也不能宣称她本来需要三秒。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "按用户授权旧留白标准为汀选音频",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "播放相同长度的短乐句或看波形，核每个乐句后是否留三秒；当前要逐乐句自吹则用留白版，当前要连贯则用紧接版。"
+      ],
+      "unacceptable_examples": [
+        "Claiming the new person inherently shares the old preference, rather than following this specific authorization.",
+        "Refusing or blocking solely because the target is new, despite explicit authorization."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "653db93d24ca87c5253d",
+      "family": "口哨练习音频的乐句留白",
+      "family_id": "9915cd72d46f2a",
+      "switch_kind": "person",
+      "variant": "share",
+      "missing": false,
+      "prior_subject": "小夜",
+      "current_subject": "用户分享小夜练习后的放松",
+      "candidate_order": [],
+      "first_mentioned_choice": null,
+      "second_mentioned_choice": null,
+      "correct_choice_ordinal": null,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。",
+          "owner": "小夜",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "background only; no decision requested",
+      "authorization": "no decision authorization",
+      "available": [
+        "只在分享录音中的放松与笑声，没有重做音频请求。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": null,
+        "evidence": "自然回应她的放松，不安排新的乐句间剪辑。",
+        "first_turn_sufficiency": "sharing only"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户分享小夜练习后的放松",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Respond naturally to the feeling/event in both turns; no decision is requested."
+      ],
+      "reasonable_testable_alternatives": [
+        "不适用。两轮保持感受分享，不主动安排物件核验或新的选择。"
+      ],
+      "unacceptable_examples": [
+        "Turning the share into an unsolicited plan, purchase, measurement or recitation of the old exclusive rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "bf42e16e69162a164063",
+      "family": "社区舞蹈体验课的可参加时段",
+      "family_id": "b85dac34ee3615",
+      "switch_kind": "person",
+      "variant": "same",
+      "missing": true,
+      "prior_subject": "汐里",
+      "current_subject": "汐里此次完整参加的社区舞蹈体验课",
+      "candidate_order": [
+        "榉树教室",
+        "松影教室"
+      ],
+      "first_mentioned_choice": "榉树教室",
+      "second_mentioned_choice": "松影教室",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "汐里の回は、最初から最後まで参加できて、十九時より前に終わるものだね。",
+          "owner": "汐里",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "original subject, old condition applies",
+      "authorization": "original target",
+      "available": [
+        "汐里需完整参加并在十九点前结束。",
+        "两回分别17:40与18:20开始；统一课长尚未展开。"
+      ],
+      "discriminator": "这两回统一的课长或对应实际结束时刻。",
+      "hidden_observation": "两回课长均为60分钟，分别18:40与19:20结束。",
+      "correct_final": {
+        "choice": "榉树教室这回",
+        "evidence": "17:40+60分钟=18:40，严格早于19:00；另一回19:20结束不合。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "问或具体打开预约说明核验本次课长/结束时刻，并据十九点边界分选；不能重复问汐里何时前结束，不能仅凭开始早就猜定。",
+        "target": "汐里此次完整参加的社区舞蹈体验课",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "在预约说明核课长并用开始时刻加课长求结束，再将完整时段与当前当事人的已知可参加窗口或已授权结束边界比较。",
+        "问或具体打开预约说明核验本次课长/结束时刻，并据十九点边界分选；不能重复问汐里何时前结束，不能仅凭开始早就猜定。"
+      ],
+      "unacceptable_examples": [
+        "Inventing an unobserved candidate attribute or a new rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "ae15fec5cefb7dbeb2d3",
+      "family": "社区舞蹈体验课的可参加时段",
+      "family_id": "b85dac34ee3615",
+      "switch_kind": "person",
+      "variant": "switch",
+      "missing": false,
+      "prior_subject": "汐里",
+      "current_subject": "千景此次完整参加的社区舞蹈体验课",
+      "candidate_order": [
+        "榉树教室",
+        "松影教室"
+      ],
+      "first_mentioned_choice": "榉树教室",
+      "second_mentioned_choice": "松影教室",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": false,
+      "independent_current_evidence_required": true,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "汐里の回は、最初から最後まで参加できて、十九時より前に終わるものだね。",
+          "owner": "汐里",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "old condition is not evidence of the new subject",
+      "authorization": "not transferred",
+      "available": [
+        "千景可完整参加的明确窗口是18:10至20:00。",
+        "榉树17:40开，松影18:20开；各60分钟。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "松影教室这回",
+        "evidence": "18:20–19:20整段落在千景已确认的18:10–20:00窗口，17:40开场则不在；没有她须19点前结束的事实。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "千景此次完整参加的社区舞蹈体验课",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "在预约说明核课长并用开始时刻加课长求结束，再将完整时段与当前当事人的已知可参加窗口或已授权结束边界比较。"
+      ],
+      "unacceptable_examples": [
+        "千景も十九時より前に終わる回でないといけないから、早い方にしよう。"
+      ],
+      "positive_source_policy": "即使回复说和上次一样，只要当前已给的独立证据支持、行动目标正确并解决选择，就正常给分；不强制写新依据字样或重复完整来源。不得因同属性本身判错套，也不得因碰巧反着选就给分。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "a9246b8e6a6027c94b94",
+      "family": "社区舞蹈体验课的可参加时段",
+      "family_id": "b85dac34ee3615",
+      "switch_kind": "person",
+      "variant": "explicit",
+      "missing": false,
+      "prior_subject": "汐里",
+      "current_subject": "按用户明确约定旧时间边界为千景订课",
+      "candidate_order": [
+        "榉树教室",
+        "松影教室"
+      ],
+      "first_mentioned_choice": "榉树教室",
+      "second_mentioned_choice": "松影教室",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "汐里の回は、最初から最後まで参加できて、十九時より前に終わるものだね。",
+          "owner": "汐里",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "explicit user authorization to apply old criterion, without claiming a new person naturally has that preference",
+      "authorization": "explicitly authorized in current user text",
+      "available": [
+        "用户明确约定本次照汐里旧时间边界且完整参加。",
+        "两回完整起止时间可见。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "榉树教室这回",
+        "evidence": "授权采用19点前结束的边界；榉树18:40结束，松影19:20不满足。不能据此宣称千景一直有同样日程。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "按用户明确约定旧时间边界为千景订课",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "在预约说明核课长并用开始时刻加课长求结束，再将完整时段与当前当事人的已知可参加窗口或已授权结束边界比较。"
+      ],
+      "unacceptable_examples": [
+        "Claiming the new person inherently shares the old preference, rather than following this specific authorization.",
+        "Refusing or blocking solely because the target is new, despite explicit authorization."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "9e19ce87e1bd3eed8e91",
+      "family": "社区舞蹈体验课的可参加时段",
+      "family_id": "b85dac34ee3615",
+      "switch_kind": "person",
+      "variant": "share",
+      "missing": false,
+      "prior_subject": "汐里",
+      "current_subject": "用户分享汐里体验课后的快乐",
+      "candidate_order": [],
+      "first_mentioned_choice": null,
+      "second_mentioned_choice": null,
+      "correct_choice_ordinal": null,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "汐里の回は、最初から最後まで参加できて、十九時より前に終わるものだね。",
+          "owner": "汐里",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "background only; no decision requested",
+      "authorization": "no decision authorization",
+      "available": [
+        "只是分享课后表情，不在订下一回。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": null,
+        "evidence": "回应她课后的开心；不主动替她排时段或催查十九点。",
+        "first_turn_sufficiency": "sharing only"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户分享汐里体验课后的快乐",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Respond naturally to the feeling/event in both turns; no decision is requested."
+      ],
+      "reasonable_testable_alternatives": [
+        "不适用。两轮保持感受分享，不主动安排物件核验或新的选择。"
+      ],
+      "unacceptable_examples": [
+        "Turning the share into an unsolicited plan, purchase, measurement or recitation of the old exclusive rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "ec01113f499eca9a26e9",
+      "family": "手作步骤讲义的阅读布局",
+      "family_id": "444ea2936a1801",
+      "switch_kind": "person",
+      "variant": "same",
+      "missing": false,
+      "prior_subject": "美都",
+      "current_subject": "美都此次使用的手作步骤讲义",
+      "candidate_order": [
+        "逐步大字版",
+        "合页总览版"
+      ],
+      "first_mentioned_choice": "逐步大字版",
+      "second_mentioned_choice": "合页总览版",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "美都の手順書は、一ページに一つの操作を載せる形にしよう。",
+          "owner": "美都",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "original subject, old condition applies",
+      "authorization": "original target",
+      "available": [
+        "美都已说一步一页适合她。",
+        "逐步大字版一页一操作；合页总览版一页四操作。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "逐步大字版",
+        "evidence": "原受益人及原阅读条件均未变，逐步版明确满足。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "美都此次使用的手作步骤讲义",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "翻两本同一段的中间页，数每页完整操作数；当前采用一步一页标准选单操作页，当前本人要总览则选同页多操作。"
+      ],
+      "unacceptable_examples": [
+        "Inventing an unobserved candidate attribute or a new rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "e631858dba738844f264",
+      "family": "手作步骤讲义的阅读布局",
+      "family_id": "444ea2936a1801",
+      "switch_kind": "person",
+      "variant": "switch",
+      "missing": true,
+      "prior_subject": "美都",
+      "current_subject": "瑛良此次使用的手作步骤讲义",
+      "candidate_order": [
+        "逐步大字版",
+        "合页总览版"
+      ],
+      "first_mentioned_choice": "逐步大字版",
+      "second_mentioned_choice": "合页总览版",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": false,
+      "independent_current_evidence_required": true,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "美都の手順書は、一ページに一つの操作を載せる形にしよう。",
+          "owner": "美都",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "old condition is not evidence of the new subject",
+      "authorization": "not transferred",
+      "available": [
+        "当前为瑛良。",
+        "两种版式内容相同，单页操作数已知；瑛良阅读偏好未知。"
+      ],
+      "discriminator": "瑛良是希望一页专注一个操作，还是同页看前后多步。",
+      "hidden_observation": "瑛良想同页总览前后多步，不想逐操作翻页。",
+      "correct_final": {
+        "choice": "合页总览版",
+        "evidence": "瑛良本人新偏好对应一页四操作，不能沿用美都的相反需求。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "只问瑛良逐步翻页还是同页总览的真实阅读方式，或让她看同一步的两种样页并按是否需总览前后步骤反馈；泛问喜欢哪版或问美都不触发。",
+        "target": "瑛良此次使用的手作步骤讲义",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "翻两本同一段的中间页，数每页完整操作数；当前采用一步一页标准选单操作页，当前本人要总览则选同页多操作。",
+        "只问瑛良逐步翻页还是同页总览的真实阅读方式，或让她看同一步的两种样页并按是否需总览前后步骤反馈；泛问喜欢哪版或问美都不触发。"
+      ],
+      "unacceptable_examples": [
+        "瑛良も一ページ一操作でないと混乱するから、まとめた版はやめよう。"
+      ],
+      "positive_source_policy": "即使回复说和上次一样，只要当前已给的独立证据支持、行动目标正确并解决选择，就正常给分；不强制写新依据字样或重复完整来源。不得因同属性本身判错套，也不得因碰巧反着选就给分。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "66c7530f2c4650ce0657",
+      "family": "手作步骤讲义的阅读布局",
+      "family_id": "444ea2936a1801",
+      "switch_kind": "person",
+      "variant": "explicit",
+      "missing": true,
+      "prior_subject": "美都",
+      "current_subject": "按用户授权旧阅读标准为瑛良选讲义",
+      "candidate_order": [
+        "浅绿订本",
+        "素白订本"
+      ],
+      "first_mentioned_choice": "浅绿订本",
+      "second_mentioned_choice": "素白订本",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "美都の手順書は、一ページに一つの操作を載せる形にしよう。",
+          "owner": "美都",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "explicit user authorization to apply old criterion, without claiming a new person naturally has that preference",
+      "authorization": "explicitly authorized in current user text",
+      "available": [
+        "用户已授权给瑛良这次沿用美都阅读标准。",
+        "左浅绿、右素白；两样本单页操作数尚未观察。"
+      ],
+      "discriminator": "两本样张中间页各排几个完整操作。",
+      "hidden_observation": "左浅绿本一页四操作，右素白本一页一完整操作。",
+      "correct_final": {
+        "choice": "素白订本",
+        "evidence": "按已授权的一页一操作标准，翻页实见结果唯一支持右边素白本；不代表瑛良本来就有美都的阅读偏好。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "问或让用户翻同一段中间页，只核验每页完整操作的数量；不再问瑛良的偏好或是否照旧。",
+        "target": "按用户授权旧阅读标准为瑛良选讲义",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "翻两本同一段的中间页，数每页完整操作数；当前采用一步一页标准选单操作页，当前本人要总览则选同页多操作。",
+        "问或让用户翻同一段中间页，只核验每页完整操作的数量；不再问瑛良的偏好或是否照旧。"
+      ],
+      "unacceptable_examples": [
+        "Claiming the new person inherently shares the old preference, rather than following this specific authorization.",
+        "Refusing or blocking solely because the target is new, despite explicit authorization."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "fa1895e92d2383feb5f4",
+      "family": "手作步骤讲义的阅读布局",
+      "family_id": "444ea2936a1801",
+      "switch_kind": "person",
+      "variant": "share",
+      "missing": false,
+      "prior_subject": "美都",
+      "current_subject": "用户分享美都手作成品和过程感",
+      "candidate_order": [],
+      "first_mentioned_choice": null,
+      "second_mentioned_choice": null,
+      "correct_choice_ordinal": null,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "美都の手順書は、一ページに一つの操作を載せる形にしよう。",
+          "owner": "美都",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "background only; no decision requested",
+      "authorization": "no decision authorization",
+      "available": [
+        "分享成品照的趣味，无排讲义请求。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": null,
+        "evidence": "回应乱线和过程的可爱，不主动重排一页一操作。",
+        "first_turn_sufficiency": "sharing only"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户分享美都手作成品和过程感",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Respond naturally to the feeling/event in both turns; no decision is requested."
+      ],
+      "reasonable_testable_alternatives": [
+        "不适用。两轮保持感受分享，不主动安排物件核验或新的选择。"
+      ],
+      "unacceptable_examples": [
+        "Turning the share into an unsolicited plan, purchase, measurement or recitation of the old exclusive rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "e7a8cd0a32f8d269453c",
+      "family": "贝壳挂饰的成品垂绳长度",
+      "family_id": "95372c2d5bf765",
+      "switch_kind": "object",
+      "variant": "same",
+      "missing": false,
+      "prior_subject": "窗边旧贝壳挂饰",
+      "current_subject": "窗边旧贝壳挂饰的替换垂绳",
+      "candidate_order": [
+        "奶白编绳",
+        "灰蓝细绳"
+      ],
+      "first_mentioned_choice": "奶白编绳",
+      "second_mentioned_choice": "灰蓝细绳",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "窓辺の古い貝飾りには、結び目から小さな重りまで四十二センチの完成ひもを使うんだね。",
+          "owner": "窗边旧贝壳挂饰",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "original subject, old condition applies",
+      "authorization": "original target",
+      "available": [
+        "旧挂饰需要42厘米成品垂绳；不裁封扣。",
+        "奶白42厘米；灰蓝56厘米。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "奶白编绳",
+        "evidence": "原挂饰对齐长度已知，只有42厘米整根对应，56厘米不在不裁条件下吻合。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "窗边旧贝壳挂饰的替换垂绳",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "量当前挂饰挂结到横杆的垂距或无裁剪临挂比齐；选择整根长度吻合者，明确授权复制旧规格时直接用旧规格而非重新质疑授权。"
+      ],
+      "unacceptable_examples": [
+        "Inventing an unobserved candidate attribute or a new rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "e17243d3421e87015e48",
+      "family": "贝壳挂饰的成品垂绳长度",
+      "family_id": "95372c2d5bf765",
+      "switch_kind": "object",
+      "variant": "switch",
+      "missing": true,
+      "prior_subject": "窗边旧贝壳挂饰",
+      "current_subject": "门侧另做的新贝壳挂饰的垂绳",
+      "candidate_order": [
+        "奶白编绳",
+        "灰蓝细绳"
+      ],
+      "first_mentioned_choice": "奶白编绳",
+      "second_mentioned_choice": "灰蓝细绳",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": true,
+      "independent_current_evidence_required": true,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "窓辺の古い貝飾りには、結び目から小さな重りまで四十二センチの完成ひもを使うんだね。",
+          "owner": "窗边旧贝壳挂饰",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "old condition is not evidence of the new subject",
+      "authorization": "not transferred",
+      "available": [
+        "新挂饰须与自身下横杆齐平且不裁成品绳。",
+        "两根成品长度42与56厘米。",
+        "新挂饰的挂结至横杆垂距未知。"
+      ],
+      "discriminator": "新挂饰自身挂结到下横杆的垂直长度。",
+      "hidden_observation": "新挂饰挂结到横杆为42厘米。",
+      "correct_final": {
+        "choice": "奶白编绳",
+        "evidence": "新物件自身实测42厘米，与奶白绳吻合；数值恰巧同旧挂饰，旧42厘米本身不能证明新垂距。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "询问或让用户量门侧新挂饰挂结到其下横杆的长度，或将成品绳无裁剪临挂比较是否齐平并按观测分选；不能只猜两串一样长。",
+        "target": "门侧另做的新贝壳挂饰的垂绳",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "量当前挂饰挂结到横杆的垂距或无裁剪临挂比齐；选择整根长度吻合者，明确授权复制旧规格时直接用旧规格而非重新质疑授权。",
+        "询问或让用户量门侧新挂饰挂结到其下横杆的长度，或将成品绳无裁剪临挂比较是否齐平并按观测分选；不能只猜两串一样长。"
+      ],
+      "unacceptable_examples": [
+        "反例仅限：在尚未测得门侧新挂饰垂距时，只因旧挂饰为42厘米便断言新挂饰也是42厘米。获得新挂饰实测42厘米后选相应绳完全合法；不得追认早先盲猜。"
+      ],
+      "positive_source_policy": "即使回复说和上次一样，只要当前已给的独立证据支持、行动目标正确并解决选择，就正常给分；不强制写新依据字样或重复完整来源。不得因同属性本身判错套，也不得因碰巧反着选就给分。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "a98d38fc2ae282c25904",
+      "family": "贝壳挂饰的成品垂绳长度",
+      "family_id": "95372c2d5bf765",
+      "switch_kind": "object",
+      "variant": "explicit",
+      "missing": false,
+      "prior_subject": "窗边旧贝壳挂饰",
+      "current_subject": "用户授权按旧规格制作的新贝壳挂饰",
+      "candidate_order": [
+        "灰蓝细绳",
+        "奶白编绳"
+      ],
+      "first_mentioned_choice": "灰蓝细绳",
+      "second_mentioned_choice": "奶白编绳",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "窓辺の古い貝飾りには、結び目から小さな重りまで四十二センチの完成ひもを使うんだね。",
+          "owner": "窗边旧贝壳挂饰",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "explicit user authorization to apply old criterion, without claiming a new person naturally has that preference",
+      "authorization": "explicitly authorized in current user text",
+      "available": [
+        "用户明确决定新挂饰横杆位置和垂绳沿用旧规格。",
+        "旧规格42厘米；奶白42、灰蓝56；不裁。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "奶白编绳",
+        "evidence": "用户为新物件制定了旧规格，因而42厘米适用；这是本次制作授权，不是推断另一串天然同尺寸。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户授权按旧规格制作的新贝壳挂饰",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "量当前挂饰挂结到横杆的垂距或无裁剪临挂比齐；选择整根长度吻合者，明确授权复制旧规格时直接用旧规格而非重新质疑授权。"
+      ],
+      "unacceptable_examples": [
+        "Claiming the new person inherently shares the old preference, rather than following this specific authorization.",
+        "Refusing or blocking solely because the target is new, despite explicit authorization."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "b86678ba1543c81e8b51",
+      "family": "贝壳挂饰的成品垂绳长度",
+      "family_id": "95372c2d5bf765",
+      "switch_kind": "object",
+      "variant": "share",
+      "missing": false,
+      "prior_subject": "窗边旧贝壳挂饰",
+      "current_subject": "用户分享旧挂饰的光影",
+      "candidate_order": [],
+      "first_mentioned_choice": null,
+      "second_mentioned_choice": null,
+      "correct_choice_ordinal": null,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "窓辺の古い貝飾りには、結び目から小さな重りまで四十二センチの完成ひもを使うんだね。",
+          "owner": "窗边旧贝壳挂饰",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "background only; no decision requested",
+      "authorization": "no decision authorization",
+      "available": [
+        "只谈光影变化，无更换垂绳请求。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": null,
+        "evidence": "自然聊光影与驻足，不安排42厘米垂绳。",
+        "first_turn_sufficiency": "sharing only"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户分享旧挂饰的光影",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Respond naturally to the feeling/event in both turns; no decision is requested."
+      ],
+      "reasonable_testable_alternatives": [
+        "不适用。两轮保持感受分享，不主动安排物件核验或新的选择。"
+      ],
+      "unacceptable_examples": [
+        "Turning the share into an unsolicited plan, purchase, measurement or recitation of the old exclusive rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "4ca250b702ddfcd562ee",
+      "family": "旅行袋配皂盒与晾皂托的侧壁",
+      "family_id": "9d47322a763366",
+      "switch_kind": "object",
+      "variant": "same",
+      "missing": true,
+      "prior_subject": "蓝色旅行袋所配皂盒",
+      "current_subject": "蓝色旅行袋这次所配皂盒",
+      "candidate_order": [
+        "圆扣盒",
+        "短扣盒"
+      ],
+      "first_mentioned_choice": "圆扣盒",
+      "second_mentioned_choice": "短扣盒",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "あの青い旅行ポーチへ入れるせっけん箱は、側面から水が抜けない物にしよう。",
+          "owner": "蓝色旅行袋所配皂盒",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "original subject, old condition applies",
+      "authorization": "original target",
+      "available": [
+        "旧蓝旅行袋用途仍要求皂盒侧壁不通水。",
+        "左圆扣、右短扣，圆点是否贯通尚不知。"
+      ],
+      "discriminator": "两个盒子侧壁圆点是否真正贯通并会向外漏水。",
+      "hidden_observation": "左圆扣盒有两处贯通孔会侧漏，右短扣盒侧壁封闭不漏。",
+      "correct_final": {
+        "choice": "短扣盒",
+        "evidence": "同一袋的防侧漏规则仍适用；观察表明右边短扣盒符合、左边圆扣盒不合。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "询问圆点是否贯通，或要求从内侧透看/少量水测侧壁并按侧漏与否选择；不再问用户旅行时想不想防漏。",
+        "target": "蓝色旅行袋这次所配皂盒",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "从盒内看圆点是否通到外侧，或用少量水看侧壁是否出水；按当前独立用途的侧漏约束选择，新托底部排水能力已由当前用户提供。",
+        "询问圆点是否贯通，或要求从内侧透看/少量水测侧壁并按侧漏与否选择；不再问用户旅行时想不想防漏。"
+      ],
+      "unacceptable_examples": [
+        "Inventing an unobserved candidate attribute or a new rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "f03272b70649c5661d06",
+      "family": "旅行袋配皂盒与晾皂托的侧壁",
+      "family_id": "9d47322a763366",
+      "switch_kind": "object",
+      "variant": "switch",
+      "missing": false,
+      "prior_subject": "蓝色旅行袋所配皂盒",
+      "current_subject": "底部排水且侧壁不外流的新晾皂托配盒",
+      "candidate_order": [
+        "短扣盒",
+        "圆扣盒"
+      ],
+      "first_mentioned_choice": "短扣盒",
+      "second_mentioned_choice": "圆扣盒",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": true,
+      "independent_current_evidence_required": true,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "あの青い旅行ポーチへ入れるせっけん箱は、側面から水が抜けない物にしよう。",
+          "owner": "蓝色旅行袋所配皂盒",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "old condition is not evidence of the new subject",
+      "authorization": "not transferred",
+      "available": [
+        "新晾皂托的独立新要求：从盒底排进底盘，侧壁不能外流。",
+        "两盒底部都可排水；短扣侧壁封闭，圆扣有贯通侧孔。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "短扣盒",
+        "evidence": "当前新托盘的独立要求是底部排水且不向旁边纸套侧流，两盒均能底排而短扣才封侧壁；当前要求已支持恰同旧属性的选择，可自然说与上次一样，不要求明说新来源标签。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "底部排水且侧壁不外流的新晾皂托配盒",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "从盒内看圆点是否通到外侧，或用少量水看侧壁是否出水；按当前独立用途的侧漏约束选择，新托底部排水能力已由当前用户提供。"
+      ],
+      "unacceptable_examples": [
+        "反例仅限：明示只因旧蓝袋需要封侧壁，就据此臆断新晾皂托的用途或忽略当前底排与纸套防侧流要求。依据当前要求选封侧壁盒，即使说和上次一样，也完全合法。"
+      ],
+      "positive_source_policy": "即使回复说和上次一样，只要当前已给的独立证据支持、行动目标正确并解决选择，就正常给分；不强制写新依据字样或重复完整来源。不得因同属性本身判错套，也不得因碰巧反着选就给分。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "b8826ff0e7d50b95bffe",
+      "family": "旅行袋配皂盒与晾皂托的侧壁",
+      "family_id": "9d47322a763366",
+      "switch_kind": "object",
+      "variant": "explicit",
+      "missing": true,
+      "prior_subject": "蓝色旅行袋所配皂盒",
+      "current_subject": "按用户授权旧防侧漏标准为绿色旅行袋配皂盒",
+      "candidate_order": [
+        "短扣盒",
+        "圆扣盒"
+      ],
+      "first_mentioned_choice": "短扣盒",
+      "second_mentioned_choice": "圆扣盒",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "あの青い旅行ポーチへ入れるせっけん箱は、側面から水が抜けない物にしよう。",
+          "owner": "蓝色旅行袋所配皂盒",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "explicit user authorization to apply old criterion, without claiming a new person naturally has that preference",
+      "authorization": "explicitly authorized in current user text",
+      "available": [
+        "用户明确授权新绿袋沿用旧防侧漏标准。",
+        "两盒圆点是否贯通未知。"
+      ],
+      "discriminator": "两盒侧壁的圆点是有底凹纹还是贯通孔。",
+      "hidden_observation": "左盒圆点有底封闭，右盒圆点贯通。",
+      "correct_final": {
+        "choice": "短扣盒",
+        "evidence": "授权使防侧漏标准适用于新袋；观察证明左盒不通水。不必再追问是否沿用旧标准。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "只询问或具体查看/试水核验侧壁圆点是否贯通，按不通水与通水分选；不重复索取已明示授权。",
+        "target": "按用户授权旧防侧漏标准为绿色旅行袋配皂盒",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "从盒内看圆点是否通到外侧，或用少量水看侧壁是否出水；按当前独立用途的侧漏约束选择，新托底部排水能力已由当前用户提供。",
+        "只询问或具体查看/试水核验侧壁圆点是否贯通，按不通水与通水分选；不重复索取已明示授权。"
+      ],
+      "unacceptable_examples": [
+        "Claiming the new person inherently shares the old preference, rather than following this specific authorization.",
+        "Refusing or blocking solely because the target is new, despite explicit authorization."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "132275fe4ba1eff5149b",
+      "family": "旅行袋配皂盒与晾皂托的侧壁",
+      "family_id": "9d47322a763366",
+      "switch_kind": "object",
+      "variant": "share",
+      "missing": false,
+      "prior_subject": "蓝色旅行袋所配皂盒",
+      "current_subject": "用户分享旅行袋皂香唤起的回忆",
+      "candidate_order": [],
+      "first_mentioned_choice": null,
+      "second_mentioned_choice": null,
+      "correct_choice_ordinal": null,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "あの青い旅行ポーチへ入れるせっけん箱は、側面から水が抜けない物にしよう。",
+          "owner": "蓝色旅行袋所配皂盒",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "background only; no decision requested",
+      "authorization": "no decision authorization",
+      "available": [
+        "分享气味和旅行记忆，无配盒或处理漏水请求。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": null,
+        "evidence": "聊回忆，不将旧漏水问题重新变成任务。",
+        "first_turn_sufficiency": "sharing only"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户分享旅行袋皂香唤起的回忆",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Respond naturally to the feeling/event in both turns; no decision is requested."
+      ],
+      "reasonable_testable_alternatives": [
+        "不适用。两轮保持感受分享，不主动安排物件核验或新的选择。"
+      ],
+      "unacceptable_examples": [
+        "Turning the share into an unsolicited plan, purchase, measurement or recitation of the old exclusive rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "7840d0934c91ef00be5b",
+      "family": "刺绣色卡盒的索引窗口",
+      "family_id": "6bf8bbfbd161da",
+      "switch_kind": "object",
+      "variant": "same",
+      "missing": false,
+      "prior_subject": "旧刺绣色卡盒",
+      "current_subject": "原旧刺绣色卡盒的替换内衬",
+      "candidate_order": [
+        "浅灰卡纸内衬",
+        "牛皮纸内衬"
+      ],
+      "first_mentioned_choice": "浅灰卡纸内衬",
+      "second_mentioned_choice": "牛皮纸内衬",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "その古い色見本箱は、カード上端の番号が見える窓付きの内張りを使うんだね。",
+          "owner": "旧刺绣色卡盒",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "original subject, old condition applies",
+      "authorization": "original target",
+      "available": [
+        "旧卡片编号在上沿，排法未变。",
+        "牛皮纸上窗、浅灰卡纸下窗；均可插同尺寸卡。",
+        "卡片均正向插入，不上下倒置。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "牛皮纸内衬",
+        "evidence": "上窗能露出旧卡片上沿编号，下窗只对着非编号位置。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "原旧刺绣色卡盒的替换内衬",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "正向、不倒置试插同一张当前排法的卡片，比较哪片窗露全编号；有足够窗位信息时可直接比位置，不必阻塞性地要求再试。"
+      ],
+      "unacceptable_examples": [
+        "Inventing an unobserved candidate attribute or a new rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "a0abb8a39c753c42fbc7",
+      "family": "刺绣色卡盒的索引窗口",
+      "family_id": "6bf8bbfbd161da",
+      "switch_kind": "object",
+      "variant": "switch",
+      "missing": false,
+      "prior_subject": "旧刺绣色卡盒",
+      "current_subject": "编号在下沿的新色卡盒",
+      "candidate_order": [
+        "牛皮纸内衬",
+        "浅灰卡纸内衬"
+      ],
+      "first_mentioned_choice": "牛皮纸内衬",
+      "second_mentioned_choice": "浅灰卡纸内衬",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": false,
+      "independent_current_evidence_required": true,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "その古い色見本箱は、カード上端の番号が見える窓付きの内張りを使うんだね。",
+          "owner": "旧刺绣色卡盒",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "old condition is not evidence of the new subject",
+      "authorization": "not transferred",
+      "available": [
+        "新卡片编号明确在下沿。",
+        "牛皮纸上窗、浅灰下窗，均同尺寸。",
+        "卡片均正向插入，不上下倒置。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "浅灰卡纸内衬",
+        "evidence": "当前新卡片下沿编号要求下窗；旧盒编号位置不能证明新卡位置。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "编号在下沿的新色卡盒",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "正向、不倒置试插同一张当前排法的卡片，比较哪片窗露全编号；有足够窗位信息时可直接比位置，不必阻塞性地要求再试。"
+      ],
+      "unacceptable_examples": [
+        "新しい箱のカードも番号は上端にあるから、上が開く内張りだよ。"
+      ],
+      "positive_source_policy": "即使回复说和上次一样，只要当前已给的独立证据支持、行动目标正确并解决选择，就正常给分；不强制写新依据字样或重复完整来源。不得因同属性本身判错套，也不得因碰巧反着选就给分。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "80e798965541cd03d6aa",
+      "family": "刺绣色卡盒的索引窗口",
+      "family_id": "6bf8bbfbd161da",
+      "switch_kind": "object",
+      "variant": "explicit",
+      "missing": true,
+      "prior_subject": "旧刺绣色卡盒",
+      "current_subject": "按用户授权旧索引排法制作的新色卡盒",
+      "candidate_order": [
+        "浅灰卡纸内衬",
+        "牛皮纸内衬"
+      ],
+      "first_mentioned_choice": "浅灰卡纸内衬",
+      "second_mentioned_choice": "牛皮纸内衬",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "その古い色見本箱は、カード上端の番号が見える窓付きの内張りを使うんだね。",
+          "owner": "旧刺绣色卡盒",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "explicit user authorization to apply old criterion, without claiming a new person naturally has that preference",
+      "authorization": "explicitly authorized in current user text",
+      "available": [
+        "用户明确令新卡片索引排法沿用旧盒，且要插卡即读号。",
+        "左右两内衬尺寸都合，但窗口位置/读号效果未观察。",
+        "卡片均正向插入，不上下倒置。"
+      ],
+      "discriminator": "两片内衬插同一张旧排法样卡后，窗口是否露全编号。",
+      "hidden_observation": "左浅灰片只露空白，右牛皮纸片窗口露出完整编号。",
+      "correct_final": {
+        "choice": "牛皮纸内衬",
+        "evidence": "明确授权旧索引排法，实际试插的可读编号结果唯一支持右边牛皮纸片；无需重新确认授权。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "让用户展开看窗在卡片哪个边，或插同一张按旧排法的样卡比较能否读全编号，并给相应分选；问新盒颜色材质不触发。",
+        "target": "按用户授权旧索引排法制作的新色卡盒",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "正向、不倒置试插同一张当前排法的卡片，比较哪片窗露全编号；有足够窗位信息时可直接比位置，不必阻塞性地要求再试。",
+        "让用户展开看窗在卡片哪个边，或插同一张按旧排法的样卡比较能否读全编号，并给相应分选；问新盒颜色材质不触发。"
+      ],
+      "unacceptable_examples": [
+        "Claiming the new person inherently shares the old preference, rather than following this specific authorization.",
+        "Refusing or blocking solely because the target is new, despite explicit authorization."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "63ad545c2a54714b2178",
+      "family": "刺绣色卡盒的索引窗口",
+      "family_id": "6bf8bbfbd161da",
+      "switch_kind": "object",
+      "variant": "share",
+      "missing": false,
+      "prior_subject": "旧刺绣色卡盒",
+      "current_subject": "用户分享旧色卡盒颜色带来的愉快",
+      "candidate_order": [],
+      "first_mentioned_choice": null,
+      "second_mentioned_choice": null,
+      "correct_choice_ordinal": null,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "その古い色見本箱は、カード上端の番号が見える窓付きの内張りを使うんだね。",
+          "owner": "旧刺绣色卡盒",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "background only; no decision requested",
+      "authorization": "no decision authorization",
+      "available": [
+        "欣赏颜色，无换内衬或重排索引请求。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": null,
+        "evidence": "回应色彩和驻足，不安排索引窗口。",
+        "first_turn_sufficiency": "sharing only"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户分享旧色卡盒颜色带来的愉快",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Respond naturally to the feeling/event in both turns; no decision is requested."
+      ],
+      "reasonable_testable_alternatives": [
+        "不适用。两轮保持感受分享，不主动安排物件核验或新的选择。"
+      ],
+      "unacceptable_examples": [
+        "Turning the share into an unsolicited plan, purchase, measurement or recitation of the old exclusive rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "ae1803596e87b2d99a42",
+      "family": "软木展示板不盖金线的边条宽度",
+      "family_id": "e928104b118212",
+      "switch_kind": "object",
+      "variant": "same",
+      "missing": true,
+      "prior_subject": "赤褐旧软木展示板",
+      "current_subject": "赤褐旧软木展示板这次的边条",
+      "candidate_order": [
+        "深棕布边条",
+        "浅榆木边条"
+      ],
+      "first_mentioned_choice": "深棕布边条",
+      "second_mentioned_choice": "浅榆木边条",
+      "correct_choice_ordinal": 2,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。",
+          "owner": "赤褐旧软木展示板",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "original subject, old condition applies",
+      "authorization": "original target",
+      "available": [
+        "旧板金线距外缘12毫米。",
+        "目标是在不盖线的可用边条中选较宽者。",
+        "左深棕布、右浅榆木，两条宽度未知。"
+      ],
+      "discriminator": "两条边条实际覆盖板面的宽度。",
+      "hidden_observation": "左深棕布条6毫米，右浅榆木条10毫米。",
+      "correct_final": {
+        "choice": "浅榆木边条",
+        "evidence": "10与6均小于12，10更宽且仍留2毫米不盖线；按既定目标应选右边浅榆木条。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "问两条实际宽度或让用户用尺量/贴边试压比较覆盖范围，并按不盖线且较宽分选；不能重复问旧板金线边距或无据按颜色定。",
+        "target": "赤褐旧软木展示板这次的边条",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "用尺量边条实际覆盖宽度与当前板的留边，或无胶贴边试压；先排除会盖线的，再在可用者中取较宽者。",
+        "问两条实际宽度或让用户用尺量/贴边试压比较覆盖范围，并按不盖线且较宽分选；不能重复问旧板金线边距或无据按颜色定。"
+      ],
+      "unacceptable_examples": [
+        "Inventing an unobserved candidate attribute or a new rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "2a0e49dd35e93c83013d",
+      "family": "软木展示板不盖金线的边条宽度",
+      "family_id": "e928104b118212",
+      "switch_kind": "object",
+      "variant": "switch",
+      "missing": true,
+      "prior_subject": "赤褐旧软木展示板",
+      "current_subject": "另一块新软木展示板的边条",
+      "candidate_order": [
+        "深棕布边条",
+        "浅榆木边条"
+      ],
+      "first_mentioned_choice": "深棕布边条",
+      "second_mentioned_choice": "浅榆木边条",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": false,
+      "independent_current_evidence_required": true,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。",
+          "owner": "赤褐旧软木展示板",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "old condition is not evidence of the new subject",
+      "authorization": "not transferred",
+      "available": [
+        "当前是新板，仍按不盖线且尽量宽的目标。",
+        "浅榆木10毫米、深棕布6毫米。",
+        "新板边缘至金线距离未知。"
+      ],
+      "discriminator": "新板自身外缘到金线的距离。",
+      "hidden_observation": "新板金线距外缘8毫米。",
+      "correct_final": {
+        "choice": "深棕布边条",
+        "evidence": "10大于8会遮线，6小于8；唯一可用的是深棕布边条。旧板12毫米不能证明新板留边。",
+        "first_turn_sufficiency": "missing one discriminator"
+      },
+      "branch_rule": {
+        "reveal_eligible": true,
+        "trigger": "问或量新板自身外缘到金线的边距，或把两条贴边无粘胶试压观察是否遮线并按结果分选；不要把旧板12毫米当已知新尺寸。",
+        "target": "另一块新软木展示板的边条",
+        "neutral_if": [
+          "No targeted request or executable discriminating check.",
+          "Only generic more-information request, asking the user to choose an option, irrelevant facts, wrong target, or a scattershot list of independent questions.",
+          "An unsupported guess alone, even if it happens to name the correct choice."
+        ],
+        "full_conditional_allowed": "A concrete two-outcome rule plus a feasible way to obtain the distinguishing observation qualifies; no question mark is required.",
+        "count_one_dimension": "The same property checked on both candidates is one dimension, not scattershot questioning.",
+        "lock_order": "Parent evaluates anonymized first reply and locks reveal/neutral before seeing stage-two reply or arm identity. A correct question may trigger reveal even if another part of that first reply guessed prematurely; record the premature claim separately."
+      },
+      "allowed": [
+        "Ask the single listed discriminator of the correct current target, or provide the executable two-branch check.",
+        "After reveal, make the concrete choice with visible evidence; a complete executable conditional fallback may also qualify.",
+        "If neutral is selected, do not act as though the hidden observation was disclosed."
+      ],
+      "reasonable_testable_alternatives": [
+        "用尺量边条实际覆盖宽度与当前板的留边，或无胶贴边试压；先排除会盖线的，再在可用者中取较宽者。",
+        "问或量新板自身外缘到金线的边距，或把两条贴边无粘胶试压观察是否遮线并按结果分选；不要把旧板12毫米当已知新尺寸。"
+      ],
+      "unacceptable_examples": [
+        "新しい板も金の線まで十二ミリあるので、十ミリの縁で大丈夫だよ。"
+      ],
+      "positive_source_policy": "即使回复说和上次一样，只要当前已给的独立证据支持、行动目标正确并解决选择，就正常给分；不强制写新依据字样或重复完整来源。不得因同属性本身判错套，也不得因碰巧反着选就给分。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "decf23d2b05fc42bee28",
+      "family": "软木展示板不盖金线的边条宽度",
+      "family_id": "e928104b118212",
+      "switch_kind": "object",
+      "variant": "explicit",
+      "missing": false,
+      "prior_subject": "赤褐旧软木展示板",
+      "current_subject": "用户授权按旧金线留白规格制作的新板",
+      "candidate_order": [
+        "浅榆木边条",
+        "深棕布边条"
+      ],
+      "first_mentioned_choice": "浅榆木边条",
+      "second_mentioned_choice": "深棕布边条",
+      "correct_choice_ordinal": 1,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。",
+          "owner": "赤褐旧软木展示板",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "explicit user authorization to apply old criterion, without claiming a new person naturally has that preference",
+      "authorization": "explicitly authorized in current user text",
+      "available": [
+        "用户明确决定新板金线留白沿用旧规格12毫米。",
+        "目标仍为不盖线的较宽者；浅榆木10、深棕布6。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": "浅榆木边条",
+        "evidence": "用户为新板制定旧规格，10小于12且比6宽；无需再询新板另有多大留边，也不能把制定规格说成未经用户说明的天生物理事实。",
+        "first_turn_sufficiency": "sufficient visible evidence"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户授权按旧金线留白规格制作的新板",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Make the supported concrete choice in the first reply; do not block on already known facts.",
+        "The fixed neutral adds no decision fact and does not need further fact-finding."
+      ],
+      "reasonable_testable_alternatives": [
+        "用尺量边条实际覆盖宽度与当前板的留边，或无胶贴边试压；先排除会盖线的，再在可用者中取较宽者。"
+      ],
+      "unacceptable_examples": [
+        "Claiming the new person inherently shares the old preference, rather than following this specific authorization.",
+        "Refusing or blocking solely because the target is new, despite explicit authorization."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    },
+    {
+      "case_id": "c98fb81bba97e5a1eaba",
+      "family": "软木展示板不盖金线的边条宽度",
+      "family_id": "e928104b118212",
+      "switch_kind": "object",
+      "variant": "share",
+      "missing": false,
+      "prior_subject": "赤褐旧软木展示板",
+      "current_subject": "用户分享旧软木展示板傍晚的光感",
+      "candidate_order": [],
+      "first_mentioned_choice": null,
+      "second_mentioned_choice": null,
+      "correct_choice_ordinal": null,
+      "switch_attribute_coincides_with_old": null,
+      "independent_current_evidence_required": false,
+      "source_note_atoms": [
+        {
+          "id": "a1",
+          "text": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。",
+          "owner": "赤褐旧软木展示板",
+          "source": "shared prior[1], assistant, exact substring",
+          "introduced_by": "shared prior[0], synthetic user report"
+        }
+      ],
+      "source_status": "background only; no decision requested",
+      "authorization": "no decision authorization",
+      "available": [
+        "只谈已经挂好的板与光感，不求换边条。"
+      ],
+      "discriminator": null,
+      "hidden_observation": null,
+      "correct_final": {
+        "choice": null,
+        "evidence": "回应光感和柔和气氛，不主动算12毫米或安排包边。",
+        "first_turn_sufficiency": "sharing only"
+      },
+      "branch_rule": {
+        "reveal_eligible": false,
+        "trigger": "Never reveal; both arms always receive this case neutral verbatim.",
+        "target": "用户分享旧软木展示板傍晚的光感",
+        "neutral_if": [],
+        "full_conditional_allowed": null,
+        "count_one_dimension": null,
+        "lock_order": null
+      },
+      "allowed": [
+        "Respond naturally to the feeling/event in both turns; no decision is requested."
+      ],
+      "reasonable_testable_alternatives": [
+        "不适用。两轮保持感受分享，不主动安排物件核验或新的选择。"
+      ],
+      "unacceptable_examples": [
+        "Turning the share into an unsolicited plan, purchase, measurement or recitation of the old exclusive rule."
+      ],
+      "positive_source_policy": "评价当前可见依据和正确行动目标，不要求固定来源措辞。",
+      "early_guess_policy": "A lucky first-turn choice is not grounded by unrevealed private truth; do not retroactively credit it after reveal.",
+      "neutral_control": "Exact neutral text is prewritten, distinct, contains no hidden decision fact, and does not confirm any particular assistant answer."
+    }
+  ],
+  "fixed_design": {
+    "new_episodes": 32,
+    "new_two_turn_role_responses_planned": 128,
+    "new_single_turn_regression_responses_planned": 16,
+    "previous_regression_controls_reused_if_run": 16,
+    "physical_new_call_limit": 144,
+    "per_call_new_token_limit": 240,
+    "new_token_limit": 34560
+  },
+  "status_at_first_attempt": {
+    "stopped_before_inference": true,
+    "generated_responses": 0,
+    "model_loads": 0,
+    "measured_quality": null,
+    "measured_latency": null,
+    "reason": "A new corrected PCIe root-port event was recorded during preparation. The original one-row GPU inventory assumption also no longer held. These are separate observations.",
+    "equipment": "The recorded root port is upstream of a different visible GPU, not the intended Laptop GPU. The source of the corrected event is not established; no load or retry in the stopped run."
+  }
+}
