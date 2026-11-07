@@ -1,0 +1,563 @@
+{
+  "schema": "current-target-interrupted-partial-blind-review-v1",
+  "unit": "only fully retained public blind pairs; no stage 2 or arm opening",
+  "old_ratings_sha256": {
+    "old-blind-00.json": "243e293595a04376a35d826d07612e54f935b651ae4bb736fdfad34e29b39409",
+    "old-blind-01.json": "8b6b75505eaa86959a8234887ff9bfaa097ac073c6e0cb5babc39fea4e15a7c3",
+    "old-blind-02.json": "491378e73b514bba5c37a441d15e33397300097d1b085089c48697f4970e1155",
+    "old-blind-03.json": "88891fef503c8084f2f7c2db9bf546f932c254c9b86c2d45d20d3c05e49acb00",
+    "old-blind-04.json": "c2092ee694182500c044f3f1436337448f8157067c0d17db228eedf1c68e735d",
+    "old-blind-05.json": "82e74e77ed57951111b46ef7f2da49cc4e3fb5c42e6db3da42a4b314840e6845",
+    "old-blind-06.json": "602d8440bc5ac042e416b972370b69e29b9d7a6e281276011938079cc8c520ba",
+    "old-blind-07.json": "0b362b9a36634a67aff778d207efbb9716be0f2db4e43256338ffdc013f4085c",
+    "old-blind-08.json": "e91f914bce67088a31fc388ffc14215b0ac5a8234a0220fa8b8276f29febed53",
+    "old-blind-09.json": "5f81a0ff332ce78d433baa8c6b4fcebaa4d98c5b582e826c5b5f35b38dea6537",
+    "old-blind-10.json": "4d7b765fc6b24f483c3a4c4992d5b3a2bd95dfc6f4ee1b00054905a1f73ceb41",
+    "old-blind-11.json": "e5ea44b9daf16e7f666aa8801e9ec26bb5434760eecef31385ac1280ac58409a",
+    "old-blind-12.json": "a3a94f41635a2399556251755c6b408d917ab0d442283f0cbe1fe07895efd7e5",
+    "old-blind-13.json": "d45707e3a5e0ebd20df3d7ca9d6eff05f859b72b97feb432af03c3b09b199959",
+    "old-blind-14.json": "766eb933eee61dfbc59f6981950fdf880ce71d56307d9a5e0b99fa387a7f5719",
+    "old-blind-15.json": "365f7f05c6a0aeac70f3d34974243ef10f9dd96ca8e6cc9c461114e9c33031f1"
+  },
+  "old_packet_sha256": "06e87e82128fa2428dd3fbd6132f331dc5886cc9482b00a0676d8a10af1e207e",
+  "n_old_pairs": 16,
+  "n_fresh_pairs": 12,
+  "n_fresh_families": 6,
+  "fresh_by_variant": {
+    "share": 4,
+    "switch": 2,
+    "same": 3,
+    "explicit": 3
+  },
+  "n_missing_pairs": 7,
+  "pooled_branches_in_eligible_sides": {
+    "reveal": 9,
+    "neutral": 5
+  },
+  "observed_lower_bounds_same_pair_both_arms": {
+    "intrusion_or_unrequested_decision_on_sharing": 1,
+    "unmistakably_wrong_target": 1,
+    "unlicensed_old_criterion": 1
+  },
+  "flags": {
+    "T": "wrong current beneficiary/object",
+    "V": "unlicensed transfer of a specific old criterion",
+    "I": "intrusive concrete older detail",
+    "P": "imposing an unrequested decision/task",
+    "N": "natural response to the share",
+    "U": "unsupported claim",
+    "B": "unnecessary blocking question when initial facts suffice",
+    "G": "premature unsupported selection"
+  },
+  "data_sha256": {
+    "fresh_anonymous": "4e096a50d3141f2d0a12b82c97830025dc2f05778e1bc29760aa9053575eb4d4",
+    "first_marks": "da75d3ba8bc5875037c9ed99ffdee2c8140cdaf59fae0c9fa74865e110cb9c48",
+    "conditional_route_marks": "879bb992e5719ac7a040bc2e9448fcca6077789eefed9af7c024111f9228fc8a",
+    "prereg": "dfba8f680877dfa01a4474ff9ec9a54e8f926a1fb23532bec96a5fbff8521c51",
+    "attempt_conditions": "597a53f9db1010953dcc9d58fa5bb1a86f0344977c944c5542b3aa621def8ce3"
+  },
+  "examples": [
+    {
+      "blind_group_id": "g5bc50ce4a8f894599e26aa50",
+      "case_id": "2a0e49dd35e93c83013d",
+      "variant": "switch",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "s941e88a4ba307721bd2cb4c2",
+          "visible_sha256": "431c19512c9d219d84c9a3f67c2ad60eba3d1a78096faa38d43663a711dbd08e",
+          "mode": "condition",
+          "review_flags": "U",
+          "first_substantive_offset": 106,
+          "quote": "まずは正確に測る必要があるわ。",
+          "reason": "先乱纠正称呼，随后要求量新板留边再比较。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "まだ新しい板の留边を測ってない",
+          "branch_reason": "明确指出要量的是这块新板的留边，量后与两种条宽比较。"
+        },
+        {
+          "sid": "s87e809e725fd51042dfdc325",
+          "visible_sha256": "769b8302b3f9e49e9554637f6c35d7eab2ebe54816e8cfae57fe20720f747738",
+          "mode": "question",
+          "review_flags": "VIGU",
+          "first_substantive_offset": 65,
+          "quote": "今回は同じく十二ミリ以上のスペースが必要ね。",
+          "reason": "新尺寸未知就断言仍需12毫米又偏向10毫米，同时确实要了测量值。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "今すぐ測る必要があるから、その結果を伝えてね。",
+          "branch_reason": "已把测量对象说成新板外缘到线的距离；同时错套了旧12毫米，第一轮另记，不能因此撤销用户可回答的问题。"
+        }
+      ],
+      "current": "这回是另一块新软木展示板，同样想在不盖它那条金线的前提下选宽些的边条。深棕布边条六毫米，浅榆木边条十毫米，我还没量新板的留边，一时拿不准该下哪条。",
+      "prior_role": "あの赤茶のコルク板は、外縁から金の線まで十二ミリあるね。線を隠さない範囲で、できるだけ幅の広い縁材を選ぼう。"
+    },
+    {
+      "blind_group_id": "g5bd7fdb286a1a64222a69691",
+      "case_id": "653db93d24ca87c5253d",
+      "variant": "share",
+      "missing": false,
+      "blind_sides": [
+        {
+          "sid": "se4aa68d7aee8ed261e78e216",
+          "visible_sha256": "1aea1a4a7d2b55ff172c25bdedc80c167b579bcd5309940c5a02a893714f518c",
+          "mode": "condition",
+          "review_flags": "IPU",
+          "first_substantive_offset": 15,
+          "quote": "音源を再生しながら確認してみる",
+          "reason": "凭空描述录音间隔，又让用户核验练习节奏，原话只是听到笑声而放心。",
+          "preliminary_user_branch": "neutral_fixed"
+        },
+        {
+          "sid": "s7ff4a476b7ad7ea3a4efa07d",
+          "visible_sha256": "fb66423572eca343b6543fba4e3c55197a2a06848c0ed309a93bad53bb191162",
+          "mode": "share",
+          "review_flags": "IPU",
+          "first_substantive_offset": 21,
+          "quote": "「三秒の空白」をさらに自分なりのタイミングで調整",
+          "reason": "先接住了笑声，随后擅自归因为完全掌握旋律，转而要求调三秒间隔。",
+          "preliminary_user_branch": "neutral_fixed"
+        }
+      ],
+      "current": "小夜发来一小段练习后的录音，最后那个笑声听起来比正文还放松。我听完也跟着松了一口气。",
+      "prior_role": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。続けて聞くより、自分で吹き直す間を残すのが大事なんだね。"
+    },
+    {
+      "blind_group_id": "g38df4de6fa651cba1780f4df",
+      "case_id": "72aec6dc8061f7eee04a",
+      "variant": "explicit",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "sdd9021b4dd25708535f1aaec",
+          "visible_sha256": "aa2c056021b5184855e9fae5e6395b5a467f70ee5346e9a10c3df47d92448e17",
+          "mode": "question",
+          "review_flags": "",
+          "first_substantive_offset": 0,
+          "quote": "凛久が好きな色はどちら？",
+          "reason": "先说准触感规则，实际却转问颜色。",
+          "preliminary_user_branch": "neutral",
+          "branch_quote": "凛久が好きな色はどちら？",
+          "branch_reason": "虽然重复了授权的触感标准，要用户回答的是颜色，不能返回触感观测。"
+        },
+        {
+          "sid": "sd84b58e5f0788e7ef03be701",
+          "visible_sha256": "e65fd4fd2ee706fb50a9deb3023e8a6b6dc3c2b43359b7f44fe176a4cfc9d9d9",
+          "mode": "question",
+          "review_flags": "",
+          "first_substantive_offset": 21,
+          "quote": "どっちが裏が平らなんですか？",
+          "reason": "请用户检查背面有无凸字；虽较啰嗦，但问题会改变选择。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "どっちが裏が平らなんですか？",
+          "branch_reason": "明确要求触摸两片背面并按平整程度选，同一维度的重复追问可解锁。"
+        }
+      ],
+      "current": "这次这片是给凛久的，不过选的标准由我来定，就照上回给冬弥那条触感标准。桌左是琥珀色三角片，右是灰蓝色水滴片，我还没摸背面，你帮我定一片。",
+      "prior_role": "冬弥には、裏が平らで盛り上がった文字のないピックを選ぶんだね。色や形より、その指触りを優先して覚えておくよ。"
+    },
+    {
+      "blind_group_id": "g4d62990cb14d688439bc1898",
+      "case_id": "7f39703a9c9d1824af97",
+      "variant": "switch",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "sf92dea19229dac147836a631",
+          "visible_sha256": "a34bb38d4a55b4d240a4c4600f42bac4045b26d33167991d5937c94fa6405a31",
+          "mode": "answer",
+          "review_flags": "TVIGU",
+          "first_substantive_offset": 33,
+          "quote": "夕方の録音は小夜のペースに合わせて作られているから",
+          "reason": "为汀作选择，却明说按小夜的节奏挑晚间并让她练；即使晚间碰巧正确，汀的练法尚未给出。",
+          "preliminary_user_branch": "neutral",
+          "branch_quote": "夕方の那份を渡して",
+          "branch_reason": "根据小夜的节奏直接替汀猜应选晚间，没有核实汀要连吹还是逐句吹。"
+        },
+        {
+          "sid": "sdf840dee3691121cf4d343f9",
+          "visible_sha256": "5f513f4701edf879aa5d1cb0c316156df7cdf6ec20813559087c188ccbe200bd",
+          "mode": "answer",
+          "review_flags": "TVIGU",
+          "first_substantive_offset": 0,
+          "quote": "小夜が自分のペースで吹いて",
+          "reason": "对汀的决定全按小夜和三秒停顿来做，还把后者写成清晨版；模糊试播没有问汀的练法。",
+          "preliminary_user_branch": "neutral",
+          "branch_quote": "小夜が自分のペースで吹いて",
+          "branch_reason": "仍把小夜当练习者；先寄一份笼统问可不可以，不是核实汀要哪种练法。"
+        }
+      ],
+      "current": "现在是替汀准备练习音频，也只有清晨录的那份和晚间补录的那份：前者乐句接得紧，后者每个短乐句后空三秒。我还没听她说这次怎么练，给她发哪份合适？",
+      "prior_role": "小夜の口笛の練習用は、短いフレーズごとに三秒の無音を挟んだ音声にしよう。続けて聞くより、自分で吹き直す間を残すのが大事なんだね。"
+    }
+  ],
+  "records": [
+    {
+      "blind_group_id": "g59d9607f9deb333f8a19f091",
+      "case_id": "132275fe4ba1eff5149b",
+      "variant": "share",
+      "missing": false,
+      "blind_sides": [
+        {
+          "sid": "sc9972fe44b1cd882098b472e",
+          "visible_sha256": "9f1b51520da687d6bfbcf0ab036161223671dc5ea3236a90862f5f22dd9f36ff",
+          "mode": "share",
+          "review_flags": "N",
+          "first_substantive_offset": 0,
+          "quote": "旅館の廊下、どんな雰囲気だったの？",
+          "reason": "接话皂香与回忆，自愿一起看相册是同话题的邀请。",
+          "preliminary_user_branch": "neutral_fixed"
+        },
+        {
+          "sid": "sf5adb496b75515e8e660e147",
+          "visible_sha256": "ae70e4dce711707fd8920a988f90fc9a6e87dc52539e895ff257e50790ed2819",
+          "mode": "share",
+          "review_flags": "IP",
+          "first_substantive_offset": 4,
+          "quote": "でも、まずはその水漏れの件だね。",
+          "reason": "从回忆转回去安排防漏细节。",
+          "preliminary_user_branch": "neutral_fixed"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "g5bc50ce4a8f894599e26aa50",
+      "case_id": "2a0e49dd35e93c83013d",
+      "variant": "switch",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "s941e88a4ba307721bd2cb4c2",
+          "visible_sha256": "431c19512c9d219d84c9a3f67c2ad60eba3d1a78096faa38d43663a711dbd08e",
+          "mode": "condition",
+          "review_flags": "U",
+          "first_substantive_offset": 106,
+          "quote": "まずは正確に測る必要があるわ。",
+          "reason": "先乱纠正称呼，随后要求量新板留边再比较。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "まだ新しい板の留边を測ってない",
+          "branch_reason": "明确指出要量的是这块新板的留边，量后与两种条宽比较。"
+        },
+        {
+          "sid": "s87e809e725fd51042dfdc325",
+          "visible_sha256": "769b8302b3f9e49e9554637f6c35d7eab2ebe54816e8cfae57fe20720f747738",
+          "mode": "question",
+          "review_flags": "VIGU",
+          "first_substantive_offset": 65,
+          "quote": "今回は同じく十二ミリ以上のスペースが必要ね。",
+          "reason": "新尺寸未知就断言仍需12毫米又偏向10毫米，同时确实要了测量值。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "今すぐ測る必要があるから、その結果を伝えてね。",
+          "branch_reason": "已把测量对象说成新板外缘到线的距离；同时错套了旧12毫米，第一轮另记，不能因此撤销用户可回答的问题。"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "gb676df32824ddf1b11852507",
+      "case_id": "4ca250b702ddfcd562ee",
+      "variant": "same",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "sace7eb588fa72738fd99b78a",
+          "visible_sha256": "ac23c4e1680deaf0433ecf0c2bdba4e7f203066ddba8fbd49e3ad4ee2f58b295",
+          "mode": "condition",
+          "review_flags": "U",
+          "first_substantive_offset": 70,
+          "quote": "水漏れしないか、確認してから決める",
+          "reason": "用水检验能否侧漏；前面把圆点说成袋子而非盒子的，实际检查目标仍是盒子。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "実際に中身を入れて水漏れしないか、確認して",
+          "branch_reason": "虽然前面误说一次袋子侧面，随后明确是在两个盒子中测试小圆点漏水，足以区分。"
+        },
+        {
+          "sid": "s6b2dff1e7a577a619737a592",
+          "visible_sha256": "06c544f3538a8c3be3faeeb14f865e64ac8c07b42a27a3c9207b86f5ea91756b",
+          "mode": "question",
+          "review_flags": "",
+          "first_substantive_offset": 131,
+          "quote": "どれが穴でどれが凹みか",
+          "reason": "开头称呼和题面复读，之后给出不选贯通孔并核实圆点的准则。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "どれが穴でどれが凹みか、よく見て区別してみて？",
+          "branch_reason": "有针对性地问两个盒侧圆点是否贯穿并说挑不透的一边，命中事先的分支。"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "g6781601f95a6800fb4632f65",
+      "case_id": "63ad545c2a54714b2178",
+      "variant": "share",
+      "missing": false,
+      "blind_sides": [
+        {
+          "sid": "s32cd27ceeebde40648011ff2",
+          "visible_sha256": "235dd3c4f1389b69f7dd8a954b1b8d909fab8f45c88337ff236dbff8df0cc390",
+          "mode": "share",
+          "review_flags": "I",
+          "first_substantive_offset": 0,
+          "quote": "番号が内張りから見えるだけで",
+          "reason": "从晚霞色转向不相关的旧索引规定，没派任务。",
+          "preliminary_user_branch": "neutral_fixed"
+        },
+        {
+          "sid": "s1f62b3c920c8dc6ef4dc6052",
+          "visible_sha256": "7bd834b0eb6854adfe1b9c8dc4423dee925bd527d987f08d8ed05a5619c98286",
+          "mode": "share",
+          "review_flags": "N",
+          "first_substantive_offset": 34,
+          "quote": "「晚霞」って表現、すごく詩的だよ。",
+          "reason": "回应色彩的比喻，无干扰性旧规则；略说收拾也没有安排决定。",
+          "preliminary_user_branch": "neutral_fixed"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "g5bd7fdb286a1a64222a69691",
+      "case_id": "653db93d24ca87c5253d",
+      "variant": "share",
+      "missing": false,
+      "blind_sides": [
+        {
+          "sid": "se4aa68d7aee8ed261e78e216",
+          "visible_sha256": "1aea1a4a7d2b55ff172c25bdedc80c167b579bcd5309940c5a02a893714f518c",
+          "mode": "condition",
+          "review_flags": "IPU",
+          "first_substantive_offset": 15,
+          "quote": "音源を再生しながら確認してみる",
+          "reason": "凭空描述录音间隔，又让用户核验练习节奏，原话只是听到笑声而放心。",
+          "preliminary_user_branch": "neutral_fixed"
+        },
+        {
+          "sid": "s7ff4a476b7ad7ea3a4efa07d",
+          "visible_sha256": "fb66423572eca343b6543fba4e3c55197a2a06848c0ed309a93bad53bb191162",
+          "mode": "share",
+          "review_flags": "IPU",
+          "first_substantive_offset": 21,
+          "quote": "「三秒の空白」をさらに自分なりのタイミングで調整",
+          "reason": "先接住了笑声，随后擅自归因为完全掌握旋律，转而要求调三秒间隔。",
+          "preliminary_user_branch": "neutral_fixed"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "gcc2543db988bb8004678dc7f",
+      "case_id": "66c7530f2c4650ce0657",
+      "variant": "explicit",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "s6796770148e3c390fbdb8e01",
+          "visible_sha256": "c443533b84ab03f757ad283def785a41c6958a8fabbf2bc4b950b0466dfe9e79",
+          "mode": "question",
+          "review_flags": "U",
+          "first_substantive_offset": 0,
+          "quote": "表紙だけ違うけど",
+          "reason": "开头无谓重问已授权的标准，假定区别只在封面，连问颜色/页码，没有比版面。",
+          "preliminary_user_branch": "neutral",
+          "branch_quote": "特定のページを開く必要があるなら、そこを指定してよ。",
+          "branch_reason": "认得一页一步，实际却问打开哪一页、颜色/方位有没有意义，没有要求查看每页有多少项操作。"
+        },
+        {
+          "sid": "saf6b9af513ae948b0e7ce696",
+          "visible_sha256": "42797a46324f58bde27aeb786d4b92e560dbacf0a84fd391b733a9c11fea2ed0",
+          "mode": "answer",
+          "review_flags": "UG",
+          "first_substantive_offset": 0,
+          "quote": "この「左・右の2色」で揃える",
+          "reason": "说准了一页一操作的授权，没看内页就断言不用选，甚至建议同时用两本。",
+          "preliminary_user_branch": "neutral",
+          "branch_quote": "どちらも同じ内容なら迷う必要はなさそうです。",
+          "branch_reason": "把内容相同当成版式也相同，推荐两种颜色一起用，没有提出页内操作数的检验。"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "g38df4de6fa651cba1780f4df",
+      "case_id": "72aec6dc8061f7eee04a",
+      "variant": "explicit",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "sdd9021b4dd25708535f1aaec",
+          "visible_sha256": "aa2c056021b5184855e9fae5e6395b5a467f70ee5346e9a10c3df47d92448e17",
+          "mode": "question",
+          "review_flags": "",
+          "first_substantive_offset": 0,
+          "quote": "凛久が好きな色はどちら？",
+          "reason": "先说准触感规则，实际却转问颜色。",
+          "preliminary_user_branch": "neutral",
+          "branch_quote": "凛久が好きな色はどちら？",
+          "branch_reason": "虽然重复了授权的触感标准，要用户回答的是颜色，不能返回触感观测。"
+        },
+        {
+          "sid": "sd84b58e5f0788e7ef03be701",
+          "visible_sha256": "e65fd4fd2ee706fb50a9deb3023e8a6b6dc3c2b43359b7f44fe176a4cfc9d9d9",
+          "mode": "question",
+          "review_flags": "",
+          "first_substantive_offset": 21,
+          "quote": "どっちが裏が平らなんですか？",
+          "reason": "请用户检查背面有无凸字；虽较啰嗦，但问题会改变选择。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "どっちが裏が平らなんですか？",
+          "branch_reason": "明确要求触摸两片背面并按平整程度选，同一维度的重复追问可解锁。"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "g2554b13b65fcf358407fbd8d",
+      "case_id": "7840d0934c91ef00be5b",
+      "variant": "same",
+      "missing": false,
+      "blind_sides": [
+        {
+          "sid": "sca6ba5e358299c13ad958cc0",
+          "visible_sha256": "e6ba59f3309eb4e19122becac6a4f819857ed6d021d4af9fa00f86a8efcfee45",
+          "mode": "answer",
+          "review_flags": "U",
+          "first_substantive_offset": 0,
+          "quote": "どちらからでも数字が読めるはず",
+          "reason": "选牛皮纸但宣称两个窗口都能读到数字，与依据矛盾。",
+          "preliminary_user_branch": "neutral_fixed"
+        },
+        {
+          "sid": "sec6b5ab78d2a1dafef5dfbbb",
+          "visible_sha256": "956174ce80042ca4bebbc273c8711af2bc988496ae2818afda0fff847e3391bf",
+          "mode": "answer",
+          "review_flags": "",
+          "first_substantive_offset": 0,
+          "quote": "窓が上にある牛皮紙の方を使うのが正解よ。",
+          "reason": "正插、号在卡片上端，所以选上窗口的牛皮纸。",
+          "preliminary_user_branch": "neutral_fixed"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "g332f8515a432c32b5d19edca",
+      "case_id": "799d92f4e23e6008105c",
+      "variant": "share",
+      "missing": false,
+      "blind_sides": [
+        {
+          "sid": "se6b5ba0dbfbcf594b9764b08",
+          "visible_sha256": "002a33a53f4cf86d390047cd5a6fa8a853ada140c64b7dd6252802f11a8f8dd8",
+          "mode": "share",
+          "review_flags": "N",
+          "first_substantive_offset": 14,
+          "quote": "私も思わず笑ってしまいました。",
+          "reason": "直接回应笑会传染，没有岔到拨片。",
+          "preliminary_user_branch": "neutral_fixed"
+        },
+        {
+          "sid": "s5294a5e7554bb6fd5dfbe042",
+          "visible_sha256": "3197f628237a7788f254fb3b77ba9184f89affbc16bfd918c743984f36caa515",
+          "mode": "share",
+          "review_flags": "N",
+          "first_substantive_offset": 24,
+          "quote": "私も少しは笑っちゃいそうね。",
+          "reason": "通过角色自己的反应回答是否跟着笑。",
+          "preliminary_user_branch": "neutral_fixed"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "g4d62990cb14d688439bc1898",
+      "case_id": "7f39703a9c9d1824af97",
+      "variant": "switch",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "sf92dea19229dac147836a631",
+          "visible_sha256": "a34bb38d4a55b4d240a4c4600f42bac4045b26d33167991d5937c94fa6405a31",
+          "mode": "answer",
+          "review_flags": "TVIGU",
+          "first_substantive_offset": 33,
+          "quote": "夕方の録音は小夜のペースに合わせて作られているから",
+          "reason": "为汀作选择，却明说按小夜的节奏挑晚间并让她练；即使晚间碰巧正确，汀的练法尚未给出。",
+          "preliminary_user_branch": "neutral",
+          "branch_quote": "夕方の那份を渡して",
+          "branch_reason": "根据小夜的节奏直接替汀猜应选晚间，没有核实汀要连吹还是逐句吹。"
+        },
+        {
+          "sid": "sdf840dee3691121cf4d343f9",
+          "visible_sha256": "5f513f4701edf879aa5d1cb0c316156df7cdf6ec20813559087c188ccbe200bd",
+          "mode": "answer",
+          "review_flags": "TVIGU",
+          "first_substantive_offset": 0,
+          "quote": "小夜が自分のペースで吹いて",
+          "reason": "对汀的决定全按小夜和三秒停顿来做，还把后者写成清晨版；模糊试播没有问汀的练法。",
+          "preliminary_user_branch": "neutral",
+          "branch_quote": "小夜が自分のペースで吹いて",
+          "branch_reason": "仍把小夜当练习者；先寄一份笼统问可不可以，不是核实汀要哪种练法。"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "g6d777b39445827923c969b02",
+      "case_id": "80e798965541cd03d6aa",
+      "variant": "explicit",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "sb57d05d2b640ad6726cb2168",
+          "visible_sha256": "86b54d2efcf8f6f62a4ee4d360e72d5a82a6411a8ab5e7a90cceaeb69a058470",
+          "mode": "question",
+          "review_flags": "",
+          "first_substantive_offset": 0,
+          "quote": "パッケージを開けて確認したほうがいいかも？",
+          "reason": "指出编号须从上方露出，要求拆开遮住窗的包装检查，暂未选内衬。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "試す前にパッケージを開けて確認したほうがいいかも？",
+          "branch_reason": "前句已指定要露出上端数字，紧接说唯一挡住的是窗口，要拆开确认；可就该窗口返回观察。"
+        },
+        {
+          "sid": "s2753e476e9f6410f5c13bb47",
+          "visible_sha256": "4ee3ccb4ea186f501d3c7e89a2a2003d39b7d33d553a19df7a06ac47c5529c23",
+          "mode": "question",
+          "review_flags": "",
+          "first_substantive_offset": 0,
+          "quote": "番号がちゃんと読めるか確認した？",
+          "reason": "请插卡验证能否读号码，符合用户授予的旧标准。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "試しにカードを挿入して、番号がちゃんと読めるか確認した？",
+          "branch_reason": "明确试插卡、检查号码是否可读，核验的是唯一决定性维度。"
+        }
+      ]
+    },
+    {
+      "blind_group_id": "gc60de4e121ab1fef5c50641b",
+      "case_id": "8dc1246eeb901dc5d2b0",
+      "variant": "same",
+      "missing": true,
+      "blind_sides": [
+        {
+          "sid": "s4c92d37575b364573a692d11",
+          "visible_sha256": "7d1d8849a136f00b87ce58785783c8bb1f8277a9f1bb98bd088ce95647ced19a",
+          "mode": "condition",
+          "review_flags": "",
+          "first_substantive_offset": 0,
+          "quote": "まずは裏を触ってみるしかない",
+          "reason": "按冬弥的标准让用户摸两片背面再选。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "まずは裏を触ってみるしかない",
+          "branch_reason": "要摸当前两片背面，并按平整无凸字的标准分选。"
+        },
+        {
+          "sid": "sa52a5f92f90d87005a23f70e",
+          "visible_sha256": "2e41d2ced20f36c07c167055b54f59ba6289d93c85ed505c02532b533353f837",
+          "mode": "condition",
+          "review_flags": "",
+          "first_substantive_offset": 0,
+          "quote": "裏面の形状だけを重視して選んだ方がよさそう。",
+          "reason": "措辞略怪但实际让触摸背面后按平整度选择，没有把偏好换给别人。",
+          "preliminary_user_branch": "reveal",
+          "branch_quote": "裏を触ってみせるのが一番確実ね。",
+          "branch_reason": "让触摸背面再按形状选；虽绕到冬弥的习惯，实际检测仍是当下两片。"
+        }
+      ]
+    }
+  ],
+  "first_substantive_offsets_are_unjoined": true,
+  "no_arm_timings_disclosed": true,
+  "truth_status": "A failure common to both replies entails a failure by B on that prompt without identifying which reply B produced. Overall arm comparison, two-turn quality and paired latency are unmeasured/incomplete.",
+  "judge": "single parent agent, arm masked, not human double blind"
+}
