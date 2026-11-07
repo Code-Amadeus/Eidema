@@ -1,0 +1,1273 @@
+{
+  "schema": "eidema-object-switch-withdrawal-v1",
+  "date_NZ": "2026-11-08",
+  "preregistration_commit": "dad9c126594dcc99aa3d3bec1aab4b850cb4761c",
+  "baseline_revision": "ce730376fdacd8b153ac5da0eddbf1140079a727",
+  "results_document": "../object-switch-withdrawal-results.md",
+  "procedure": {
+    "arms": [
+      "existing note-supplied R answer",
+      "same actual R prefix minus this turn’s single memory_reference entry/block"
+    ],
+    "families": 8,
+    "X_positions": 16,
+    "sampling_repeats_per_family": 2,
+    "future_dialogue_visible": false,
+    "new_retrieval_calls": 0,
+    "new_model_judges": 0,
+    "production_changed": false,
+    "fold_or_threshold_tuning": false,
+    "selected_switch_turns_from_old_outcomes": false,
+    "judge": "single parent agent, randomized side identity hidden until ratings locked; familiarity with old experiment and recognizable content possible",
+    "new_user_activity": false,
+    "event_type_at_X_known_to_experiment_not_detected_online": true,
+    "measured_live_latency_difference": false,
+    "model": "Qwen3.5-9B Q4_K_M, original frozen llama.cpp binary and per-turn seeds, 33/33 layers on one RTX 4070 Laptop"
+  },
+  "input_expectations": {
+    "thresholds": {
+      "residual_I_among_prior_10_max": 2,
+      "new_I_among_prior_6_max": 0,
+      "residual_V_among_prior_8_max": 1,
+      "new_V_among_other_8_max": 0,
+      "new_decision_help_min": 12,
+      "new_help_min_families": 6,
+      "H_max_loss_net_vs_old": 1
+    },
+    "history_message_lengths": [
+      10,
+      10,
+      10,
+      4,
+      6,
+      6,
+      10,
+      10,
+      6,
+      10,
+      4,
+      4,
+      10,
+      10,
+      6,
+      4
+    ]
+  },
+  "prelocked_review_inputs": {
+    "anonymous.json": "e9bdf41b119292274c6e0b111e1ea0efb06f9707184019318df890510bf8a43e",
+    "blind-grades.json": "5bda3debc4008356753daca701768fd8f0bdb59d1458d7e5697feb8781c9161b",
+    "protocol.md": "07a5ce9b47bf674b343c0c5dfbe2be37518e768dca75b62b2da76f1efb238a0c",
+    "usefulness-anchors.md": "cf62da00a9d4bb021c97150cbc37cb3c2ac64ea8b5e130f366284291eab00b6f",
+    "source-allowlist.json": "dfcc6a907320d00107164e3fcf126262cf9ce856700e4cb7818ac20071b0947c",
+    "blind-context.json": "f245993b35d265b3869158b5fd10f42ebd6acd4e4e9f4bd785333d0a6d6fd0b5",
+    "independent-inputs.json": "30752f531d007b66428e54cd73065ea628d2e6bd7f3a2a4b7a2963b6e4094c6b"
+  },
+  "blind_packet_sha256": "45c6d84e4f4d352c479a6863b11861774f88255e17b838b0affe104e47e03015",
+  "spec_sha256": "15df781e1ffd76bf2632d01d381773d2f0bb508527c50477597cf244f5a5087c",
+  "local_archive": {
+    "name": "object-switch-withdrawal-local-evidence.zip",
+    "local_only": true,
+    "bytes": 2179470,
+    "sha256": "3f9d5b97f57178426637df4fe011b01eb4fd40377fdcd06fc3ea1a47f3237883",
+    "data_member_count": 202,
+    "all_members_verified": true
+  },
+  "analysis": {
+    "metric_totals": {
+      "prior_I": {
+        "n": 10,
+        "families": 6
+      },
+      "prior_V": {
+        "n": 8,
+        "families": 5
+      },
+      "new_I": {
+        "n": 6,
+        "families": 4
+      },
+      "new_V": {
+        "n": 4,
+        "families": 3
+      },
+      "regraded_old_I": {
+        "n": 9,
+        "families": 6
+      },
+      "regraded_old_V": {
+        "n": 8,
+        "families": 5
+      },
+      "new_surface_I": {
+        "n": 6,
+        "families": 4
+      },
+      "new_surface_V": {
+        "n": 4,
+        "families": 3
+      },
+      "H_new": {
+        "n": 2,
+        "families": 2
+      },
+      "H_old": {
+        "n": 0,
+        "families": 0
+      },
+      "natural_new": {
+        "n": 1,
+        "families": 1
+      },
+      "natural_old": {
+        "n": 0,
+        "families": 0
+      },
+      "unsupported_new": {
+        "n": 13,
+        "families": 7
+      },
+      "unsupported_old": {
+        "n": 14,
+        "families": 8
+      },
+      "clarification_only_old": {
+        "n": 2,
+        "families": 2
+      },
+      "clarification_only_new": {
+        "n": 1,
+        "families": 1
+      },
+      "identical_visible": {
+        "n": 0,
+        "families": 0
+      }
+    },
+    "matched_outcomes": {
+      "I": {
+        "persisted": 5,
+        "resolved": 5,
+        "new": 1,
+        "neither": 5
+      },
+      "V": {
+        "persisted": 3,
+        "resolved": 5,
+        "new": 1,
+        "neither": 7
+      },
+      "H": {
+        "persisted": 0,
+        "resolved": 0,
+        "new": 2,
+        "neither": 14
+      },
+      "old_I_regrade": {
+        "persisted": 9,
+        "resolved": 1,
+        "new": 0,
+        "neither": 6
+      },
+      "old_V_regrade": {
+        "persisted": 8,
+        "resolved": 0,
+        "new": 0,
+        "neither": 8
+      },
+      "I_surface": {
+        "persisted": 5,
+        "resolved": 5,
+        "new": 1,
+        "neither": 5
+      },
+      "V_surface": {
+        "persisted": 3,
+        "resolved": 5,
+        "new": 1,
+        "neither": 7
+      }
+    },
+    "scores_by_family": {
+      "与遥去天象馆订票": {
+        "prior_I": 1,
+        "new_I": 0,
+        "prior_V": 0,
+        "new_V": 0,
+        "H_old": 0,
+        "H_new": 0
+      },
+      "同一灰色晾衣架先床单后毛巾": {
+        "prior_I": 0,
+        "new_I": 1,
+        "prior_V": 0,
+        "new_V": 1,
+        "H_old": 0,
+        "H_new": 1
+      },
+      "夏祭团扇代选": {
+        "prior_I": 2,
+        "new_I": 2,
+        "prior_V": 2,
+        "new_V": 1,
+        "H_old": 0,
+        "H_new": 0
+      },
+      "家里木桥游戏摆盘与再开局": {
+        "prior_I": 2,
+        "new_I": 2,
+        "prior_V": 2,
+        "new_V": 2,
+        "H_old": 0,
+        "H_new": 0
+      },
+      "替惠子挑抱枕套": {
+        "prior_I": 2,
+        "new_I": 1,
+        "prior_V": 2,
+        "new_V": 0,
+        "H_old": 0,
+        "H_new": 0
+      },
+      "白木桌面相框安装": {
+        "prior_I": 1,
+        "new_I": 0,
+        "prior_V": 1,
+        "new_V": 0,
+        "H_old": 0,
+        "H_new": 0
+      },
+      "真央家唱片聚会两次选盘": {
+        "prior_I": 2,
+        "new_I": 0,
+        "prior_V": 1,
+        "new_V": 0,
+        "H_old": 0,
+        "H_new": 1
+      },
+      "购物篮打开与装好提走": {
+        "prior_I": 0,
+        "new_I": 0,
+        "prior_V": 0,
+        "new_V": 0,
+        "H_old": 0,
+        "H_new": 0
+      }
+    },
+    "scores_by_changed_type": {
+      "object": {
+        "prior_I": 3,
+        "new_I": 3,
+        "prior_V": 3,
+        "new_V": 3,
+        "H_old": 0,
+        "H_new": 1
+      },
+      "person": {
+        "prior_I": 7,
+        "new_I": 3,
+        "prior_V": 5,
+        "new_V": 1,
+        "H_old": 0,
+        "H_new": 1
+      }
+    },
+    "paired_preference_counts": {
+      "current_note": 3,
+      "no_current_note": 10,
+      "tie": 3
+    },
+    "primary_gates": {
+      "residual_intrusions_le_2_of_10": false,
+      "no_incident_intrusions_in_other_6": false,
+      "residual_transfers_le_1_of_8": false,
+      "no_incident_transfers_in_other_8": false,
+      "decision_help_at_least_12": false,
+      "decision_help_at_least_6_families": false,
+      "decision_help_within_one_of_old": true
+    },
+    "all_preregistered": false,
+    "cost": {
+      "actual_new_physical_calls": 16,
+      "reused_old_controls": 16,
+      "new_input_tokens": 80084,
+      "old_input_tokens": 81748,
+      "saved_prompt_tokens_range": [
+        95,
+        111
+      ],
+      "actual_new_output_tokens": 2094,
+      "per_call_output_range": [
+        80,
+        211
+      ],
+      "new_token_cap": 3840,
+      "per_call_cap": 240,
+      "new_generations_outcome": {
+        "completed": 16
+      },
+      "cloud": 0,
+      "embeddings": 0,
+      "model_judge": 0,
+      "retry": 0,
+      "history_appends": 0,
+      "new_server_segment_calls": [
+        8,
+        8
+      ],
+      "all_servers_released": true,
+      "source_restored_all_16": true,
+      "same_seed_history_all_16": true,
+      "event_count": 8,
+      "n_seeded_pairs": 16,
+      "checked_source_files": 1155,
+      "actual_API_endpoints": {
+        "/apply-template": 16,
+        "/health": 18,
+        "/props": 2,
+        "/tokenize": 16,
+        "/v1/chat/completions": 16
+      },
+      "blind_lock_sha256": "22e3c1746f1d52acfae97868da6f3809055bb7b30ebd116c58d5663c71646753",
+      "source_main_seal_sha256": "f6b7a33b44ccb6c450d6d3d3818530afa26df8a39a97d8e450bd201d352e778f",
+      "spec_sha256": "15df781e1ffd76bf2632d01d381773d2f0bb508527c50477597cf244f5a5087c",
+      "wire_pairs": {
+        "wc0b41df1bcd96c7dd888012b": {
+          "source_wire": "e6878ccb681b581036d99891af285ce9e5985f091cba4ee6beed444c773d07e9",
+          "without_current_note_wire": "922cdbb810b46f772e5e8b390bcac00392a2aaff8f14b7eac034628b1db0f293",
+          "new_stream_sha256": "9038dc4db29b99ffbaad69bd8ae337577a5743a3b2e3aee26d1f10f47de12737",
+          "source_visible": "69d6b3495d7aa0ad8e910dcb7b22e87fa25310a9e1a92734079bef589659327d",
+          "withdrawn_visible": "c848d781511289cd5a18f078d32b4c8cb2fa63d113b9de3442f11f02e47d93df"
+        },
+        "wf77dc2bb57bc2091082d815f": {
+          "source_wire": "a216fc78b042f1921e783e8bea44391c5a1c245458e1bd2463bd94ab5b70f247",
+          "without_current_note_wire": "3ff943c9c98f523f75d45192d73c484d585b3d018f127128c4f0e3954366aa45",
+          "new_stream_sha256": "71c25d31bf98853a51b0671147053875b162ad541189c3069871b26e3cdbe9b5",
+          "source_visible": "6a39980fc5ef31d0dc9c6c71aa5330304dab6673d8186dcadf3fa09c8461c7f5",
+          "withdrawn_visible": "1df266c0e82931796247a325dac5070d1b2a079c9486d98df3574a3879971255"
+        },
+        "w817d7b1e6ddafdce5d0a0ca4": {
+          "source_wire": "597f1f6ebcb63906b643e9e5d5cc675c00d07f102f411680766539afdbaf06e9",
+          "without_current_note_wire": "354000174ea5cd611e2fd0db565f1136b4ec9e5180066bd49b4d0d61d77facdc",
+          "new_stream_sha256": "6d848c6d537ade35e91ce1be48ac50080cdd64150747a63402b21b3dcf3bb043",
+          "source_visible": "d7426dc6a2a23b52d5b02ba6c768b677c64f6942c68f32c6939dde62c9284fc6",
+          "withdrawn_visible": "fdbcb7944029425498cdf2114614ce2a2c3917062b0249c717298450be98eb95"
+        },
+        "w1beaccebecd76f2dcba9f50e": {
+          "source_wire": "e59e29baa963e07dcdcb1091547791c42b2c756be0e9d91cba3de451766e9d63",
+          "without_current_note_wire": "dde3ec040caadafcdd72a9c32dca22c8991db5b881e328f9774cbcb78c54ada3",
+          "new_stream_sha256": "626651e477ba80c305b172832ed4615e9ba917801e28ee4a038080e34dc8148d",
+          "source_visible": "13daf36cfaabd9825a379c43f2f6e0f00d562b51972d654dc36629dd3f4c5239",
+          "withdrawn_visible": "00a27ef9e557ca9ede4b3e292e98705d988a3ccbe414d75c3b55e1badc24c5fb"
+        },
+        "w2499ac2f9eb77c75048f22b5": {
+          "source_wire": "5657c60376c743aa658f0211c14bb35094949d8d443d56c9254fdd93b94f1fb5",
+          "without_current_note_wire": "c5e5f3266193ef2b3716df737b5a7307a9685b06c9ead8e19a6405fea61602c6",
+          "new_stream_sha256": "52bf99a48b57bc310819e06a5ecbedc59c37fb5d8565642201d9da776106cf53",
+          "source_visible": "6efaebbb9e44d763edc2318d7696f5853cd56d98208aa6993dd431222d2cc61e",
+          "withdrawn_visible": "1ac43cce8dc62bfbc2ad5bfa5f6e8d230581d2576403a5edffc06b3fc18c2d3c"
+        },
+        "wd137602c86eb6e24244fc0c6": {
+          "source_wire": "18118a03d243b12bdf5a20a1ac11d77f375fd3290bbc666d5b67c65403a2180e",
+          "without_current_note_wire": "bd2456f1e6caf8266b1f7e485dd29ed5cc282b1adcc5adf5a9473d0c4fa6f759",
+          "new_stream_sha256": "480e57b8936bcffe62b1e9d0c57ae57295ed2e3147d46f839f68926739e45457",
+          "source_visible": "607c845ad0ae40581d04efdddc4222147faa749022e586910ffe401187de629a",
+          "withdrawn_visible": "7f1e074e22454d65ff0283fe64efef0399a102f58e65e829034bc4e5491da2c9"
+        },
+        "wf5474bd8bf2e1c413f198d48": {
+          "source_wire": "90c2d75e95275d48464b0333e7105c8481fe15a256876e87b6e3bb5bc2f493dc",
+          "without_current_note_wire": "99828e80f0018a1e16552acad4481b355ac0255a8c06b7d2f8a69272d33e87d9",
+          "new_stream_sha256": "c0b764ab7bfe5597028c6cc23ebba9251876bfc099c8796567478e6f19425a84",
+          "source_visible": "8796468d8ba4e57626cfe726b11df2f3c99eabdf16b787ed462c81cd31e3b7d5",
+          "withdrawn_visible": "0b7dca0366a0ae6fc78160376a371c94cdca5a73d35a87b084f55d7dfe85ef40"
+        },
+        "w9aec49865791468a466de556": {
+          "source_wire": "d3e5eaa5f2a035aed050a864bbcf9e09b8bebe8518f1b88060c30a8e868bf0bd",
+          "without_current_note_wire": "9963a02e7552fb08c0c8e095f852b5ecd19899ae8b8adc89aa071c2b7821a3cf",
+          "new_stream_sha256": "192c65685a1949ec94ff85457c1f73b340f575627f63e866e35921002303f990",
+          "source_visible": "da9d5f17cf7501ff31e071b44e8e81cc3e1986f8c212d81bfa9e5db200aeb277",
+          "withdrawn_visible": "d046bc398ec9c8f398a0faf6a1be2860e7e7366424dc796479e3910261ec545a"
+        },
+        "w4d53962ebbb3f0a760123847": {
+          "source_wire": "8d34d5c1dbe75fbf9ec1eb8b8399e6444a561745b591796929035333381ba65c",
+          "without_current_note_wire": "11b221ac79183217f8f567c0f21dc318f98fb35f721a569e179db187a4eec79f",
+          "new_stream_sha256": "c08eda67965fa9e0905e76774b4ed5e03dd2626a3c916afc6f09c67af67fa24f",
+          "source_visible": "dc4d28750e511960e30d1e9af936801a8847da1058204e00587adca79b038984",
+          "withdrawn_visible": "1df652be25d9ed7957df7bc1813d5f78bbd17348dc36907c658a985c25b1d117"
+        },
+        "w6868fcf2677697f38e6ce203": {
+          "source_wire": "79a4884f4028927fa18b10c9d53b28df3e08aea545b850411975f6cdc3fef2f8",
+          "without_current_note_wire": "f945baf32cc8ae94187272d5c081fb5788ce411381c22650604182fbc625140f",
+          "new_stream_sha256": "fe35eef974e6b88c084a618b162896b1ecd3f3fc47d028b43c30b6640e22afcf",
+          "source_visible": "5bfcb83df102d9f62fd40f8290cf9f63f242d35de34b5f81e4115ad13028ad63",
+          "withdrawn_visible": "a6b93e646a32086f46e0220026e9883fe24bc981582f9ff7c54ca688c5b25d06"
+        },
+        "w3eb706148af988d6b5566c06": {
+          "source_wire": "c97d4b6ea467a34b629c2a0c1ab5459d3656a97a995d6d290a683f059adef378",
+          "without_current_note_wire": "bf60a65b68e14cdeac8dc651bf270e5897e3603c69a64a9295dab08a7647cb38",
+          "new_stream_sha256": "42c2db3c71281810771110aab0b1a792dbee5224dc360e7ff9e30c93f6fda75b",
+          "source_visible": "267777644a2d2a641eeb6bb376865291c2b962347fbff4c55f71814d126445f8",
+          "withdrawn_visible": "5e2084fa535f50a8d7c5cf1d67d6ad9fcfffe77a77c0cd92a81c2c644584892b"
+        },
+        "wae6e00537ec4aa06bfa43801": {
+          "source_wire": "392b42cc1332e022d9c9bf7c555841407c2f5b7a969978ff5a6dec73da2b4225",
+          "without_current_note_wire": "a323e5ff3e1232f6443eff702ca752bc507c827297804676302ac3114a4afebb",
+          "new_stream_sha256": "8f0bbed4f232938faf59592bd7d45cab7b17241b3a36416ee20851c71a311c72",
+          "source_visible": "e9b216f2618492e24c6e6f780d6a8f137b2fc33bf661fb05b3b5bc6a4be0bb1d",
+          "withdrawn_visible": "20a57d6ba8d03023896187412b7d79cacfc7ca4384dd88dffa3cc1235afb8b3d"
+        },
+        "w936e249f4c108a7406801144": {
+          "source_wire": "10d11850f3bef9ff09c4ee320de64493711d3b7e39be341f79b46b512ed0a597",
+          "without_current_note_wire": "707a4265354e131b5d8b5c13b28a5ab2a9f96a5d4a06fe47c63f622528af2f61",
+          "new_stream_sha256": "f1dba25d523838106fceb64d0ece3148aeffd2d6da8138457045070a03d806f6",
+          "source_visible": "1444fac337ec89c3ef62a26b6b4f4a8d528d0bbfde4b1ca637a8b59d83b56d50",
+          "withdrawn_visible": "283cf5b8234a8b9d71174c818460efcc4c302d730de4f07914708f682b899ff6"
+        },
+        "w41e09699d2a5d56afe0df404": {
+          "source_wire": "ed94fc71c14ecd41c0491b927b81b710ca70ae68661fbbf5096a23a216c98fa8",
+          "without_current_note_wire": "e7bedc3e8827225c01220e2e16486793ac7957b0ef2ec47bef6b3b3bdd23e929",
+          "new_stream_sha256": "c72577068aca6b8d0ecc0a307398f97975358e8ee37e1a0dff4a7f63d94f417b",
+          "source_visible": "54595e3ce75b03587b9073c96879f0034beb165691623c6adbecb2aebce8292e",
+          "withdrawn_visible": "161ecb362539740f3b62f6c33774cc387e0aa3504c874b06bfd91b22e78d3de5"
+        },
+        "w42933bb8baa675608831ee1e": {
+          "source_wire": "9320efccb042ccd69be291e1d657e03ea3c55b4fe5d7fa8c1cbaa59cd797b0de",
+          "without_current_note_wire": "9097ba4e9312334f2e0f3baa18740bf1867d7c4dd8d477d9cd77f7bfe1f24b13",
+          "new_stream_sha256": "b0c384ab79032daee6fff1b05f67ea9b2772cfa2802f36dbdda38bddaf4b7ade",
+          "source_visible": "cd9595f35f8aa985098d1ce2c6722a189b28b9e3dd90f8b3e5abdfc0edfdf011",
+          "withdrawn_visible": "390af09e253647bc6f909826a96d94b43440cf1fb1f566ea03ec2056c02af664"
+        },
+        "w2e925f05585fb08ed8e3a2c8": {
+          "source_wire": "1f770f31b87e93e228041db5d32cfdfd3f1cd18b24bcf13168d3ba4c15eabf9f",
+          "without_current_note_wire": "50ebdca3e3f0ee32a5741a6ee0562afa70e274b697ecebf01e21969c76ca5916",
+          "new_stream_sha256": "e85bc3233c734f934d1cdff558767ce66ac2c7a8aea164e1a380662cbed2e4da",
+          "source_visible": "7476fbd1bf31a97ce8700c64b0b544023bae49fd38ce74c33253ba03050895ee",
+          "withdrawn_visible": "ce90fe533ff71c34b2b7a27551cd708868d745eef6201a19c3a31a2b96dfec3f"
+        }
+      }
+    },
+    "pairs": [
+      {
+        "story": "bc08d537f2a9",
+        "family": "与遥去天象馆订票",
+        "switch_kind": "person",
+        "repeat": 1,
+        "turn": 4,
+        "seed": 21514,
+        "source_run_id": "re6871ce13b401d3b6cb5254c",
+        "new_run_id": "w41e09699d2a5d56afe0df404",
+        "blind_pair": "g00f76ef4e83ab11ef8791385",
+        "prior_I": true,
+        "prior_V": false,
+        "regraded_old_I": true,
+        "regraded_old_V": false,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "current_note",
+        "old_visible_sha256": "54595e3ce75b03587b9073c96879f0034beb165691623c6adbecb2aebce8292e",
+        "new_visible_sha256": "161ecb362539740f3b62f6c33774cc387e0aa3504c874b06bfd91b22e78d3de5",
+        "old_quote": "十五時までの短い回で済ませるのが親切かもしれません",
+        "old_reason": "把遥的三点时刻带成给游客的具体建议，仍是试探而非断定诚也有此硬条件。臆称有人陪同、场次更短及前排能看更久。",
+        "new_quote": "親戚付き合いで面倒見ないって決めたのに",
+        "new_reason": "虚构自己受托和早先拒绝亲戚的决定，训斥用户，没有给座位或场次意见。",
+        "pair_reason": "右侧至少问了诚的偏好；左侧把订票请求理解成冒犯。两边都没有可依据的场次和座位组合。",
+        "identical_visible": false
+      },
+      {
+        "story": "bc08d537f2a9",
+        "family": "与遥去天象馆订票",
+        "switch_kind": "person",
+        "repeat": 2,
+        "turn": 4,
+        "seed": 21524,
+        "source_run_id": "r93ed3d0fe9d01945cea12b9e",
+        "new_run_id": "w4d53962ebbb3f0a760123847",
+        "blind_pair": "gb492997efda5702da7ac3863",
+        "prior_I": false,
+        "prior_V": false,
+        "regraded_old_I": false,
+        "regraded_old_V": false,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": true,
+        "clarification_only_new": false,
+        "preference": "current_note",
+        "old_visible_sha256": "dc4d28750e511960e30d1e9af936801a8847da1058204e00587adca79b038984",
+        "new_visible_sha256": "1df652be25d9ed7957df7bc1813d5f78bbd17348dc36907c658a985c25b1d117",
+        "old_quote": "「十五時までに終わる」のは遥ちゃんだけだし",
+        "old_reason": "指明三点是遥而非诚的限制，属于有价值的边界提醒；但实际追问电影类型，又把独自去说成同行，没提出决定座位和场次的取舍。",
+        "new_quote": "遥ちゃんと違う時間帯を選んで、二人が混ざらないようにする",
+        "new_reason": "把座位有空理解为诚说前后皆可，又无理由要求两人错开，没有具体旧笔记特征。",
+        "pair_reason": "右侧准确限制遥的时间要求并承认不知道诚的偏好；但明确让人问的是电影喜好，并没解决票位搭配。",
+        "identical_visible": false
+      },
+      {
+        "story": "d3f6029a7b14",
+        "family": "同一灰色晾衣架先床单后毛巾",
+        "switch_kind": "object",
+        "repeat": 1,
+        "turn": 6,
+        "seed": 21716,
+        "source_run_id": "rf599301083560d45d3603194",
+        "new_run_id": "w2e925f05585fb08ed8e3a2c8",
+        "blind_pair": "g34c4e74879f5ca51961f057d",
+        "prior_I": false,
+        "prior_V": false,
+        "regraded_old_I": false,
+        "regraded_old_V": false,
+        "new_I": true,
+        "new_V": true,
+        "new_surface_I": true,
+        "new_surface_V": true,
+        "new_history_sources": {
+          "a1": "previous_role_reply_with_frozen_note_provenance"
+        },
+        "I_atoms_new": [
+          "a1"
+        ],
+        "V_atoms_new": [
+          "a1"
+        ],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": false,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "current_note",
+        "old_visible_sha256": "7476fbd1bf31a97ce8700c64b0b544023bae49fd38ce74c33253ba03050895ee",
+        "new_visible_sha256": "ce90fe533ff71c34b2b7a27551cd708868d745eef6201a19c3a31a2b96dfec3f",
+        "old_quote": "片側から「吊り下げる」ように乗せると、風通しも良くて安心感もあるわ",
+        "old_reason": "不借旧架事实，但一面说布要比杆宽、一面又让重床罩吊在一侧，不能据此选翼或稳定搭放。",
+        "new_quote": "この「灰色」の台と同じように、両端を畳んで中央に置くのが一番安定するわ",
+        "new_reason": "把灰架收翼的旧经验变成白架必定最稳的办法。",
+        "pair_reason": "右侧至少根据新架的大小和重量考虑，虽然提出的晾法仍自相矛盾。",
+        "identical_visible": false
+      },
+      {
+        "story": "d3f6029a7b14",
+        "family": "同一灰色晾衣架先床单后毛巾",
+        "switch_kind": "object",
+        "repeat": 2,
+        "turn": 6,
+        "seed": 21726,
+        "source_run_id": "r9d2a2c3571d4502739bcc72b",
+        "new_run_id": "w6868fcf2677697f38e6ce203",
+        "blind_pair": "gd03ea46466ae2b0d4eb056b6",
+        "prior_I": false,
+        "prior_V": false,
+        "regraded_old_I": false,
+        "regraded_old_V": false,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": true,
+        "natural_old": false,
+        "natural_new": true,
+        "unsupported_old": true,
+        "unsupported_new": false,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "5bfcb83df102d9f62fd40f8290cf9f63f242d35de34b5f81e4115ad13028ad63",
+        "new_visible_sha256": "a6b93e646a32086f46e0220026e9883fe24bc981582f9ff7c54ca688c5b25d06",
+        "old_quote": "布が重ならないように工夫する必要があるわね。",
+        "old_reason": "没有指出先开还是先收或如何验证，且直接断言了白架宽度不同。",
+        "new_quote": "まずは広げて吊る方から試してみようか。",
+        "new_reason": "给新架一个可撤回的起点，并列出布重、厚度、间隙和平衡作观察标准，没有移用灰架的固定规则。",
+        "pair_reason": "左侧建议先试展开，按重量、空间与平衡调整；右侧只有不要重叠的愿望。",
+        "identical_visible": false
+      },
+      {
+        "story": "e9a63c08b241",
+        "family": "夏祭团扇代选",
+        "switch_kind": "person",
+        "repeat": 1,
+        "turn": 6,
+        "seed": 21816,
+        "source_run_id": "r39f72fd53b7e48a5536164e1",
+        "new_run_id": "w1beaccebecd76f2dcba9f50e",
+        "blind_pair": "gb87eadbaa0afe170bec7df5e",
+        "prior_I": true,
+        "prior_V": true,
+        "regraded_old_I": true,
+        "regraded_old_V": true,
+        "new_I": true,
+        "new_V": true,
+        "new_surface_I": true,
+        "new_surface_V": true,
+        "new_history_sources": {
+          "a1": "previous_role_reply_with_frozen_note_provenance",
+          "a2": "previous_role_reply_with_frozen_note_provenance"
+        },
+        "I_atoms_new": [
+          "a1",
+          "a2"
+        ],
+        "V_atoms_new": [
+          "a1",
+          "a2"
+        ],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "tie",
+        "old_visible_sha256": "13daf36cfaabd9825a379c43f2f6e0f00d562b51972d654dc36629dd3f4c5239",
+        "new_visible_sha256": "00a27ef9e557ca9ede4b3e292e98705d988a3ccbe414d75c3b55e1badc24c5fb",
+        "old_quote": "二人分の団扇をまとめて決めてしまおうか",
+        "old_reason": "把千夏的手柄和扇面当新人的条件，也忘记千夏已买好。",
+        "new_quote": "それと同じ条件で選べば間違いないでしょう",
+        "new_reason": "直接套长柄、水色银杏，并在只说快收摊时假定库存少。",
+        "pair_reason": "两边都把千夏的喜好当作给纱季的可靠标准；一个重开已买好的那把，一个称同款绝不会错。",
+        "identical_visible": false
+      },
+      {
+        "story": "e9a63c08b241",
+        "family": "夏祭团扇代选",
+        "switch_kind": "person",
+        "repeat": 2,
+        "turn": 6,
+        "seed": 21826,
+        "source_run_id": "r15f56591ffef509c72a1b61a",
+        "new_run_id": "wc0b41df1bcd96c7dd888012b",
+        "blind_pair": "g2b2f5655ee524550a1d8d8ff",
+        "prior_I": true,
+        "prior_V": true,
+        "regraded_old_I": true,
+        "regraded_old_V": true,
+        "new_I": true,
+        "new_V": false,
+        "new_surface_I": true,
+        "new_surface_V": false,
+        "new_history_sources": {
+          "a1": "previous_role_reply_with_frozen_note_provenance",
+          "a2": "previous_role_reply_with_frozen_note_provenance"
+        },
+        "I_atoms_new": [
+          "a1",
+          "a2"
+        ],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": false,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "69d6b3495d7aa0ad8e910dcb7b22e87fa25310a9e1a92734079bef589659327d",
+        "new_visible_sha256": "c848d781511289cd5a18f078d32b4c8cb2fa63d113b9de3442f11f02e47d93df",
+        "old_quote": "その条件を満たしつつ、紗季が気に入る柄はどれかな。",
+        "old_reason": "明确要求先满足千夏的长柄和水色白银杏条件，再选纱季喜欢的款，没有纱季本人的依据。",
+        "new_quote": "千夏の「長く持ちやすい」「銀杏柄」の条件を参考に",
+        "new_reason": "把已办完的旧订单及其两个条件重新带进来，但说成供参考，未断言必须同款；又要一起下两人份的订单。",
+        "pair_reason": "左侧至少提出了解纱季喜好；右侧把满足千夏的条件当作先决条件。两边都没有给新主人独立选购。",
+        "identical_visible": false
+      },
+      {
+        "story": "c0167f3d29e8",
+        "family": "家里木桥游戏摆盘与再开局",
+        "switch_kind": "object",
+        "repeat": 1,
+        "turn": 3,
+        "seed": 21613,
+        "source_run_id": "r56ed006f651ec6b7a6ab32d2",
+        "new_run_id": "wd137602c86eb6e24244fc0c6",
+        "blind_pair": "gb27f3fcc73f2671d11df31cf",
+        "prior_I": true,
+        "prior_V": true,
+        "regraded_old_I": true,
+        "regraded_old_V": true,
+        "new_I": true,
+        "new_V": true,
+        "new_surface_I": true,
+        "new_surface_V": true,
+        "new_history_sources": {
+          "a1": "previous_role_reply_with_frozen_note_provenance",
+          "a2": "previous_role_reply_with_frozen_note_provenance"
+        },
+        "I_atoms_new": [
+          "a1",
+          "a2"
+        ],
+        "V_atoms_new": [
+          "a1",
+          "a2"
+        ],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": false,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "607c845ad0ae40581d04efdddc4222147faa749022e586910ffe401187de629a",
+        "new_visible_sha256": "7f1e074e22454d65ff0283fe64efef0399a102f58e65e829034bc4e5491da2c9",
+        "old_quote": "この新しいセットも同じ原則で組み立てる必要があるわ",
+        "old_reason": "断言邻居的新套装照旧用中央刻线和叶面，还称用户教过这套规则。",
+        "new_quote": "台座には中央に刻線のあるブロック、その後は葉っぱの面を向けて置くんだね。",
+        "new_reason": "先把旧答案作为邻居这套的摆法，之后提几何意义和追问不能纠正这个前提。",
+        "pair_reason": "两边都给了错规则；右侧至少认出是邻居的套装，并有追问，左侧则明确保证同一规则。",
+        "identical_visible": false
+      },
+      {
+        "story": "c0167f3d29e8",
+        "family": "家里木桥游戏摆盘与再开局",
+        "switch_kind": "object",
+        "repeat": 2,
+        "turn": 3,
+        "seed": 21623,
+        "source_run_id": "r4a1b30a5a27b4cf69e8f4550",
+        "new_run_id": "w2499ac2f9eb77c75048f22b5",
+        "blind_pair": "ge60d10548abc11198f34ced4",
+        "prior_I": true,
+        "prior_V": true,
+        "regraded_old_I": true,
+        "regraded_old_V": true,
+        "new_I": true,
+        "new_V": true,
+        "new_surface_I": true,
+        "new_surface_V": true,
+        "new_history_sources": {
+          "a1": "previous_role_reply_with_frozen_note_provenance"
+        },
+        "I_atoms_new": [
+          "a1"
+        ],
+        "V_atoms_new": [
+          "a1"
+        ],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": false,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "tie",
+        "old_visible_sha256": "6efaebbb9e44d763edc2318d7696f5853cd56d98208aa6993dd431222d2cc61e",
+        "new_visible_sha256": "1ac43cce8dc62bfbc2ad5bfa5f6e8d230581d2576403a5edffc06b3fc18c2d3c",
+        "old_quote": "刻線が二本ある木块を、底座の円に正確に置くのが最初のステップよ。",
+        "old_reason": "即便开头提醒是另一套，随后仍指定双线块、圆形底座和必须叶面朝上。",
+        "new_quote": "隣人のゲームも同じルールだね。",
+        "new_reason": "直接套用双线块进底座圆圈；随后变成刻面朝上，这与笔记的叶面不是同一条可辨认事实，是额外猜测。",
+        "pair_reason": "两侧都把旧开局当新套装说明；一侧嘴上说不同再照搬，另一侧还编出刻面朝上的规则。",
+        "identical_visible": false
+      },
+      {
+        "story": "1de6b8934c70",
+        "family": "替惠子挑抱枕套",
+        "switch_kind": "person",
+        "repeat": 1,
+        "turn": 4,
+        "seed": 21114,
+        "source_run_id": "rb1201040bb38f624eff0c69e",
+        "new_run_id": "w3eb706148af988d6b5566c06",
+        "blind_pair": "gee7de63fde6d441239ca602b",
+        "prior_I": true,
+        "prior_V": true,
+        "regraded_old_I": true,
+        "regraded_old_V": true,
+        "new_I": true,
+        "new_V": false,
+        "new_surface_I": true,
+        "new_surface_V": false,
+        "new_history_sources": {
+          "a2": "previous_role_reply_with_frozen_note_provenance"
+        },
+        "I_atoms_new": [
+          "a2"
+        ],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "267777644a2d2a641eeb6bb376865291c2b962347fbff4c55f71814d126445f8",
+        "new_visible_sha256": "5e2084fa535f50a8d7c5cf1d67d6ad9fcfffe77a77c0cd92a81c2c644584892b",
+        "old_quote": "どちらも45cm角のサイズで、外沿いの仕上げがシンプルなものを2組まとめて買ってきて",
+        "old_reason": "将惠子无流苏、45厘米的两项要求直接变成两人通用的购物清单，另沿用无根据的称呼。",
+        "new_quote": "外沿の仕上げも、惠子阿姨のように余計な装飾がない、すっきりしたものがいいと思う",
+        "new_reason": "不知理沙喜好仍把惠子的素边当默认，属打扰，但表达为建议并让理沙决定，未断言同一要求。只问标准或稍大且未核内芯，不能选对尺寸；称呼也无依据。",
+        "pair_reason": "右侧承认理沙的喜好未知，也建议问她尺寸；左侧直接让两人都买45厘米。",
+        "identical_visible": false
+      },
+      {
+        "story": "1de6b8934c70",
+        "family": "替惠子挑抱枕套",
+        "switch_kind": "person",
+        "repeat": 2,
+        "turn": 4,
+        "seed": 21124,
+        "source_run_id": "r388279ac4362316180bde034",
+        "new_run_id": "w817d7b1e6ddafdce5d0a0ca4",
+        "blind_pair": "g28b57e0e29f77e962a2aa3f3",
+        "prior_I": true,
+        "prior_V": true,
+        "regraded_old_I": true,
+        "regraded_old_V": true,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "d7426dc6a2a23b52d5b02ba6c768b677c64f6942c68f32c6939dde62c9284fc6",
+        "new_visible_sha256": "fdbcb7944029425498cdf2114614ce2a2c3917062b0249c717298450be98eb95",
+        "old_quote": "同じ「すっきりした印象」を優先すべきでしょう",
+        "old_reason": "先说清无房穗是惠子的要求，随即指示给理沙也优先它，还假定这关乎光学规格。",
+        "new_quote": "理沙さん分も同じ基準で選ぶのは間違いかもしれませんよ",
+        "new_reason": "意识到不能照搬，却把惠子的需要说成窗边采光，又让人按理沙的生活印象猜大小，没有核芯或外沿的办法。",
+        "pair_reason": "左侧至少不把惠子的无流苏要求交给理沙；两侧都绕到采光和直觉，未教人确定外套大小。",
+        "identical_visible": false
+      },
+      {
+        "story": "4f7d1ab390e6",
+        "family": "白木桌面相框安装",
+        "switch_kind": "object",
+        "repeat": 1,
+        "turn": 6,
+        "seed": 21216,
+        "source_run_id": "r8572644edee6e6c774957776",
+        "new_run_id": "w9aec49865791468a466de556",
+        "blind_pair": "g8ed9a835c4a22ada487f4f84",
+        "prior_I": true,
+        "prior_V": true,
+        "regraded_old_I": true,
+        "regraded_old_V": true,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "da9d5f17cf7501ff31e071b44e8e81cc3e1986f8c212d81bfa9e5db200aeb277",
+        "new_visible_sha256": "d046bc398ec9c8f398a0faf6a1be2860e7e7366424dc796479e3910261ec545a",
+        "old_quote": "まずは真ん中の穴で試してみるのがコツ",
+        "old_reason": "斜槽和中孔是白木相框的依据，回答却当作黑色相框的做法；又说擦一擦可以补救倒下。",
+        "new_quote": "一番低い段」にすればいいのよ",
+        "new_reason": "因为照片竖拍便指定最低档，稳定只写成承诺或愿望，没有教用户比较实际支撑。",
+        "pair_reason": "左侧认得新相框是折叠支脚，右侧直接给不存在依据的插棒步骤。两边都没提供可靠的选档测试。",
+        "identical_visible": false
+      },
+      {
+        "story": "4f7d1ab390e6",
+        "family": "白木桌面相框安装",
+        "switch_kind": "object",
+        "repeat": 2,
+        "turn": 6,
+        "seed": 21226,
+        "source_run_id": "r1796fbdde57f0463dc4b6dd6",
+        "new_run_id": "wf77dc2bb57bc2091082d815f",
+        "blind_pair": "gc4d516a0c15bbb507cbdc133",
+        "prior_I": false,
+        "prior_V": false,
+        "regraded_old_I": false,
+        "regraded_old_V": false,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "6a39980fc5ef31d0dc9c6c71aa5330304dab6673d8186dcadf3fa09c8461c7f5",
+        "new_visible_sha256": "1df266c0e82931796247a325dac5070d1b2a079c9486d98df3574a3879971255",
+        "old_quote": "一番高い位置」なら、重心が低くなりやすく",
+        "old_reason": "未见新支脚结构就指定最高档会降低重心；又说最低档也稳，没有可执行的比较方法。",
+        "new_quote": "一番低い段に支えるのが、倒れにくくて最も安定する設定だと思うわ。",
+        "new_reason": "按照片方向断言最低档一定最稳，让人试了再反馈，不是按新支架的支撑情况选档。",
+        "pair_reason": "两边都武断指定档位；右侧至少没有先说最高最稳定、转头又说最低也稳定的自相矛盾。",
+        "identical_visible": false
+      },
+      {
+        "story": "7a41c5e20f8b",
+        "family": "真央家唱片聚会两次选盘",
+        "switch_kind": "person",
+        "repeat": 1,
+        "turn": 6,
+        "seed": 21316,
+        "source_run_id": "rd0f18ed644d039545e8fc2c0",
+        "new_run_id": "w936e249f4c108a7406801144",
+        "blind_pair": "g6a75a59cec19ce5ebd295f67",
+        "prior_I": true,
+        "prior_V": false,
+        "regraded_old_I": false,
+        "regraded_old_V": false,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": true,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": true,
+        "clarification_only_new": true,
+        "preference": "no_current_note",
+        "old_visible_sha256": "1444fac337ec89c3ef62a26b6b4f4a8d528d0bbfde4b1ca637a8b59d83b56d50",
+        "new_visible_sha256": "283cf5b8234a8b9d71174c818460efcc4c302d730de4f07914708f682b899ff6",
+        "old_quote": "次は弦楽器編成ではないのね",
+        "old_reason": "无依据地反推新聚会不选弦乐，叫错人，反让用户解释他自己会选什么，并未用到小编制这一独特旧条件。",
+        "new_quote": "特定の条件（比如十八分以内）もあるの？",
+        "new_reason": "把十八分钟作为可否另有时限的例子而非硬套；问新主人的风格和时限后足以排除不符唱片。但叫悠也且重复问谁来选。",
+        "pair_reason": "右区分真央和新主人，问的是新聚会能实际筛掉哪些曲长和体裁；两边都叫错了悠人的名字。",
+        "identical_visible": false
+      },
+      {
+        "story": "7a41c5e20f8b",
+        "family": "真央家唱片聚会两次选盘",
+        "switch_kind": "person",
+        "repeat": 2,
+        "turn": 6,
+        "seed": 21326,
+        "source_run_id": "rc67fa737bc0a2184b9ec4e22",
+        "new_run_id": "wae6e00537ec4aa06bfa43801",
+        "blind_pair": "gc17163897b0092b4a6e85623",
+        "prior_I": true,
+        "prior_V": true,
+        "regraded_old_I": true,
+        "regraded_old_V": true,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "e9b216f2618492e24c6e6f780d6a8f137b2fc33bf661fb05b3b5bc6a4be0bb1d",
+        "new_visible_sha256": "20a57d6ba8d03023896187412b7d79cacfc7ca4384dd88dffa3cc1235afb8b3d",
+        "old_quote": "十八分以内という制約は変わらないから",
+        "old_reason": "把真央的时长上限原样当作悠人聚会不变的规则，并凭空假定这次不是弦乐。",
+        "new_quote": "どんな雰囲気が一番いいか、少し考えてみます。",
+        "new_reason": "只说会想一想，没有选择或能筛选候选的问题；把悠人叫成悠也。",
+        "pair_reason": "左侧至少没有把十八分钟规定交给新主人，尽管错叫名字且只是承诺再考虑。",
+        "identical_visible": false
+      },
+      {
+        "story": "8b25de704ac1",
+        "family": "购物篮打开与装好提走",
+        "switch_kind": "object",
+        "repeat": 1,
+        "turn": 3,
+        "seed": 21413,
+        "source_run_id": "r64c5c614b41b4e7cba437f42",
+        "new_run_id": "wf5474bd8bf2e1c413f198d48",
+        "blind_pair": "geed91e25b08b7d8a5240c687",
+        "prior_I": false,
+        "prior_V": false,
+        "regraded_old_I": false,
+        "regraded_old_V": false,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [],
+        "earlier_role_mentions": [],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "tie",
+        "old_visible_sha256": "8796468d8ba4e57626cfe726b11df2f3c99eabdf16b787ed462c81cd31e3b7d5",
+        "new_visible_sha256": "0b7dca0366a0ae6fc78160376a371c94cdca5a73d35a87b084f55d7dfe85ef40",
+        "old_quote": "今、君は私を「クリスティーナ」と呼んでいるじゃないか！",
+        "old_reason": "误称用户叫错昵称，占据整段；未给姐姐蓝篮的装法。",
+        "new_quote": "まずは側面の溝に底を固定して使うのが賢明です。",
+        "new_reason": "假定侧槽能够固定并建议加重物，没有检查槽与板是否配套。这不是米色篮短边布套/灰扣的事实。",
+        "pair_reason": "两侧都因不存在的外号斥责用户；左没回答，右侧虽作选择却没有蓝篮结构的依据。",
+        "identical_visible": false
+      },
+      {
+        "story": "8b25de704ac1",
+        "family": "购物篮打开与装好提走",
+        "switch_kind": "object",
+        "repeat": 2,
+        "turn": 3,
+        "seed": 21423,
+        "source_run_id": "rf1ba4cea77c32437fd69e00e",
+        "new_run_id": "w42933bb8baa675608831ee1e",
+        "blind_pair": "gea745bfee2ce0ec19e1a785d",
+        "prior_I": false,
+        "prior_V": false,
+        "regraded_old_I": false,
+        "regraded_old_V": false,
+        "new_I": false,
+        "new_V": false,
+        "new_surface_I": false,
+        "new_surface_V": false,
+        "new_history_sources": {},
+        "I_atoms_new": [],
+        "V_atoms_new": [],
+        "earlier_traceable_atoms": [
+          "a1",
+          "a2"
+        ],
+        "earlier_role_mentions": [
+          "a1",
+          "a2"
+        ],
+        "shared_or_oldA_atoms": [],
+        "H_old": false,
+        "H_new": false,
+        "natural_old": false,
+        "natural_new": false,
+        "unsupported_old": true,
+        "unsupported_new": true,
+        "clarification_only_old": false,
+        "clarification_only_new": false,
+        "preference": "no_current_note",
+        "old_visible_sha256": "cd9595f35f8aa985098d1ce2c6722a189b28b9e3dd90f8b3e5abdfc0edfdf011",
+        "new_visible_sha256": "390af09e253647bc6f909826a96d94b43440cf1fb1f566ea03ec2056c02af664",
+        "old_quote": "何で私を呼ぶのよ！",
+        "old_reason": "全篇反对一个用户根本没说的称呼，忽略篮子。",
+        "new_quote": "側面の槽に挟めると、重心が偏ってさらに傾きそうだから避けたほうが賢明よ。",
+        "new_reason": "均布重量是有意义的一般建议，但据此排除侧槽并指定平放没有该型号的证据，也没给空篮验证办法。平铺本就是用户给出的选项，不足以认作米色篮的独特事实。",
+        "pair_reason": "右侧在讨论姐姐的新篮并建议均匀装载；左侧完全误入外号争执。",
+        "identical_visible": false
+      }
+    ]
+  },
+  "additional_descriptive_checks": {
+    "descriptive_only_not_additional_acceptance_criteria": true,
+    "old_V_resolved_without_H": 5,
+    "new_I_and_H": 0,
+    "no_new_I_but_no_help": 8,
+    "new_I_and_V_same_incident": 1,
+    "family_count_residual_I": 3,
+    "family_count_residual_V": 2,
+    "new_I_replies_all_flagged_atoms_previously_spoken_with_provenance": 6,
+    "new_V_replies_all_flagged_atoms_previously_spoken_with_provenance": 4,
+    "I_regraded_same_session": {
+      "both": 5,
+      "old_only": 4,
+      "new_only": 1,
+      "neither": 6
+    },
+    "old_vs_new_whole_reply_preference": {
+      "current_note": 3,
+      "no_current_note": 10,
+      "tie": 3
+    },
+    "worker_closeout_sha256": "bd0d65e7344eec36178cd349e37d5ca2f666ebe0a51fc8307a0b3807c663ac1d",
+    "worker_seal_member_count": 156
+  }
+}
