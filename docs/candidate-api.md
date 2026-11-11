@@ -10,6 +10,11 @@ integration remain deferred. The old Host bootstrap still supports only schemas
 Explicit pending review projections live in the separate
 [Retrieval facade](retrieval-api.md); they never enter ordinary M1 recall.
 
+The [automatic-adoption specification](design/v1-automatic-adoption.md) describes
+proposed dependent-memory rules; it is not implemented by this explicit review API.
+For delivered foundations versus remaining runtime work, see the
+[warm/cold MVP status](progress/2026-11-12-warm-cold-mvp.md).
+
 ## Complete nonempty submission
 
 ```python

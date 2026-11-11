@@ -1,4 +1,4 @@
-# Committed-source maintenance (local schema 5)
+# Committed-source maintenance (local schema 6)
 
 This unreleased foundation adds a content-free source ledger and manually driven
 formation tasks to the same SQLite database as M1. Package version remains
@@ -6,7 +6,7 @@ formation tasks to the same SQLite database as M1. Package version remains
 facades; see [candidate-api.md](candidate-api.md) and
 [retrieval-api.md](retrieval-api.md). No automatic formation, model client,
 scheduler, background thread or Amadeus integration is provided. Existing
-Host bootstrap supports only schemas 1/2; do not connect it to schema 3/4/5 without
+Host bootstrap supports only schemas 1/2; do not connect it to schema 3/4/5/6 without
 a separate reviewed Host change. No production memory database was migrated.
 
 ## Host contract and source feed
