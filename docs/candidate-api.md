@@ -1,17 +1,20 @@
-# Candidate commit and explicit review (local unreleased schema 6)
+# Candidate commit, review and dependent publication (local unreleased schema 7)
 
 `Candidates(store)` stores unreviewed proposals separately from explicit M1
 memories. It shares the existing owner, connection, RLock, transactions, source
 read sets, attempt accounting and managed cleanup. Package version remains
 0.1.3. The trusted Host can explicitly accept or reject one displayed proposal.
-Automatic adoption/merge, M1 replacement, a model client and production
+The separate `publish_derived` endpoint executes a trusted Host's approved policy
+decision; see [derived-api.md](derived-api.md). Automatic execution, semantic
+adoption qualification, merging, M1 replacement, model clients and production
 integration remain deferred. The old Host bootstrap still supports only schemas
-1/2 and must not be connected to schema 6.
+1/2 and must not be connected to schema 7.
 Explicit pending review projections live in the separate
 [Retrieval facade](retrieval-api.md); they never enter ordinary M1 recall.
 
 The [automatic-adoption specification](design/v1-automatic-adoption.md) describes
-proposed dependent-memory rules; it is not implemented by this explicit review API.
+the broader dependent-memory contract. Schema7 supplies its first mechanical
+publication/lifecycle slice, without implementing semantic adoption policy.
 For delivered foundations versus remaining runtime work, see the
 [warm/cold MVP status](progress/2026-11-12-warm-cold-mvp.md).
 
@@ -285,3 +288,34 @@ readers leave durable cleanup_pending; a new owner retries cleanup. This covers
 managed SQLite/WAL bytes, not Host backups, previously returned objects or whole
 storage-media erasure. No credentials, model/network requests, second database,
 task DSL, background loop or transaction callbacks are introduced.
+
+
+## Schema7 dependent publication
+
+The separate `publish_derived` API executes an already approved Host policy
+decision without calling `accept`, creating a user receipt or certifying a
+candidate kind. It checks immutable stream/pipeline approval and generation,
+the entire current formation input snapshot, source derived-use capabilities,
+and known output-parent purpose/scope restrictions. One authoritative M1 body
+is published; candidate state becomes `published` and its pending body/cache
+and submission fingerprint are cleared. `review_state` still describes user
+review only; use `state` for publication lifecycle. Unified operation replay is
+metadata-only, scope-checked and cannot restore a tombstone.
+
+Ordinary source changes follow published candidates' necessary evidence;
+privacy follows full read sets. Source derived-only permission revocation
+selects published dependent items by their adopted masks and preserves direct
+pending explicit review material. Policy adoption revocation leaves formation
+reservations/pending review and independent policies intact. Old automatic
+publication must fail full snapshot/generation checks; a new Host decision may
+use current approval with a still-legal pending candidate. Terminal published or
+invalidated candidates cannot publish again.
+
+Dependent cleanup reaches registered Host outputs and downstream candidates,
+preserves normal/privacy meaning across edges, and traverses old tombstones on
+later privacy withdrawal. It never retires other valid inputs or co-used
+explicit memories. User correction produces an independent explicit successor;
+forget previews automatic dependent cascade separately from explicit assets
+requiring confirmation. The full scope, migration and purpose contract is in
+[derived-api.md](derived-api.md), with rationale in
+[dependent lifecycle](design/v1-dependent-memory-lifecycle.md).

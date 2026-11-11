@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,6);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,7);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS memories (
     scope_kind TEXT NOT NULL CHECK(scope_kind IN ('character','project','shared')),
     character_id TEXT,
     project_id TEXT,
-    text TEXT NOT NULL,
+    text TEXT,
     kind TEXT NOT NULL,
     condition_text TEXT,
     state TEXT NOT NULL CHECK(state IN ('active','superseded','retracted')),
@@ -23,7 +23,15 @@ CREATE TABLE IF NOT EXISTS memories (
     updated_at_ms INTEGER NOT NULL,
     index_state TEXT NOT NULL CHECK(index_state IN ('pending','ready','failed')),
     index_version TEXT,
-    index_error TEXT
+    index_error TEXT,
+    retention TEXT NOT NULL DEFAULT 'explicit' CHECK(retention IN ('explicit','dependent')),
+    invalid_reason TEXT,
+    use_mask INTEGER NOT NULL DEFAULT 3 CHECK(use_mask BETWEEN 0 AND 3),
+    authorization_id TEXT REFERENCES derived_authorizations(authorization_id),
+    authorization_generation INTEGER,
+    CHECK((retention='explicit' AND text IS NOT NULL AND invalid_reason IS NULL AND authorization_id IS NULL AND authorization_generation IS NULL)
+       OR (retention='dependent' AND authorization_id IS NOT NULL AND authorization_generation IS NOT NULL AND use_mask>0
+           AND ((invalid_reason IS NULL AND text IS NOT NULL) OR (invalid_reason IS NOT NULL AND text IS NULL AND condition_text IS NULL))))
 );
 CREATE INDEX IF NOT EXISTS memory_scope ON memories(user_id,character_id,project_id,state);
 CREATE INDEX IF NOT EXISTS memory_root ON memories(root_id);
@@ -43,6 +51,7 @@ CREATE TABLE IF NOT EXISTS origins (
        OR (candidate_id IS NOT NULL AND namespace IS NULL AND record_key IS NULL AND revision IS NULL AND start_cp IS NULL AND end_cp IS NULL))
 );
 CREATE INDEX IF NOT EXISTS origins_source ON origins(namespace,record_key,revision,memory_id);
+CREATE INDEX IF NOT EXISTS origins_candidate ON origins(candidate_id,memory_id) WHERE candidate_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS operations (
     user_id TEXT NOT NULL,
     operation_id TEXT NOT NULL,
@@ -133,6 +142,7 @@ CREATE TABLE IF NOT EXISTS source_states (
     recorded_at_ms INTEGER,
     state_version INTEGER NOT NULL,
     lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1)),
+    derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3),
     PRIMARY KEY(namespace,record_key)
 );
 CREATE INDEX IF NOT EXISTS source_states_stream ON source_states(stream_id,action,lookup_allowed);
@@ -148,6 +158,7 @@ CREATE TABLE IF NOT EXISTS source_changes (
     recorded_at_ms INTEGER,
     state_version INTEGER NOT NULL,
     lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1)),
+    derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3),
     PRIMARY KEY(stream_id,position)
 );
 CREATE TABLE IF NOT EXISTS formation_cursors (
@@ -238,13 +249,13 @@ CREATE TABLE IF NOT EXISTS candidates (
     condition_text TEXT,
     created_at_ms INTEGER NOT NULL,
     row_version INTEGER NOT NULL DEFAULT 1,
-    state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','invalidated','accepted','rejected')),
+    state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','invalidated','accepted','rejected','published')),
     invalid_reason TEXT,
     index_state TEXT NOT NULL DEFAULT 'pending' CHECK(index_state IN ('pending','ready','inactive')),
     UNIQUE(attempt_id,item_key),
     CHECK((state='pending' AND text IS NOT NULL AND invalid_reason IS NULL AND index_state IN ('pending','ready'))
        OR (state='invalidated' AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NOT NULL AND index_state='inactive')
-       OR (state IN ('accepted','rejected') AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NULL AND index_state='inactive'))
+       OR (state IN ('accepted','rejected','published') AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NULL AND index_state='inactive'))
 );
 CREATE INDEX IF NOT EXISTS candidates_pending ON candidates(state,index_state,created_at_ms,candidate_id);
 CREATE INDEX IF NOT EXISTS candidates_task ON candidates(task_id);
@@ -332,3 +343,17 @@ CREATE TRIGGER IF NOT EXISTS retrieval_exclusion AFTER INSERT ON exclusions BEGI
     DELETE FROM retrieval_documents WHERE target_kind='source' AND namespace=new.namespace AND record_key=new.record_key
       AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=new.user_id);
 END;
+
+-- Schema 7: Host approval identifies immutable pipeline configuration only.
+-- Generation is revocation authority; enabling never resurrects earlier rows.
+CREATE TABLE IF NOT EXISTS derived_authorizations (
+    authorization_id TEXT PRIMARY KEY,
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    policy_id TEXT NOT NULL,
+    policy_version TEXT NOT NULL,
+    pipeline_version TEXT NOT NULL,
+    generation INTEGER NOT NULL CHECK(generation>=1),
+    enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
+    UNIQUE(stream_id,policy_id,policy_version)
+);
+CREATE INDEX IF NOT EXISTS memory_authorization ON memories(authorization_id,authorization_generation) WHERE retention='dependent';

@@ -14,7 +14,7 @@ from .maintenance import (
 )
 from .candidates import (
     Candidates, CandidateDraft, EvidenceQuote, CandidateEvidence,
-    Candidate, CandidateReference, CandidateCommitResult,
+    Candidate, CandidateReference, CandidateCommitResult, DerivedAuthorization,
 )
 from .retrieval import (
     Retrieval, RetrievalReference, RetrievalItem, RetrievalCoverage, RetrievalResult, RetrievalIndexResult,
@@ -30,6 +30,6 @@ __all__ = [
     "Maintenance", "SourceChange", "SourceInput", "StreamProgress", "FormationTask",
     "Usage", "BudgetWindow", "BudgetStatus", "Attempt", "AttemptReservation", "AttemptResult",
     "Candidates", "CandidateDraft", "EvidenceQuote", "CandidateEvidence",
-    "Candidate", "CandidateReference", "CandidateCommitResult",
+    "Candidate", "CandidateReference", "CandidateCommitResult", "DerivedAuthorization",
     "Retrieval", "RetrievalReference", "RetrievalItem", "RetrievalCoverage", "RetrievalResult", "RetrievalIndexResult",
 ]

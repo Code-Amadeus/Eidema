@@ -1,4 +1,4 @@
-# Committed-source maintenance (local schema 6)
+# Committed-source maintenance (local schema 7)
 
 This unreleased foundation adds a content-free source ledger and manually driven
 formation tasks to the same SQLite database as M1. Package version remains
@@ -6,7 +6,7 @@ formation tasks to the same SQLite database as M1. Package version remains
 facades; see [candidate-api.md](candidate-api.md) and
 [retrieval-api.md](retrieval-api.md). No automatic formation, model client,
 scheduler, background thread or Amadeus integration is provided. Existing
-Host bootstrap supports only schemas 1/2; do not connect it to schema 3/4/5/6 without
+Host bootstrap supports only schemas 1/2; do not connect it to schema 3/4/5/6/7 without
 a separate reviewed Host change. No production memory database was migrated.
 
 ## Host contract and source feed
@@ -69,6 +69,26 @@ still allowed, but deletes the old original projection in the same transaction.
 `lookup_input(access, stream_id, whole_source)` returns a current `SourceInput`
 after stream/scope, permission, revision, exclusion and retirement checks; the
 Host supplies canonical text separately to `Retrieval.materialize_source`.
+
+`SourceChange.derived_use_mask=0` follows `lookup_allowed` at the end of the
+existing positional arguments. Bits are lookup=1 and ordinary=2; bools/unknown
+bits are rejected. Historical sources default to zero. This capability is
+independent of formation and raw lookup, and participates in exact feed replay
+and source-state versions. See [derived-api.md](derived-api.md).
+
+Removing an adopted derived-use bit atomically clears dependent items whose
+full formation read set touched the source. It does not clear directly read
+pending review bodies or revoke raw lookup/formation; their old state-version
+snapshot still cannot publish automatically. Removing an unused bit does not
+clear a dependent item. Reauthorization never restores erased bodies.
+Formation/source/policy withdrawal keeps its existing full-read-set cleanup.
+Raw lookup-only changes preserve otherwise valid dependent publication.
+
+Registered Host outputs of unavailable dependent memories are blocked by exact
+revision and removed from original lookup caches in the same transaction. Their
+in-flight task completion is blocked; a genuinely new source revision may form
+again. Unavailability does not retire the dependent item's other raw inputs or
+create a permanent cross-revision forget exclusion.
 
 ## Fixed batches and independent progress
 

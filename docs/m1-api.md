@@ -1,12 +1,14 @@
 # M1 Python contract
 
-M1 implements explicit memories. Separate local unreleased facades provide
+M1 implements independent explicit memories. Local schema7 additionally
+provides dependent publication of a trusted Host's already approved policy
+decision; see [derived-api.md](derived-api.md). Separate facades provide
 Host-authorized original lookup and pending-candidate review projections; see
-[retrieval-api.md](retrieval-api.md). Automatic formation/adoption, standing
-instructions and persona growth remain deferred. The
+[retrieval-api.md](retrieval-api.md). Automatic execution, semantic adoption
+qualification, standing instructions and persona growth remain deferred. The
 approved [M1 scope](m1-scope.md) governs the older design proposals.
 
-Local schema6 also supports Host-confirmed `Candidates.accept/reject`; see
+Local schema7 also supports Host-confirmed `Candidates.accept/reject`; see
 [candidate-api.md](candidate-api.md). Acceptance saves one independent explicit
 M1 memory with the candidate's exact text/condition and inherited stream scope,
 using an explicitly chosen M1 kind. This does not certify fact or identity.
@@ -35,6 +37,40 @@ requires NumPy and SQLite with FTS5 secure-delete (SQLite 3.42+). The tested run
 is Python 3.12 / SQLite 3.49.1. `pip install -e '.[local-embeddings]'` adds the
 optional local e5 adapter dependencies; installing dependencies and obtaining
 model weights are explicit deployment actions, never runtime downloads.
+
+## Dependent availability and purposes
+
+All historical memories, `remember`, `Candidates.accept` and a user's complete
+`correct` remain independent `retention="explicit"` saves. The distinct
+`Candidates.publish_derived` path creates `retention="dependent"`, with no user
+receipt. `Memory.invalid_reason` records source/approval unavailability without
+misusing assertion `state="retracted"`. An unavailable dependent retains only
+metadata; `text` and condition are `None`, its version changes and FTS/vectors
+are removed. Normal list/recall/index exclude it; detail/history permit tombstones.
+Existing DTO constructors default to explicit retention and both uses.
+
+`recall`, `revalidate`, `register_recall_use`, `recall_use_dependencies` and
+`status` accept `purpose="ordinary"` by default, or `"lookup"`. Dependent items
+must authorize that purpose before candidate limits/vector top-k and again at
+delivery. Management list/detail/history do not grant model-input permission;
+the Host must purpose-revalidate. Known output references cannot bypass this gate.
+Dependency resolution reads metadata only. No production ranking/chat switch or
+ordinary window changes accompany this API.
+
+Correcting a dependent conclusion creates an independent explicit successor and
+retires its registered outputs, not its still-valid raw inputs. Existing explicit
+correction semantics remain unchanged. Later source withdrawal can clear the old
+dependent history without deleting the new explicit successor.
+
+`ForgetPreview.memories` remains the complete linked closure. `targets` lists the
+direct target's family head and linked explicit heads for one confirmation;
+`dependent_targets` (default empty) separately lists automatic cascade. Actual
+forget and `prepare_mutation.memory_ids` cover both groups. Cross-scope checks
+remain fail-closed over every linked family, including dependent tombstones.
+Automatic dependent cascades follow registered outputs only; their other raw
+inputs do not become new expansion/exclusion seeds. A direct dependent target
+still previews its necessary origins and related explicit assets. The same
+directional seed set supplies `source_exclusions` and mutation preparation.
 
 ## Trusted boundary
 
@@ -392,16 +428,16 @@ SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
 
-## Schema 6 (local unreleased) and read-only Host bootstrap
+## Schema 7 (local unreleased) and read-only Host bootstrap
 
-The local unreleased source tree, still package version 0.1.3, creates schema 6.
-Opening schema 1, 2, 3, 4 or 5 with `MemoryStore` transactionally adds the required
+The local unreleased source tree, still package version 0.1.3, creates schema 7.
+Opening schema 1, 2, 3, 4, 5 or 6 with `MemoryStore` transactionally adds the required
 committed-source/maintenance and pending-candidate tables and (for schema 1)
-`recall_uses`, then updates `store_state.schema_version` to 6. Schema3's attempt
+`recall_uses`, then updates `store_state.schema_version` to 7. Schema3's attempt
 outcome CHECK is widened without changing old outcomes or accounting.
 Memory text, receipts, existing origin coordinates,
 operation outcomes, exclusions and vectors are preserved. M1 API semantics
-are unchanged; see [maintenance-api.md](maintenance-api.md) and
+for explicit saves are unchanged; see [maintenance-api.md](maintenance-api.md) and
 [candidate-api.md](candidate-api.md). Pending candidates remain outside M1
 reads. Schema5 adds independent default-off source lookup permission and separate
 original/pending retrieval caches. It rebuilds schema4's candidate CHECK/evidence
@@ -411,8 +447,13 @@ association/time and a candidate-origin reference, and uses `memory_sources`
 for all direct/joint origin lifecycle queries. Existing schema5 retrieval
 identities, FTS and vectors are retained. M1
 correct/forget transactionally invalidate affected pending proposals and original
-projections. M1 storage, recall ranking and admission policies remain unchanged.
-Earlier local 0.1.3 schema-2/3/4/5 implementations do not support schema 6. Unsupported
+projections. Schema7 adds dependent retention/availability and fixed purposes,
+default-off source derived-use permission, immutable Host policy approval and
+candidate `published` state. Every previous memory becomes explicit. Its CHECK
+rebuilds preserve existing evidence, UUIDs, FTS/vectors, accounting and operations;
+DDL/copy failures roll back together and FK enforcement is restored. It does not
+change production ranking thresholds, fusion, windows or chat switches.
+Earlier local 0.1.3 schema-2/3/4/5/6 implementations do not support schema 7. Unsupported
 versions are rejected with `unsupported_schema` before applying schema SQL.
 Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
 the version marker to force an older reader. Preserve an offline backup before
@@ -435,10 +476,10 @@ CREATE INDEX recall_uses_memory ON recall_uses(memory_id);
 
 Each row represents a whole output source revision, with implicit NULL start/end
 coordinates. The existing Host read-only bootstrap/recovery supports only schemas
-1 and 2; it must not migrate or be silently connected to schema 3/4/5/6. Host schema-6
+1 and 2; it must not migrate or be silently connected to schema 3/4/5/6/7. Host schema-7
 support/deployment is outside this local foundation slice. The existing
 `exclusions` table remains authoritative for forgotten source policy. For schema
-2 through 6, retirement projection must union the obsolete-origin query
+2 through 6, the historical retirement projection unions the obsolete-origin query
 (the `memory_sources` relation in schema6) with:
 
 ```sql
@@ -446,6 +487,10 @@ SELECT u.namespace,u.record_key,u.revision,NULL,NULL,m.status_reason
 FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id
 WHERE u.user_id=? AND m.state IN ('superseded','retracted');
 ```
+
+Schema7's authoritative `source_policy` also includes unavailable dependent
+output revisions, and excludes dependent raw inputs from inferred retirements.
+A Host must use that updated contract rather than copying the historical SQL.
 
 Read `change_seq`, exclusions and both retirement channels from one consistent
 snapshot, preserve user identity checks, and fail closed on unsupported or

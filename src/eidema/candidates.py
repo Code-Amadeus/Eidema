@@ -8,6 +8,7 @@ jointly necessary evidence. No canonical source text or quote is persisted here.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from collections import deque
 from dataclasses import dataclass, replace
 from typing import Literal
 from uuid import uuid4
@@ -84,21 +85,95 @@ class CandidateCommitResult:
     replayed: bool
 
 
-def _purge_targets(store, source_targets, parameters, reason):
+@dataclass(frozen=True)
+class DerivedAuthorization:
+    """Host configuration approval, not evidence of semantic qualification."""
+    authorization_id: str
+    stream_id: str
+    policy_id: str
+    policy_version: str
+    pipeline_version: str
+    generation: int
+    enabled: bool
+
+
+def _uses_mask(uses):
+    if not isinstance(uses, (tuple, list)):
+        raise MemoryValidationError("invalid_derived_uses")
+    uses = tuple(uses)
+    if not uses or any(p not in ("lookup", "ordinary") for p in uses):
+        raise MemoryValidationError("invalid_derived_uses")
+    return sum({1 if p == "lookup" else 2 for p in uses})
+
+
+def _invalidate_memories(store, access, memory_ids, reason, *, privacy):
+    """Follow directed memory -> registered output -> candidate edges once.
+
+    Never turn an unavailable item's independent inputs into retired sources.
+    The same evidence/read-set relation is retained at every propagation depth.
+    Caller owns the transaction, including source mutation and cache deletion.
+    """
+    db = store._db
+    queue = deque(dict.fromkeys(memory_ids))
+    queued = set(queue)
+    visited = set()
+    while queue:
+        mid = queue.popleft()
+        if mid in visited:
+            continue
+        visited.add(mid)
+        row = db.execute("SELECT * FROM memories WHERE memory_id=? AND user_id=? AND retention='dependent'", (mid, access.user_id)).fetchone()
+        if row is None:
+            continue
+        if row["invalid_reason"] is None:
+            db.execute("DELETE FROM search_documents WHERE memory_id=?", (mid,))
+            db.execute("DELETE FROM embeddings WHERE memory_id=?", (mid,))
+            db.execute("UPDATE memories SET text=NULL,condition_text=NULL,invalid_reason=?,row_version=row_version+1,index_state='pending',index_version=NULL,index_error=NULL WHERE memory_id=?", (reason, mid))
+            db.execute("UPDATE store_state SET cleanup_pending=1")
+            store._change()
+        elif not privacy:
+            continue
+        # Privacy traverses an already unavailable node as well: an earlier
+        # normal retirement can have preserved independent read-set siblings.
+        for output in store._use_sources(access, mid):
+            db.execute("DELETE FROM retrieval_documents WHERE target_kind='source' AND namespace=? AND record_key=? AND revision=? AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=?)", (output.namespace, output.record_key, output.revision, access.user_id))
+            # Even an independently supported pending result cannot publish a
+            # stale full analysis snapshot. In-flight completion also fails.
+            db.execute("UPDATE formation_tasks SET state='stale' WHERE state NOT IN ('done','stale') AND task_id IN (SELECT i.task_id FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE i.namespace=? AND i.record_key=? AND i.revision=? AND s.user_id=?)", (output.namespace, output.record_key, output.revision, access.user_id))
+            db.execute("UPDATE formation_attempts SET outcome='stale' WHERE outcome='reserved' AND task_id IN (SELECT i.task_id FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE i.namespace=? AND i.record_key=? AND i.revision=? AND s.user_id=?)", (output.namespace, output.record_key, output.revision, access.user_id))
+            relation = ("FROM formation_inputs i JOIN candidates target ON target.task_id=i.task_id " if privacy else
+                        "FROM candidate_evidence i JOIN candidates target ON target.candidate_id=i.candidate_id ")
+            relation += "JOIN formation_tasks t ON t.task_id=target.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE i.namespace=? AND i.record_key=? AND i.revision=? AND s.user_id=?"
+            for successor in _purge_targets(store, access, relation, (output.namespace, output.record_key, output.revision, access.user_id), reason, privacy=privacy, propagate=False):
+                if successor not in queued:
+                    queued.add(successor)
+                    queue.append(successor)
+
+
+def _purge_targets(store, access, source_targets, parameters, reason, *, privacy=False, use_mask=None, propagate=True):
     """Private fixed-SQL hook: caller already owns the store transaction."""
     db = store._db
     # Clearing one item's body also clears its batch's content-derived replay
     # fingerprint. Surviving independent items retain their own pending bodies.
-    cleared = db.execute("UPDATE candidate_submissions SET fingerprint=NULL WHERE fingerprint IS NOT NULL AND attempt_id IN (SELECT target.attempt_id " + source_targets + ")", parameters).rowcount
+    cleared = 0 if use_mask is not None else db.execute("UPDATE candidate_submissions SET fingerprint=NULL WHERE fingerprint IS NOT NULL AND attempt_id IN (SELECT target.attempt_id " + source_targets + ")", parameters).rowcount
     # Filter pending rows inside the source-driven selection. The outer UPDATE
     # then addresses candidate primary keys rather than scanning all pending work.
-    purged = db.execute("UPDATE candidates SET text=NULL,condition_text=NULL,state='invalidated',invalid_reason=?,index_state='inactive',row_version=row_version+1 WHERE candidate_id IN (SELECT target.candidate_id " + source_targets + " AND target.state='pending')", (reason, *parameters)).rowcount
+    purged = 0 if use_mask is not None else db.execute("UPDATE candidates SET text=NULL,condition_text=NULL,state='invalidated',invalid_reason=?,index_state='inactive',row_version=row_version+1 WHERE candidate_id IN (SELECT target.candidate_id " + source_targets + " AND target.state='pending')", (reason, *parameters)).rowcount
     if cleared or purged:
         db.execute("UPDATE store_state SET cleanup_pending=1")
         store._change()
+    selected = "SELECT m.memory_id FROM origins o JOIN memories m ON m.memory_id=o.memory_id WHERE m.retention='dependent'" + ("" if privacy else " AND m.invalid_reason IS NULL") + " AND o.candidate_id IN (SELECT target.candidate_id " + source_targets + ")"
+    args = parameters
+    if use_mask is not None:
+        selected += " AND (m.use_mask & ?)<>0"
+        args = (*parameters, use_mask)
+    memory_ids = tuple(row[0] for row in db.execute(selected, args))
+    if propagate:
+        _invalidate_memories(store, access, memory_ids, reason, privacy=privacy)
+    return memory_ids
 
 
-def _invalidate_exclusions(store, access, sources, reason="source_excluded"):
+def _invalidate_exclusions(store, access, sources, reason="source_excluded", *, use_mask=None):
     # Every formation input is whole-record. Existing _check_origin excludes a
     # whole input on any matching record exclusion, conservatively across
     # revisions without a Host-authorized position mapping. Do not add exclusions
@@ -106,8 +181,8 @@ def _invalidate_exclusions(store, access, sources, reason="source_excluded"):
     for source in sources:
         # CROSS JOIN keeps candidate lookup behind the indexed source read set;
         # otherwise a pending-state index can pull unrelated work into the scan.
-        _purge_targets(store, "FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id CROSS JOIN candidates target WHERE target.task_id=i.task_id AND i.namespace=? AND i.record_key=? AND s.user_id=?",
-                     (source.namespace, source.record_key, access.user_id), reason)
+        _purge_targets(store, access, "FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id CROSS JOIN candidates target WHERE target.task_id=i.task_id AND i.namespace=? AND i.record_key=? AND s.user_id=?",
+                     (source.namespace, source.record_key, access.user_id), reason, privacy=True, use_mask=use_mask)
 
 
 def _invalidate_retirements(store, access, sources):
@@ -119,7 +194,7 @@ def _invalidate_retirements(store, access, sources):
         # disjoint independently evidenced candidate may still remain pending.
         store._db.execute("DELETE FROM retrieval_documents WHERE target_kind='source' AND namespace=? AND record_key=? AND revision=? AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=?)",
                           (source.namespace, source.record_key, source.revision, access.user_id))
-        _purge_targets(store, "FROM candidate_evidence e JOIN candidates target ON target.candidate_id=e.candidate_id JOIN formation_tasks t ON t.task_id=target.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE e.namespace=? AND e.record_key=? AND e.revision=? AND (? IS NULL OR e.start_cp IS NULL OR (e.start_cp<? AND e.end_cp>?)) AND s.user_id=?",
+        _purge_targets(store, access, "FROM candidate_evidence e JOIN candidates target ON target.candidate_id=e.candidate_id JOIN formation_tasks t ON t.task_id=target.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE e.namespace=? AND e.record_key=? AND e.revision=? AND (? IS NULL OR e.start_cp IS NULL OR (e.start_cp<? AND e.end_cp>?)) AND s.user_id=?",
                      (source.namespace, source.record_key, source.revision, source.start_cp, source.end_cp, source.start_cp, access.user_id), "source_retired")
 
 
@@ -133,6 +208,10 @@ def _invalidate_source_change(store, access, old, change):
         _invalidate_exclusions(store, access, (change.source,), "source_withdrawn" if change.action == "withdraw" else "source_policy_changed")
     elif old is not None and (old["revision"] != change.source.revision or old["recorded_at_ms"] != change.recorded_at_ms):
         _invalidate_retirements(store, access, (SourceSpan(change.source.namespace, change.source.record_key, old["revision"]),))
+    if old is not None:
+        removed = old["derived_use_mask"] & ~change.derived_use_mask
+        if removed:
+            _invalidate_exclusions(store, access, (change.source,), "derived_permission_revoked", use_mask=removed)
 
 
 class Candidates:
@@ -145,6 +224,134 @@ class Candidates:
     @property
     def _db(self):
         return self._store._db
+
+    @staticmethod
+    def _authorization(row):
+        return DerivedAuthorization(row["authorization_id"], row["stream_id"], row["policy_id"], row["policy_version"], row["pipeline_version"], row["generation"], bool(row["enabled"]))
+
+    def derived_authorization(self, access: AccessScope, authorization_id: str) -> DerivedAuthorization:
+        _identity(authorization_id)
+        with self._store._lock:
+            self._store._check()
+            row = self._db.execute("SELECT * FROM derived_authorizations WHERE authorization_id=?", (authorization_id,)).fetchone()
+            if row is None:
+                raise MemoryNotFound("derived_authorization_not_found")
+            self._maintenance._stream(access, row["stream_id"])
+            return self._authorization(row)
+
+    def register_derived_policy(self, access: AccessScope, stream_id: str, *, policy_id: str,
+                                policy_version: str, pipeline_version: str) -> DerivedAuthorization:
+        """Register immutable Host configuration, disabled until explicit enable.
+
+        Host owns semantic qualification and approval. No model, source flag or
+        candidate kind can register or enable a policy on the Host's behalf.
+        """
+        for value in (policy_id, policy_version, pipeline_version):
+            _identity(value)
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                self._maintenance._stream(access, stream_id)
+                row = self._db.execute("SELECT * FROM derived_authorizations WHERE stream_id=? AND policy_id=? AND policy_version=?", (stream_id, policy_id, policy_version)).fetchone()
+                if row is not None:
+                    if row["pipeline_version"] != pipeline_version:
+                        raise MemoryConflict("derived_policy_binding_conflict")
+                    return self._authorization(row)
+                aid = uuid4().hex
+                self._db.execute("INSERT INTO derived_authorizations VALUES(?,?,?,?,?,1,0)", (aid, stream_id, policy_id, policy_version, pipeline_version))
+                self._store._change()
+                return self.derived_authorization(access, aid)
+
+    def set_derived_policy_enabled(self, access: AccessScope, authorization_id: str,
+                                   expected_generation: int, *, enabled: bool) -> DerivedAuthorization:
+        """Compare-and-set Host approval; revocation and purge share a commit."""
+        _integer(expected_generation, "expected_generation", 1)
+        if not isinstance(enabled, bool):
+            raise MemoryValidationError("invalid_derived_policy_state")
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                current = self.derived_authorization(access, authorization_id)
+                if current.generation != expected_generation:
+                    raise MemoryConflict("stale_derived_authorization")
+                if current.enabled == enabled:
+                    return current
+                self._db.execute("UPDATE derived_authorizations SET enabled=?,generation=generation+1 WHERE authorization_id=?", (int(enabled), authorization_id))
+                if not enabled:
+                    mids = tuple(row[0] for row in self._db.execute("SELECT memory_id FROM memories WHERE authorization_id=? AND retention='dependent'", (authorization_id,)))
+                    _invalidate_memories(self._store, access, mids, "authorization_revoked", privacy=True)
+                self._store._change()
+                result = self.derived_authorization(access, authorization_id)
+            if self._store._cleanup_pending():
+                self._store.cleanup()
+            return result
+
+    def _publish_eligible(self, access, candidate, authorization, use_mask):
+        task = self._maintenance._task(self._maintenance._task_row(access, candidate.task_id))
+        if authorization.stream_id != task.stream_id or authorization.pipeline_version != task.pipeline_version:
+            raise MemoryConflict("derived_policy_task_mismatch")
+        retirements = self._store.source_retirements(access)
+        # Completed task cursor is deliberately irrelevant. The entire actual
+        # analysis read-set must still describe this exact authorized snapshot.
+        for item in task.inputs:
+            source = item.source
+            row = self._db.execute("SELECT * FROM source_states WHERE namespace=? AND record_key=?", (source.namespace, source.record_key)).fetchone()
+            if (row is None or row["stream_id"] != task.stream_id or row["state_version"] != item.state_version
+                    or row["revision"] != source.revision or row["policy_revision"] != item.policy_revision
+                    or row["recorded_at_ms"] != item.recorded_at_ms or row["action"] != "upsert"
+                    or not row["formation_allowed"] or row["derived_use_mask"] & use_mask != use_mask
+                    or not self._maintenance._policy_allows(access, source, retirements)):
+                raise MemoryConflict("stale_derived_input")
+            # A Host output's surface source flags cannot wash away the current
+            # purposes or scope of its known versioned memory dependencies.
+            # Ordinary sources without recall_uses contribute no parent edges.
+            for purpose, bit in (("lookup", 1), ("ordinary", 2)):
+                if use_mask & bit:
+                    parents = self._store.recall_use_dependencies(access, (source,), now_ms=candidate.created_at_ms, purpose=purpose)
+                    self._store._validate_recall_references(access, {ref.memory_id: ref.row_version for ref in parents}, purpose, derived_scope=candidate.scope)
+
+    def publish_derived(self, access: AccessScope, candidate_id: str, expected_version: int, *,
+                        authorization_id: str, expected_generation: int, operation_id: str,
+                        item_id: str, memory_kind: str, now_ms: int,
+                        uses: tuple[str, ...] = ("lookup",)) -> OperationResult:
+        """Execute a trusted Host's already approved policy decision, atomically.
+
+        Bodies and evidence come only from the pending DB row. This is dependent
+        retention and never an explicit save, user confirmation or receipt.
+        """
+        self._store._access(access)
+        self._store._key(operation_id, item_id)
+        _identity(candidate_id)
+        _identity(authorization_id)
+        _integer(expected_version, "expected_version", 1)
+        _integer(expected_generation, "expected_generation", 1)
+        _integer(now_ms, "now_ms")
+        if memory_kind not in ("fact", "preference", "instruction", "event"):
+            raise MemoryValidationError("invalid_kind")
+        mask = _uses_mask(uses)
+        fp = self._store._fingerprint(["candidate_publish", candidate_id, expected_version, authorization_id, expected_generation, memory_kind, mask])
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                replay = self._store._replay(access, operation_id, item_id, fp, "candidate_publish")
+                if replay:
+                    return replay
+                candidate = self.detail(access, candidate_id)
+                if candidate.state != "pending" or candidate.row_version != expected_version:
+                    raise MemoryConflict("stale_candidate_reference")
+                authorization = self.derived_authorization(access, authorization_id)
+                if not authorization.enabled or authorization.generation != expected_generation:
+                    raise MemoryConflict("stale_derived_authorization")
+                self._publish_eligible(access, candidate, authorization, mask)
+                self._store._input(candidate.text, candidate.condition, memory_kind, now_ms, None)
+                mid = self._store._insert(candidate.scope, candidate.text, memory_kind, candidate.condition, None, now_ms, authorization=authorization, use_mask=mask)
+                self._db.execute("INSERT INTO origins(memory_id,candidate_id) VALUES(?,?)", (mid, candidate_id))
+                self._store._record(access, operation_id, item_id, "candidate_publish", mid, "published", fp, candidate_id=candidate_id, reviewed_at_ms=now_ms)
+                self._db.execute("UPDATE candidates SET state='published',text=NULL,condition_text=NULL,index_state='inactive',row_version=row_version+1 WHERE candidate_id=?", (candidate_id,))
+                self._db.execute("UPDATE candidate_submissions SET fingerprint=NULL WHERE attempt_id=?", (candidate.attempt_id,))
+                self._db.execute("UPDATE store_state SET cleanup_pending=1")
+            clean = self._store.cleanup()
+            return OperationResult("published", mid, 1, False, "pending", not clean)
 
     def _receipt(self, access, attempt_id, status, replayed):
         attempt = self._maintenance._attempt(self._maintenance._attempt_row(access, attempt_id))

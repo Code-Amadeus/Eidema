@@ -595,9 +595,10 @@ def test_real_old_schema_migration_preserves_m1_authority_and_replay(tmp_path, v
     with sqlite3.connect(path) as connection:
         assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name='formation_tasks'").fetchone()
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 6
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 7
         for table, rows in before.items():
             expected = [(*row, None) for row in rows] if table == "origins" else [(*row, None, None) for row in rows] if table == "operations" else rows
+            if table == "memories": expected = [(*row, "explicit", None, 3, None, None) for row in expected]
             assert [tuple(row) for row in store._db.execute(f"SELECT * FROM {table}")] == expected
         assert store.detail(ACCESS, "saved").memory.text == "synthetic unicode 日本語 café"
         replay = store.remember(ACCESS, SCOPE, operation_id="remember", item_id="one", text="synthetic unicode 日本語 café", now_ms=2, source=change().source)
@@ -642,7 +643,7 @@ def test_real_schema3_migration_preserves_m1_source_ledger_cursor_and_attempt_co
         with pytest.raises(sqlite3.IntegrityError):
             connection.execute("UPDATE formation_attempts SET outcome='candidates' WHERE attempt_id='old-4'")
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 6
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 7
         for table, rows in before.items():
             # Owner recovery changes only unfinished reservation eligibility;
             # all historical identity, policy, cursor and accounting fields stay.
@@ -650,7 +651,9 @@ def test_real_schema3_migration_preserves_m1_source_ledger_cursor_and_attempt_co
                              or table == "formation_attempts" and row[0] == "inflight" and index == 10
                              else value for index, value in enumerate(row)) for row in rows]
             if table in ("source_states", "source_changes"):
-                expected = [(*row, 0) for row in expected]
+                expected = [(*row, 0, 0) for row in expected]
+            if table == "memories":
+                expected = [(*row, "explicit", None, 3, None, None) for row in expected]
             if table == "origins":
                 expected = [(*row, None) for row in expected]
             if table == "operations":
@@ -693,7 +696,7 @@ def test_schema3_attempt_rebuild_fault_rolls_back_every_old_table_and_check(tmp_
         assert not connection.execute("PRAGMA foreign_key_check").fetchall()
     monkeypatch.setattr(store_module, "files", real_files)
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 6
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 7
 
 
 def test_current_schema_creation_fault_rolls_back_entire_migration(tmp_path, monkeypatch):
@@ -715,7 +718,7 @@ def test_current_schema_creation_fault_rolls_back_entire_migration(tmp_path, mon
         assert connection.execute("SELECT text FROM memories").fetchone()[0] == "synthetic unicode 日本語 café"
     monkeypatch.setattr(store_module, "files", real_files)
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 6
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 7
 
 
 def test_metadata_tables_contain_no_source_content_or_hash_columns(setup):

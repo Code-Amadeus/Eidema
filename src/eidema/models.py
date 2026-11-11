@@ -54,7 +54,7 @@ class Memory:
     memory_id: str
     root_id: str
     scope: MemoryScope
-    text: str
+    text: str | None
     kind: str
     condition: str | None
     state: str
@@ -66,6 +66,9 @@ class Memory:
     index_state: str
     source: SourceSpan | None = None
     source_candidate_id: str | None = None
+    retention: Literal["explicit", "dependent"] = "explicit"
+    invalid_reason: str | None = None
+    uses: tuple[str, ...] = ("lookup", "ordinary")
 
 
 @dataclass(frozen=True)
@@ -85,6 +88,7 @@ class ForgetPreview:
     targets: tuple[ForgetTarget, ...]
     memories: tuple[Memory, ...]
     source_exclusions: tuple[SourceSpan, ...]
+    dependent_targets: tuple[ForgetTarget, ...] = ()
 
 
 @dataclass(frozen=True)

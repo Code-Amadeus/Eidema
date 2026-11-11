@@ -1,4 +1,4 @@
-# Original lookup and pending review (local unreleased schema 6)
+# Original lookup and pending review (local unreleased schema 7)
 
 `Retrieval(store)` provides two explicit, purpose-separated search entrances over
 the existing `MemoryStore` owner. `lookup_sources` returns permitted original
@@ -28,7 +28,7 @@ result = retrieval.lookup_sources(access, "search words")
 
 The Host supplies canonical text for the exact current whole-record revision.
 Eidema reads no Session, file or network source. `lookup_allowed` is a Host bool
-appended after all older `SourceChange` arguments; its default is **False**.
+following `recorded_at_ms` (schema7 adds `derived_use_mask` after it); its default is **False**.
 `formation_allowed` grants no lookup permission, and lookup permission grants no
 formation permission. Old schema1..4 ledger rows migrate with lookup disabled.
 
@@ -54,6 +54,27 @@ final state. A withdrawn revision still requires a higher revision to upsert.
 Lookup-only revocation preserves already-formed candidates while their formation
 permission remains valid; old in-flight formation tasks still recheck the entire
 fixed state version.
+
+## Dependent M1 purposes and registered outputs
+
+Schema7 dependent publication uses the existing M1 memory/FTS/vector path; it
+does not create another Retrieval target kind or content store. M1
+`store.recall(..., purpose="lookup")` can return lookup-authorized dependent
+items. Default `purpose="ordinary"` filters them before candidate/vector top-k
+unless their adopted uses include ordinary. Final revalidation and versioned
+output-use registration repeat that check. Management detail is not permission
+to send text to a model. See [derived-api.md](derived-api.md).
+
+An unavailable dependent's registered output revision loses its source cache,
+and old source references fail materialization/delivery/index commit. Ordinary
+propagation follows necessary evidence at every depth; privacy follows full
+analysis read sets, including through an old tombstone. Independent co-used M1
+memories and other raw input records remain valid. Correcting a dependent
+conclusion retires its outputs rather than asserting that all raw inputs are
+wrong. Automatic publication from a known output also inherits the current
+purposes and scope of every registered parent over its full actual read set;
+wider source-stream flags cannot remove that restriction. All checks use
+existing versioned metadata and no model/network calls.
 
 ## Materialize authoritative pending candidates explicitly
 
