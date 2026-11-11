@@ -12,6 +12,10 @@ from .maintenance import (
     Maintenance, SourceChange, SourceInput, StreamProgress, FormationTask,
     Usage, BudgetWindow, BudgetStatus, Attempt, AttemptReservation, AttemptResult,
 )
+from .candidates import (
+    Candidates, CandidateDraft, EvidenceQuote, CandidateEvidence,
+    Candidate, CandidateReference, CandidateCommitResult,
+)
 
 __all__ = [
     "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",
@@ -22,4 +26,6 @@ __all__ = [
     "prepare_embedding_query", "source_policy_recovery_owner", "locate_source_quote",
     "Maintenance", "SourceChange", "SourceInput", "StreamProgress", "FormationTask",
     "Usage", "BudgetWindow", "BudgetStatus", "Attempt", "AttemptReservation", "AttemptResult",
+    "Candidates", "CandidateDraft", "EvidenceQuote", "CandidateEvidence",
+    "Candidate", "CandidateReference", "CandidateCommitResult",
 ]

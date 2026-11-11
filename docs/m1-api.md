@@ -365,15 +365,19 @@ SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
 
-## Schema 3 (local unreleased) and read-only Host bootstrap
+## Schema 4 (local unreleased) and read-only Host bootstrap
 
-The local unreleased source tree, still package version 0.1.3, creates schema 3.
-Opening schema 1 or 2 with `MemoryStore` transactionally adds content-free
-committed-source/maintenance control tables and (for schema 1) `recall_uses`, then
-updates `store_state.schema_version` to 3. Memory text, receipts, origins,
+The local unreleased source tree, still package version 0.1.3, creates schema 4.
+Opening schema 1, 2 or 3 with `MemoryStore` transactionally adds the required
+committed-source/maintenance and pending-candidate tables and (for schema 1)
+`recall_uses`, then updates `store_state.schema_version` to 4. Schema3's attempt
+outcome CHECK is widened without changing old outcomes or accounting.
+Memory text, receipts, origins,
 operation outcomes, exclusions and vectors are not rewritten. M1 API semantics
-are unchanged; see [maintenance-api.md](maintenance-api.md) for the new controls.
-The earlier local 0.1.3 schema-2 implementation does not support schema 3. Unsupported
+are unchanged; see [maintenance-api.md](maintenance-api.md) and
+[candidate-api.md](candidate-api.md). Candidates remain unreviewed and outside M1
+reads. M1 correct/forget now transactionally invalidate affected pending proposals.
+Earlier local 0.1.3 schema-2/3 implementations do not support schema 4. Unsupported
 versions are rejected with `unsupported_schema` before applying schema SQL.
 Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
 the version marker to force an older reader. Preserve an offline backup before
@@ -396,10 +400,10 @@ CREATE INDEX recall_uses_memory ON recall_uses(memory_id);
 
 Each row represents a whole output source revision, with implicit NULL start/end
 coordinates. The existing Host read-only bootstrap/recovery supports only schemas
-1 and 2; it must not migrate or be silently connected to schema 3. Host schema-3
+1 and 2; it must not migrate or be silently connected to schema 3/4. Host schema-4
 support/deployment is outside this local foundation slice. The existing
 `exclusions` table remains authoritative for forgotten source policy. For schema
-2 and 3, retirement projection must union the existing
+2 through 4, retirement projection must union the existing
 obsolete-origin query with:
 
 ```sql

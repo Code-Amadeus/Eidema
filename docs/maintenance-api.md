@@ -1,10 +1,10 @@
-# Committed-source maintenance (local schema 3)
+# Committed-source maintenance (local schema 4)
 
 This unreleased foundation adds a content-free source ledger and manually driven
 formation tasks to the same SQLite database as M1. Package version remains
 0.1.3. It does not deliver automatic formation, retrieval, candidates, a model
 client, a scheduler, a background thread, or an Amadeus integration. Existing
-Host bootstrap supports only schemas 1/2; do not connect it to schema 3 without
+Host bootstrap supports only schemas 1/2; do not connect it to schema 3/4 without
 a separate reviewed Host change. No production memory database was migrated.
 
 ## Host contract and source feed
@@ -158,13 +158,14 @@ an attempt even with zero actual use. Retrying always requires an explicit new
 reservation; there is no automatic retry. `task(...)`, `attempt(...)` and
 `budget_status(...)` expose persisted state and exhausted quota.
 
-`complete_no_candidates(access, attempt_id, actual=None)` is the only public
-successful result entry point. The caller asserts **complete, explicitly empty**
+`complete_no_candidates(access, attempt_id, actual=None)` is the public successful
+**empty** result entry point. The caller asserts **complete, explicitly empty**
 analysis. Missing usage does not prevent complete empty work; the reservation
 stays charged. It accepts no candidate body, arbitrary success flag or SQL
-callback. Usage knowledge alone cannot advance a cursor. Candidate persistence
-is deferred: a future owning-layer writer must commit candidates/support/index
-work and the private cursor advancement together in its own transaction.
+callback. Usage knowledge alone cannot advance a cursor. Complete nonempty
+pending proposals use the separate [Candidates.commit](candidate-api.md) API,
+which atomically commits bodies/evidence/index state and processing progress.
+They remain unreviewed and outside ordinary M1 recall.
 
 A current reserved attempt atomically becomes `no_candidates`, the task `done`,
 and the processed cursor advances. Done replay is idempotent even after later
@@ -195,3 +196,9 @@ retain their existing ownership and semantics. This module introduces no second
 database, owner lock, lease, model pass, credential read, network request or
 production switch. Its tables retain metadata history; metadata compaction and
 manual unblocking of exhausted unchanged tasks are deferred.
+
+Schema 4 adds the isolated pending-candidate tables and extends attempt outcomes
+with `candidates`; it preserves existing empty completion and accounting. Source
+append invokes candidate invalidation in the same transaction for each effective
+event, including intermediate privacy revocation in an ABA batch. The later
+candidate slice is detailed in [candidate-api.md](candidate-api.md).

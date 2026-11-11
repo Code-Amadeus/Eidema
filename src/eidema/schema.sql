@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,3);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,4);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -202,10 +202,51 @@ CREATE TABLE IF NOT EXISTS formation_attempts (
     actual_input_tokens INTEGER,
     actual_output_tokens INTEGER,
     actual_cost_units INTEGER,
-    outcome TEXT NOT NULL CHECK(outcome IN ('reserved','failed','truncated','unknown','stale','no_candidates')),
+    outcome TEXT NOT NULL CHECK(outcome IN ('reserved','failed','truncated','unknown','stale','no_candidates','candidates')),
     reserved_at_ms INTEGER NOT NULL,
     UNIQUE(task_id,reservation_key),
     CHECK((actual_input_tokens IS NULL AND actual_output_tokens IS NULL AND actual_cost_units IS NULL)
        OR (actual_input_tokens IS NOT NULL AND actual_output_tokens IS NOT NULL AND actual_cost_units IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS formation_attempts_window ON formation_attempts(window_id);
+
+-- Schema 4: pending proposals are deliberately outside M1 search/FTS/vectors.
+-- Read sets remain authoritative in formation_inputs; evidence is per item.
+CREATE INDEX IF NOT EXISTS formation_inputs_source ON formation_inputs(namespace,record_key,task_id);
+CREATE INDEX IF NOT EXISTS source_changes_identity ON source_changes(stream_id,namespace,record_key,revision);
+CREATE TABLE IF NOT EXISTS candidate_submissions (
+    attempt_id TEXT PRIMARY KEY REFERENCES formation_attempts(attempt_id),
+    fingerprint TEXT
+);
+CREATE TABLE IF NOT EXISTS candidates (
+    candidate_id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES formation_tasks(task_id),
+    attempt_id TEXT NOT NULL REFERENCES candidate_submissions(attempt_id),
+    item_key TEXT NOT NULL,
+    text TEXT,
+    kind TEXT NOT NULL CHECK(kind IN ('fact','preference','instruction','event','proposal','hypothesis')),
+    condition_text TEXT,
+    created_at_ms INTEGER NOT NULL,
+    row_version INTEGER NOT NULL DEFAULT 1,
+    state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','invalidated')),
+    invalid_reason TEXT,
+    index_state TEXT NOT NULL DEFAULT 'pending' CHECK(index_state IN ('pending','inactive')),
+    UNIQUE(attempt_id,item_key),
+    CHECK((state='pending' AND text IS NOT NULL AND invalid_reason IS NULL AND index_state='pending')
+       OR (state='invalidated' AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NOT NULL AND index_state='inactive'))
+);
+CREATE INDEX IF NOT EXISTS candidates_pending ON candidates(state,index_state,created_at_ms,candidate_id);
+CREATE INDEX IF NOT EXISTS candidates_task ON candidates(task_id);
+CREATE TABLE IF NOT EXISTS candidate_evidence (
+    candidate_id TEXT NOT NULL REFERENCES candidates(candidate_id),
+    ordinal INTEGER NOT NULL,
+    role TEXT NOT NULL CHECK(role IN ('support','transition')),
+    group_no INTEGER NOT NULL CHECK(group_no=0),
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    start_cp INTEGER NOT NULL,
+    end_cp INTEGER NOT NULL CHECK(end_cp>start_cp AND start_cp>=0),
+    PRIMARY KEY(candidate_id,ordinal)
+);
+CREATE INDEX IF NOT EXISTS candidate_evidence_source ON candidate_evidence(namespace,record_key,revision,candidate_id);

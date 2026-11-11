@@ -557,6 +557,9 @@ os._exit(0)
 
 
 def old_schema(version):
+    if version == 3:
+        # Exact schema at 9a90b4c; includes schema3's narrower attempt CHECK.
+        return (Path(__file__).parent / "fixtures" / "schema-3.sql").read_text(encoding="utf-8")
     # Exact captured baseline schema2, SHA256 D2EE58CDE818E8EB60FFAAFBE6A0950D3
     # 15DE75490285D338F28CE50C4AB7186. Schema1 predates recall_uses entirely.
     sql = (Path(__file__).parent / "fixtures" / "schema-2.sql").read_text(encoding="utf-8")
@@ -579,10 +582,10 @@ def create_old_database(path, version):
         connection.execute("INSERT INTO forgotten VALUES('old-id',?)", (ACCESS.user_id,))
         connection.execute("INSERT INTO operations VALUES(?,'forget','old','forget','old-id','forgotten',NULL)", (ACCESS.user_id,))
         connection.execute("INSERT INTO search_documents(memory_id,row_version,text) VALUES('saved',1,'synthetic unicode')")
-        if version == 2:
+        if version >= 2:
             connection.execute("INSERT INTO recall_uses VALUES(?,'saved',1,'synthetic-host','output',1)", (ACCESS.user_id,))
         return {table: connection.execute(f"SELECT * FROM {table}").fetchall()
-                for table in ("memories", "receipts", "origins", "operations", "exclusions", "forgotten", "search_documents", *(('recall_uses',) if version == 2 else ()))}
+                for table in ("memories", "receipts", "origins", "operations", "exclusions", "forgotten", "search_documents", *(('recall_uses',) if version >= 2 else ()))}
 
 
 @pytest.mark.parametrize("version", [1, 2])
@@ -592,7 +595,7 @@ def test_real_old_schema_migration_preserves_m1_authority_and_replay(tmp_path, v
     with sqlite3.connect(path) as connection:
         assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name='formation_tasks'").fetchone()
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 3
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 4
         for table, rows in before.items():
             assert [tuple(row) for row in store._db.execute(f"SELECT * FROM {table}")] == rows
         assert store.detail(ACCESS, "saved").memory.text == "synthetic unicode 日本語 café"
@@ -605,7 +608,88 @@ def test_real_old_schema_migration_preserves_m1_authority_and_replay(tmp_path, v
         assert m.prepare(ACCESS, "new", "pipeline-1").inputs
 
 
-def test_schema3_creation_fault_rolls_back_entire_migration(tmp_path, monkeypatch):
+def create_real_schema3_ledger(path):
+    before = create_old_database(path, 3)
+    with sqlite3.connect(path) as connection:
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("INSERT INTO source_streams VALUES('stream','character',?,?,NULL,2)", (ACCESS.user_id, ACCESS.character_id))
+        for position, key in enumerate(("ledger-a", "ledger-b"), 1):
+            connection.execute("INSERT INTO source_states VALUES('synthetic-host',?,'stream',1,'upsert',1,'policy',NULL,1)", (key,))
+            connection.execute("INSERT INTO source_changes VALUES('stream',?,'synthetic-host',?,1,'upsert',1,'policy',NULL,1)", (position, key))
+        connection.execute("INSERT INTO formation_cursors VALUES('stream','pipeline-1',1)")
+        connection.execute("INSERT INTO formation_processed_sources VALUES('stream','pipeline-1','synthetic-host','ledger-a',1)")
+        connection.execute("INSERT INTO maintenance_budgets VALUES('window',0,1000,20,10000,10000,10000)")
+        connection.execute("UPDATE maintenance_clock SET last_reservation_ms=100")
+        connection.execute("INSERT INTO formation_tasks VALUES('done','stream','pipeline-1',0,1,'done',5,'old-4')")
+        connection.execute("INSERT INTO formation_tasks VALUES('active','stream','pipeline-1',1,2,'reserved',2,'inflight')")
+        for task_id, key in (("done", "ledger-a"), ("active", "ledger-b")):
+            connection.execute("INSERT INTO formation_inputs VALUES(?,0,'synthetic-host',?,1,1,'policy',NULL)", (task_id, key))
+        for index, outcome in enumerate(("failed", "truncated", "unknown", "stale", "no_candidates")):
+            actual = (7, 3, 1) if outcome == "no_candidates" else (None, None, None)
+            connection.execute("INSERT INTO formation_attempts VALUES(?,'done',?,'window',10,5,2,?,?,?,?,100)", (f"old-{index}", f"key-{index}", *actual, outcome))
+        connection.execute("INSERT INTO formation_attempts VALUES('inflight','active','first','window',11,6,3,NULL,NULL,NULL,'reserved',100)")
+        for table in ("source_streams", "source_states", "source_changes", "formation_cursors", "formation_tasks", "formation_inputs", "formation_processed_sources", "maintenance_budgets", "maintenance_clock", "formation_attempts"):
+            before[table] = connection.execute(f"SELECT * FROM {table}").fetchall()
+    return before
+
+
+def test_real_schema3_migration_preserves_m1_source_ledger_cursor_and_attempt_costs(tmp_path):
+    from eidema import Candidates, CandidateDraft, EvidenceQuote
+    path = tmp_path / "schema3.sqlite"
+    before = create_real_schema3_ledger(path)
+    with sqlite3.connect(path) as connection:
+        with pytest.raises(sqlite3.IntegrityError):
+            connection.execute("UPDATE formation_attempts SET outcome='candidates' WHERE attempt_id='old-4'")
+    with MemoryStore(path) as store:
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 4
+        for table, rows in before.items():
+            # Owner recovery changes only unfinished reservation eligibility;
+            # all historical identity, policy, cursor and accounting fields stay.
+            expected = [tuple("unknown" if table == "formation_tasks" and row[0] == "active" and index == 5
+                             or table == "formation_attempts" and row[0] == "inflight" and index == 10
+                             else value for index, value in enumerate(row)) for row in rows]
+            assert [tuple(row) for row in store._db.execute(f"SELECT * FROM {table}")] == expected
+        assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
+        maintenance = Maintenance(store)
+        assert maintenance.progress(ACCESS, "stream", "pipeline-1").processed_position == 1
+        assert maintenance.budget_status("window").calls == 6
+        assert maintenance.budget_status("window").usage == Usage(58, 29, 12)
+        assert store.operation_status(ACCESS, operation_id="forget", item_id="old").status == "forgotten"
+        replay = store.remember(ACCESS, SCOPE, operation_id="remember", item_id="one", text="synthetic unicode 日本語 café", now_ms=101, source=change().source)
+        assert replay.replayed and replay.memory_id == "saved"
+        fresh = maintenance.reserve_attempt(ACCESS, "active", reservation_key="explicit-retry", window_id="window", reserved=Usage(1, 1, 1), now_ms=101).attempt
+        source = SourceSpan("synthetic-host", "ledger-b", 1)
+        accepted = Candidates(store).commit(ACCESS, fresh.attempt_id, [CandidateDraft("one", "pending after migration", "fact", (EvidenceQuote(source, "synthetic source"),))], canonical_texts={source: "synthetic source"}, now_ms=102)
+        assert accepted.status == "committed" and accepted.attempt.outcome == "candidates"
+        assert maintenance.progress(ACCESS, "stream", "pipeline-1").processed_position == 2
+
+
+def test_schema3_attempt_rebuild_fault_rolls_back_every_old_table_and_check(tmp_path, monkeypatch):
+    from eidema import store as store_module
+    path = tmp_path / "schema3-fault.sqlite"
+    before = create_real_schema3_ledger(path)
+    real_files = store_module.files
+    class BrokenSchema:
+        def joinpath(self, name):
+            return self
+        def read_text(self, **kwargs):
+            return real_files("eidema").joinpath("schema.sql").read_text(**kwargs) + "\nINVALID SYNTHETIC SQL;"
+    monkeypatch.setattr(store_module, "files", lambda package: BrokenSchema())
+    with pytest.raises(sqlite3.OperationalError):
+        MemoryStore(path)
+    with sqlite3.connect(path) as connection:
+        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 3
+        for table, rows in before.items():
+            assert connection.execute(f"SELECT * FROM {table}").fetchall() == rows
+        assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name IN ('candidates','candidate_submissions','candidate_evidence','formation_attempts_v3')").fetchall()
+        assert "'candidates'" not in connection.execute("SELECT sql FROM sqlite_master WHERE name='formation_attempts'").fetchone()[0]
+        assert not connection.execute("PRAGMA foreign_key_check").fetchall()
+    monkeypatch.setattr(store_module, "files", real_files)
+    with MemoryStore(path) as store:
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 4
+
+
+def test_current_schema_creation_fault_rolls_back_entire_migration(tmp_path, monkeypatch):
     from eidema import store as store_module
     path = tmp_path / "interrupted.sqlite"
     create_old_database(path, 2)
@@ -624,7 +708,7 @@ def test_schema3_creation_fault_rolls_back_entire_migration(tmp_path, monkeypatc
         assert connection.execute("SELECT text FROM memories").fetchone()[0] == "synthetic unicode 日本語 café"
     monkeypatch.setattr(store_module, "files", real_files)
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 3
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 4
 
 
 def test_metadata_tables_contain_no_source_content_or_hash_columns(setup):

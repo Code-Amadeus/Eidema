@@ -194,13 +194,18 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3):
+            if version not in (None, 1, 2, 3, 4):
                 raise MemoryValidationError("unsupported_schema")
-            # Additive migrations preserve M1 rows. Keep the version change
-            # and all schema creation in one explicit transaction.
+            # Schema 4 widens the attempt outcome CHECK without relabeling old
+            # completions. Rebuild only that control table, preserving its rows,
+            # together with all new tables and the version in one transaction.
             schema = files("eidema").joinpath("schema.sql").read_text(encoding="utf-8")
+            before = "ALTER TABLE formation_attempts RENAME TO formation_attempts_v3;\n" if version == 3 else ""
+            after = ("\nINSERT INTO formation_attempts SELECT * FROM formation_attempts_v3;"
+                     "\nDROP TABLE formation_attempts_v3;"
+                     "\nCREATE INDEX IF NOT EXISTS formation_attempts_window ON formation_attempts(window_id);\n") if version == 3 else ""
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + schema + "\nUPDATE store_state SET schema_version=3 WHERE singleton=1;\nCOMMIT;")
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=4 WHERE singleton=1;\nCOMMIT;")
             except BaseException:
                 if self._db.in_transaction:
                     self._db.execute("ROLLBACK")
@@ -459,14 +464,21 @@ class MemoryStore:
                 if old["row_version"] != expected_version or old["state"] != "active":
                     raise MemoryConflict("stale_memory_version")
                 self._check_origin(access, source)
-                scope = self._memory(old).scope
+                old_memory = self._memory(old)
+                scope = old_memory.scope
+                retired_sources = self._use_sources(access, target_id)
+                if old_memory.source is not None:
+                    retired_sources += (old_memory.source,)
                 mid = self._insert(scope, text, old["kind"], condition, source, now_ms, old["root_id"])
                 self._db.execute("UPDATE memories SET state=?,status_reason=?,replaced_by=?,row_version=row_version+1,updated_at_ms=? WHERE memory_id=?",
                                  ("superseded" if mode == "change" else "retracted", "preference_changed" if mode == "change" else "corrected_by_user", mid, now_ms, target_id))
                 self._db.execute("DELETE FROM search_documents WHERE memory_id=?", (target_id,))
                 self._db.execute("DELETE FROM embeddings WHERE memory_id=?", (target_id,))
+                from .candidates import _invalidate_retirements
+                _invalidate_retirements(self, access, retired_sources)
                 self._record(access, operation_id, item_id, "correct", mid, "corrected", fp)
-                return OperationResult("corrected", mid, 1, False, "pending", self._cleanup_pending())
+            clean = self.cleanup() if self._cleanup_pending() else True
+            return OperationResult("corrected", mid, 1, False, "pending", not clean)
 
     @staticmethod
     def _overlap(a, b):
@@ -587,6 +599,8 @@ class MemoryStore:
                 family = self._db.execute(f"SELECT memory_id FROM memories WHERE root_id IN ({placeholders})", tuple(roots)).fetchall()
                 for source in preview.source_exclusions:
                     self._db.execute("INSERT INTO exclusions(user_id,namespace,record_key,revision,start_cp,end_cp) VALUES(?,?,?,?,?,?)", (access.user_id, source.namespace, source.record_key, source.revision, source.start_cp, source.end_cp))
+                from .candidates import _invalidate_exclusions
+                _invalidate_exclusions(self, access, preview.source_exclusions)
                 for member in family:
                     mid = member[0]
                     self._db.execute("INSERT OR IGNORE INTO forgotten VALUES(?,?)", (mid, access.user_id))

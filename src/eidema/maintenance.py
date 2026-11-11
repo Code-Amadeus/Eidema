@@ -210,11 +210,15 @@ class Maintenance:
                     unchanged = current is not None and tuple(current[k] for k in ("revision", "action", "formation_allowed", "policy_revision", "recorded_at_ms")) == (*state, change.recorded_at_ms)
                     version = current["state_version"] if unchanged else change.position
                     if not unchanged:
+                        from .candidates import _invalidate_source_change
+                        _invalidate_source_change(self._store, access, current, change)
                         self._db.execute("INSERT INTO source_states(namespace,record_key,stream_id,revision,action,formation_allowed,policy_revision,recorded_at_ms,state_version) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(namespace,record_key) DO UPDATE SET revision=excluded.revision,action=excluded.action,formation_allowed=excluded.formation_allowed,policy_revision=excluded.policy_revision,recorded_at_ms=excluded.recorded_at_ms,state_version=excluded.state_version", (source.namespace, source.record_key, stream_id, *state, change.recorded_at_ms, version))
                     self._db.execute("INSERT INTO source_changes(stream_id,position,namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,state_version) VALUES(?,?,?,?,?,?,?,?,?,?)", (stream_id, change.position, *metadata, version))
                     received = change.position
                 self._db.execute("UPDATE source_streams SET received_position=? WHERE stream_id=?", (received, stream_id))
-                return received
+            if self._store._cleanup_pending():
+                self._store.cleanup()
+            return received
 
     def progress(self, access: AccessScope, stream_id: str, pipeline_version: str) -> StreamProgress:
         _identity(pipeline_version)
