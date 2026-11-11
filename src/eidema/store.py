@@ -194,7 +194,7 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4):
+            if version not in (None, 1, 2, 3, 4, 5):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
@@ -204,14 +204,29 @@ class MemoryStore:
             after = ("\nINSERT INTO formation_attempts SELECT * FROM formation_attempts_v3;"
                      "\nDROP TABLE formation_attempts_v3;"
                      "\nCREATE INDEX IF NOT EXISTS formation_attempts_window ON formation_attempts(window_id);\n") if version == 3 else ""
+            if version in (3, 4):
+                before += ("ALTER TABLE source_states ADD COLUMN lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1));\n"
+                           "ALTER TABLE source_changes ADD COLUMN lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1));\n")
+            if version == 4:
+                # Rebuild the real CHECK and its evidence graph atomically.
+                # Renaming evidence first keeps the old foreign key self-contained.
+                before += ("ALTER TABLE candidate_evidence RENAME TO candidate_evidence_v4;\n"
+                           "ALTER TABLE candidates RENAME TO candidates_v4;\n")
+                after += ("\nINSERT INTO candidates SELECT * FROM candidates_v4;"
+                          "\nINSERT INTO candidate_evidence SELECT * FROM candidate_evidence_v4;"
+                          "\nDROP TABLE candidate_evidence_v4;\nDROP TABLE candidates_v4;"
+                          "\nCREATE INDEX candidates_pending ON candidates(state,index_state,created_at_ms,candidate_id);"
+                          "\nCREATE INDEX candidates_task ON candidates(task_id);"
+                          "\nCREATE INDEX candidate_evidence_source ON candidate_evidence(namespace,record_key,revision,candidate_id);\n")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=4 WHERE singleton=1;\nCOMMIT;")
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=5 WHERE singleton=1;\nCOMMIT;")
             except BaseException:
                 if self._db.in_transaction:
                     self._db.execute("ROLLBACK")
                 raise
             try:
                 self._db.execute("INSERT INTO memory_fts(memory_fts,rank) VALUES('secure-delete',1)")
+                self._db.execute("INSERT INTO retrieval_fts(retrieval_fts,rank) VALUES('secure-delete',1)")
             except sqlite3.DatabaseError:
                 self._db.close()
                 raise MemoryValidationError("fts_secure_delete_requires_sqlite_3_42") from None
@@ -226,6 +241,8 @@ class MemoryStore:
                 with self._transaction():
                     self._db.execute("DELETE FROM embeddings WHERE embedding_version<>?", (embedder.version,))
                     self._db.execute("UPDATE memories SET index_state='pending',index_error=NULL WHERE state='active' AND (index_version IS NULL OR index_version<>?)", (embedder.version,))
+            with self._transaction():
+                self._reset_retrieval_embeddings(embedder)
         if self._cleanup_pending():
             self.cleanup()
 
@@ -245,7 +262,15 @@ class MemoryStore:
                 if embedder is not None:
                     self._db.execute("DELETE FROM embeddings WHERE embedding_version<>?", (embedder.version,))
                     self._db.execute("UPDATE memories SET index_state='pending',index_error=NULL WHERE state='active' AND (index_version IS NULL OR index_version<>?)", (embedder.version,))
+                self._reset_retrieval_embeddings(embedder)
                 self._embedder = embedder
+
+    def _reset_retrieval_embeddings(self, embedder):
+        # Projection vectors share this owner's model/configuration. FTS and
+        # candidate materialization state survive a semantic-resource change.
+        if embedder is not None:
+            self._db.execute("DELETE FROM retrieval_embeddings WHERE embedding_version<>? OR dimensions<>?", (embedder.version, embedder.dimensions))
+            self._db.execute("UPDATE retrieval_documents SET index_state='pending',index_version=NULL,index_dimensions=NULL,index_error=NULL WHERE index_version IS NULL OR index_version<>? OR index_dimensions IS NULL OR index_dimensions<>?", (embedder.version, embedder.dimensions))
 
     @contextmanager
     def _transaction(self):
@@ -665,6 +690,7 @@ class MemoryStore:
                 return True
             try:
                 self._db.execute("INSERT INTO memory_fts(memory_fts) VALUES('optimize')")
+                self._db.execute("INSERT INTO retrieval_fts(retrieval_fts) VALUES('optimize')")
                 checkpoint = self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
                 if checkpoint[0]:
                     return False
@@ -997,6 +1023,7 @@ class MemoryStore:
             self._check()
             with self._transaction():
                 self._db.execute("INSERT INTO memory_fts(memory_fts) VALUES('rebuild')")
+                self._db.execute("INSERT INTO retrieval_fts(retrieval_fts) VALUES('rebuild')")
 
     def close(self) -> None:
         with self._index_lock, self._embedding_lock, self._lock:

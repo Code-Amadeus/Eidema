@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,4);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,5);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS origins (
     start_cp INTEGER,
     end_cp INTEGER
 );
+CREATE INDEX IF NOT EXISTS origins_source ON origins(namespace,record_key,revision,memory_id);
 CREATE TABLE IF NOT EXISTS operations (
     user_id TEXT NOT NULL,
     operation_id TEXT NOT NULL,
@@ -104,6 +105,7 @@ CREATE TABLE IF NOT EXISTS recall_uses (
     PRIMARY KEY(user_id,namespace,record_key,revision,memory_id)
 );
 CREATE INDEX IF NOT EXISTS recall_uses_memory ON recall_uses(memory_id);
+CREATE INDEX IF NOT EXISTS recall_uses_source ON recall_uses(user_id,namespace,record_key,revision,memory_id);
 
 -- Schema 3: Host metadata only. Canonical text and candidate bodies never enter
 -- this ledger. Identities belong permanently to one registered source stream.
@@ -125,8 +127,10 @@ CREATE TABLE IF NOT EXISTS source_states (
     policy_revision TEXT NOT NULL,
     recorded_at_ms INTEGER,
     state_version INTEGER NOT NULL,
+    lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1)),
     PRIMARY KEY(namespace,record_key)
 );
+CREATE INDEX IF NOT EXISTS source_states_stream ON source_states(stream_id,action,lookup_allowed);
 CREATE TABLE IF NOT EXISTS source_changes (
     stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
     position INTEGER NOT NULL,
@@ -138,6 +142,7 @@ CREATE TABLE IF NOT EXISTS source_changes (
     policy_revision TEXT NOT NULL,
     recorded_at_ms INTEGER,
     state_version INTEGER NOT NULL,
+    lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1)),
     PRIMARY KEY(stream_id,position)
 );
 CREATE TABLE IF NOT EXISTS formation_cursors (
@@ -230,9 +235,9 @@ CREATE TABLE IF NOT EXISTS candidates (
     row_version INTEGER NOT NULL DEFAULT 1,
     state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','invalidated')),
     invalid_reason TEXT,
-    index_state TEXT NOT NULL DEFAULT 'pending' CHECK(index_state IN ('pending','inactive')),
+    index_state TEXT NOT NULL DEFAULT 'pending' CHECK(index_state IN ('pending','ready','inactive')),
     UNIQUE(attempt_id,item_key),
-    CHECK((state='pending' AND text IS NOT NULL AND invalid_reason IS NULL AND index_state='pending')
+    CHECK((state='pending' AND text IS NOT NULL AND invalid_reason IS NULL AND index_state IN ('pending','ready'))
        OR (state='invalidated' AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NOT NULL AND index_state='inactive'))
 );
 CREATE INDEX IF NOT EXISTS candidates_pending ON candidates(state,index_state,created_at_ms,candidate_id);
@@ -250,3 +255,65 @@ CREATE TABLE IF NOT EXISTS candidate_evidence (
     PRIMARY KEY(candidate_id,ordinal)
 );
 CREATE INDEX IF NOT EXISTS candidate_evidence_source ON candidate_evidence(namespace,record_key,revision,candidate_id);
+
+-- Schema 5: deletable, purpose-separated caches. Source/candidate authority
+-- remains in the ledger above. IDs are never reused, even after privacy purge.
+CREATE TABLE IF NOT EXISTS retrieval_documents (
+    document_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    document_key TEXT NOT NULL UNIQUE,
+    target_kind TEXT NOT NULL CHECK(target_kind IN ('source','candidate')),
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    namespace TEXT,
+    record_key TEXT,
+    revision INTEGER,
+    candidate_id TEXT REFERENCES candidates(candidate_id) ON DELETE CASCADE,
+    target_version INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    condition_text TEXT,
+    lexical_text TEXT NOT NULL,
+    index_state TEXT NOT NULL DEFAULT 'pending' CHECK(index_state IN ('pending','ready','failed')),
+    index_version TEXT,
+    index_dimensions INTEGER,
+    index_error TEXT,
+    CHECK((target_kind='source' AND namespace IS NOT NULL AND record_key IS NOT NULL
+           AND revision IS NOT NULL AND candidate_id IS NULL AND condition_text IS NULL)
+       OR (target_kind='candidate' AND namespace IS NULL AND record_key IS NULL
+           AND revision IS NULL AND candidate_id IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS retrieval_source ON retrieval_documents(namespace,record_key) WHERE target_kind='source';
+CREATE UNIQUE INDEX IF NOT EXISTS retrieval_candidate ON retrieval_documents(candidate_id) WHERE target_kind='candidate';
+CREATE INDEX IF NOT EXISTS retrieval_scope ON retrieval_documents(stream_id,target_kind,index_state,document_id);
+CREATE VIRTUAL TABLE IF NOT EXISTS retrieval_fts USING fts5(
+    lexical_text, content='retrieval_documents', content_rowid='document_id', tokenize='unicode61'
+);
+CREATE TABLE IF NOT EXISTS retrieval_embeddings (
+    document_id INTEGER NOT NULL REFERENCES retrieval_documents(document_id) ON DELETE CASCADE,
+    embedding_version TEXT NOT NULL,
+    chunk_no INTEGER NOT NULL,
+    dimensions INTEGER NOT NULL,
+    vector BLOB NOT NULL,
+    PRIMARY KEY(document_id,chunk_no)
+);
+CREATE TRIGGER IF NOT EXISTS retrieval_insert AFTER INSERT ON retrieval_documents BEGIN
+    INSERT INTO retrieval_fts(rowid,lexical_text) VALUES(new.document_id,new.lexical_text);
+END;
+CREATE TRIGGER IF NOT EXISTS retrieval_delete AFTER DELETE ON retrieval_documents BEGIN
+    INSERT INTO retrieval_fts(retrieval_fts,rowid,lexical_text) VALUES('delete',old.document_id,old.lexical_text);
+    UPDATE candidates SET index_state='pending' WHERE candidate_id=old.candidate_id AND state='pending' AND index_state='ready';
+    UPDATE store_state SET cleanup_pending=1;
+END;
+CREATE TRIGGER IF NOT EXISTS retrieval_vector_delete AFTER DELETE ON retrieval_embeddings BEGIN
+    UPDATE store_state SET cleanup_pending=1;
+END;
+CREATE TRIGGER IF NOT EXISTS retrieval_source_change AFTER UPDATE ON source_states
+WHEN old.state_version<>new.state_version BEGIN
+    DELETE FROM retrieval_documents WHERE target_kind='source' AND namespace=old.namespace AND record_key=old.record_key;
+END;
+CREATE TRIGGER IF NOT EXISTS retrieval_candidate_change AFTER UPDATE ON candidates
+WHEN new.state<>'pending' OR old.row_version<>new.row_version OR old.text IS NOT new.text OR old.condition_text IS NOT new.condition_text BEGIN
+    DELETE FROM retrieval_documents WHERE candidate_id=old.candidate_id;
+END;
+CREATE TRIGGER IF NOT EXISTS retrieval_exclusion AFTER INSERT ON exclusions BEGIN
+    DELETE FROM retrieval_documents WHERE target_kind='source' AND namespace=new.namespace AND record_key=new.record_key
+      AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=new.user_id);
+END;

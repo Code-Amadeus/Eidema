@@ -1,11 +1,13 @@
-# Pending candidate commit (local unreleased schema 4)
+# Pending candidate commit (local unreleased schema 5)
 
 `Candidates(store)` stores unreviewed proposals separately from explicit M1
 memories. It shares the existing owner, connection, RLock, transactions, source
 read sets, attempt accounting and managed cleanup. Package version remains
 0.1.3. No adoption, automatic merge, M1 replacement, ordinary recall, embedding
 execution, model client or production integration is provided. The old Host
-bootstrap still supports only schemas 1/2 and must not be connected to schema 4.
+bootstrap still supports only schemas 1/2 and must not be connected to schema 5.
+Explicit pending review projections live in the separate
+[Retrieval facade](retrieval-api.md); they never enter ordinary M1 recall.
 
 ## Complete nonempty submission
 
@@ -101,10 +103,18 @@ Unchanged already-done replay never advances the cursor again.
 
 `list(access, limit=100)` returns pending candidates only, `detail(access, id)`
 returns a pending item or its invalidated tombstone, and
-`pending_index(access, limit=100)` returns only `CandidateReference(id, version)`.
+`pending_index(access, limit=100)` returns only `CandidateReference(id, version)`
+for candidates not yet materialized in the explicit review projection.
 Limits are 1..1000. Scope is inherited through the task's immutable stream binding
 and checked using the existing M1 scope predicate. Candidate `review_state` is
 always `pending`; there is no review or adoption operation.
+
+`Retrieval.materialize_candidates` reads authoritative current body/condition and
+sets candidate `index_state='ready'` once the projection exists. This removes it
+from `pending_index`; it does not change pending review/adoption state. The
+projection has a separate pending/ready/failed vector state. Missing or unloaded
+models leave FTS and candidate materialization usable. Invalidation deletes the
+projection, FTS and vector BLOBs in the same transaction as candidate body purge.
 
 Ordinary M1 `list_memories`, recall and revalidation do not expose candidates.
 Candidates never enter M1 search_documents, FTS or embeddings. Invalidated
@@ -173,6 +183,10 @@ source reverse indexes. It transactionally rebuilds schema3's attempt table to
 allow `candidates`, preserving old outcomes and all reserved/actual accounting;
 `no_candidates` is never used for positive output. Existing schema1/2/3 authority
 and M1 behavior are preserved. No package version or dependency changes occur.
+Schema5 additionally rebuilds the real schema4 candidate CHECK and its evidence
+relationship transactionally to allow `ready` materialization state, preserving
+all old rows, fingerprints, versions, tasks and accounting. It adds independent
+lookup permission (old rows default off) and separate deletable retrieval caches.
 
 Purge first makes rows logically unreadable in the owning transaction, using
 secure_delete and the store's controlled TRUNCATE checkpoint afterward. Busy

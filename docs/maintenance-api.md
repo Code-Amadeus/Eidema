@@ -1,10 +1,12 @@
-# Committed-source maintenance (local schema 4)
+# Committed-source maintenance (local schema 5)
 
 This unreleased foundation adds a content-free source ledger and manually driven
 formation tasks to the same SQLite database as M1. Package version remains
-0.1.3. It does not deliver automatic formation, retrieval, candidates, a model
-client, a scheduler, a background thread, or an Amadeus integration. Existing
-Host bootstrap supports only schemas 1/2; do not connect it to schema 3/4 without
+0.1.3. Candidate commit and explicit projection lookup/review are separate
+facades; see [candidate-api.md](candidate-api.md) and
+[retrieval-api.md](retrieval-api.md). No automatic formation, model client,
+scheduler, background thread or Amadeus integration is provided. Existing
+Host bootstrap supports only schemas 1/2; do not connect it to schema 3/4/5 without
 a separate reviewed Host change. No production memory database was migrated.
 
 ## Host contract and source feed
@@ -57,6 +59,16 @@ readability and do not remove independently saved explicit memories.
 recipient or purpose permission. This queue never performs external calls.
 The Host still owns a durable outbox/reconciliation mechanism: the ledger can
 replay and acknowledge delivered events, not guarantee delivery of unsent ones.
+
+`SourceChange.lookup_allowed=False` is appended after `recorded_at_ms`. It is an
+independent Host lookup permission, never inferred from formation eligibility;
+historical ledger rows default to False. It participates in feed replay and fixed
+state-version checks, including invalidating old in-flight formation tasks.
+Lookup-only revocation preserves already-formed candidates when formation is
+still allowed, but deletes the old original projection in the same transaction.
+`lookup_input(access, stream_id, whole_source)` returns a current `SourceInput`
+after stream/scope, permission, revision, exclusion and retirement checks; the
+Host supplies canonical text separately to `Retrieval.materialize_source`.
 
 ## Fixed batches and independent progress
 

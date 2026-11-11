@@ -30,6 +30,7 @@ class SourceChange:
     formation_allowed: bool
     policy_revision: str
     recorded_at_ms: int | None = None
+    lookup_allowed: bool = False
 
 
 @dataclass(frozen=True)
@@ -175,7 +176,8 @@ class Maintenance:
             if change.source is None or change.source.start_cp is not None:
                 raise MemoryValidationError("whole_source_required")
             _integer(change.source.revision, "source_revision", 1)
-            if change.action not in ("upsert", "withdraw") or not isinstance(change.formation_allowed, bool):
+            if (change.action not in ("upsert", "withdraw") or not isinstance(change.formation_allowed, bool)
+                    or not isinstance(change.lookup_allowed, bool)):
                 raise MemoryValidationError("invalid_source_change")
             _identity(change.policy_revision)
             if change.recorded_at_ms is not None:
@@ -190,9 +192,9 @@ class Maintenance:
                 for change in changes:
                     source = change.source
                     metadata = (source.namespace, source.record_key, source.revision, change.action,
-                                int(change.formation_allowed), change.policy_revision, change.recorded_at_ms)
+                                int(change.formation_allowed), change.policy_revision, change.recorded_at_ms, int(change.lookup_allowed))
                     if change.position <= received:
-                        replay = self._db.execute("SELECT namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms FROM source_changes WHERE stream_id=? AND position=?", (stream_id, change.position)).fetchone()
+                        replay = self._db.execute("SELECT namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,lookup_allowed FROM source_changes WHERE stream_id=? AND position=?", (stream_id, change.position)).fetchone()
                         if replay is None or tuple(replay) != metadata:
                             raise MemoryConflict("feed_position_conflict")
                         continue
@@ -207,13 +209,13 @@ class Maintenance:
                         if current["action"] == "withdraw" and change.action == "upsert" and source.revision == current["revision"]:
                             raise MemoryConflict("source_revision_withdrawn")
                     state = (source.revision, change.action, int(change.formation_allowed), change.policy_revision)
-                    unchanged = current is not None and tuple(current[k] for k in ("revision", "action", "formation_allowed", "policy_revision", "recorded_at_ms")) == (*state, change.recorded_at_ms)
+                    unchanged = current is not None and tuple(current[k] for k in ("revision", "action", "formation_allowed", "policy_revision", "recorded_at_ms", "lookup_allowed")) == (*state, change.recorded_at_ms, int(change.lookup_allowed))
                     version = current["state_version"] if unchanged else change.position
                     if not unchanged:
                         from .candidates import _invalidate_source_change
                         _invalidate_source_change(self._store, access, current, change)
-                        self._db.execute("INSERT INTO source_states(namespace,record_key,stream_id,revision,action,formation_allowed,policy_revision,recorded_at_ms,state_version) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(namespace,record_key) DO UPDATE SET revision=excluded.revision,action=excluded.action,formation_allowed=excluded.formation_allowed,policy_revision=excluded.policy_revision,recorded_at_ms=excluded.recorded_at_ms,state_version=excluded.state_version", (source.namespace, source.record_key, stream_id, *state, change.recorded_at_ms, version))
-                    self._db.execute("INSERT INTO source_changes(stream_id,position,namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,state_version) VALUES(?,?,?,?,?,?,?,?,?,?)", (stream_id, change.position, *metadata, version))
+                        self._db.execute("INSERT INTO source_states(namespace,record_key,stream_id,revision,action,formation_allowed,policy_revision,recorded_at_ms,state_version,lookup_allowed) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(namespace,record_key) DO UPDATE SET revision=excluded.revision,action=excluded.action,formation_allowed=excluded.formation_allowed,policy_revision=excluded.policy_revision,recorded_at_ms=excluded.recorded_at_ms,state_version=excluded.state_version,lookup_allowed=excluded.lookup_allowed", (source.namespace, source.record_key, stream_id, *state, change.recorded_at_ms, version, int(change.lookup_allowed)))
+                    self._db.execute("INSERT INTO source_changes(stream_id,position,namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,lookup_allowed,state_version) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (stream_id, change.position, *metadata, version))
                     received = change.position
                 self._db.execute("UPDATE source_streams SET received_position=? WHERE stream_id=?", (received, stream_id))
             if self._store._cleanup_pending():
@@ -226,6 +228,42 @@ class Maintenance:
             self._store._check()
             stream = self._stream(access, stream_id)
             return StreamProgress(stream_id, pipeline_version, stream["received_position"], self._cursor(stream_id, pipeline_version))
+
+    @staticmethod
+    def _lookup_eligibility():
+        # Whole-record lookup cannot bypass any excluded/retired fragment.
+        # q=source_states and s=its bound source_streams in owning callers.
+        return """q.action='upsert' AND q.lookup_allowed=1
+            AND NOT EXISTS (SELECT 1 FROM exclusions e WHERE e.user_id=s.user_id
+                AND e.namespace=q.namespace AND e.record_key=q.record_key)
+            AND NOT EXISTS (SELECT 1 FROM origins o JOIN memories m ON m.memory_id=o.memory_id
+                WHERE o.namespace=q.namespace AND o.record_key=q.record_key AND o.revision=q.revision
+                AND m.user_id=s.user_id AND m.state IN ('superseded','retracted'))
+            AND NOT EXISTS (SELECT 1 FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id
+                WHERE u.user_id=s.user_id AND u.namespace=q.namespace AND u.record_key=q.record_key
+                AND u.revision=q.revision AND m.state IN ('superseded','retracted'))"""
+
+    def _lookup_row(self, access, source, stream_id=None):
+        _validate_source(source)
+        if source is None or source.start_cp is not None:
+            raise MemoryValidationError("whole_source_required")
+        _integer(source.revision, "source_revision", 1)
+        self._store._access(access)
+        where, parameters = self._store._where(access, "s")
+        row = self._db.execute("SELECT q.* FROM source_states q JOIN source_streams s ON s.stream_id=q.stream_id WHERE "
+                               + where + " AND q.namespace=? AND q.record_key=? AND q.revision=? AND "
+                               + self._lookup_eligibility(), (*parameters, source.namespace, source.record_key, source.revision)).fetchone()
+        if row is None or (stream_id is not None and row["stream_id"] != stream_id):
+            raise MemoryNotFound("lookup_source_not_found")
+        return row
+
+    def lookup_input(self, access: AccessScope, stream_id: str, source: SourceSpan) -> SourceInput:
+        """Pin a currently permitted whole-record revision; no source text read."""
+        with self._store._lock:
+            self._store._check()
+            self._stream(access, stream_id)
+            row = self._lookup_row(access, source, stream_id)
+            return SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"])
 
     def _cursor(self, stream_id, pipeline_version):
         row = self._db.execute("SELECT position FROM formation_cursors WHERE stream_id=? AND pipeline_version=?", (stream_id, pipeline_version)).fetchone()

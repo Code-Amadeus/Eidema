@@ -112,6 +112,10 @@ def _invalidate_retirements(store, access, sources):
     # Unlike privacy exclusions, lifecycle retirement follows each item's own
     # support/transition coordinates and never the rest of its formation read set.
     for source in sources:
+        # A whole-record cache contains every fragment of this revision. A
+        # disjoint independently evidenced candidate may still remain pending.
+        store._db.execute("DELETE FROM retrieval_documents WHERE target_kind='source' AND namespace=? AND record_key=? AND revision=? AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=?)",
+                          (source.namespace, source.record_key, source.revision, access.user_id))
         _purge_targets(store, "FROM candidate_evidence e JOIN candidates target ON target.candidate_id=e.candidate_id JOIN formation_tasks t ON t.task_id=target.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE e.namespace=? AND e.record_key=? AND e.revision=? AND (? IS NULL OR e.start_cp IS NULL OR (e.start_cp<? AND e.end_cp>?)) AND s.user_id=?",
                      (source.namespace, source.record_key, source.revision, source.start_cp, source.end_cp, source.start_cp, access.user_id), "source_retired")
 

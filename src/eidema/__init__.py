@@ -16,6 +16,9 @@ from .candidates import (
     Candidates, CandidateDraft, EvidenceQuote, CandidateEvidence,
     Candidate, CandidateReference, CandidateCommitResult,
 )
+from .retrieval import (
+    Retrieval, RetrievalReference, RetrievalItem, RetrievalCoverage, RetrievalResult, RetrievalIndexResult,
+)
 
 __all__ = [
     "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",
@@ -28,4 +31,5 @@ __all__ = [
     "Usage", "BudgetWindow", "BudgetStatus", "Attempt", "AttemptReservation", "AttemptResult",
     "Candidates", "CandidateDraft", "EvidenceQuote", "CandidateEvidence",
     "Candidate", "CandidateReference", "CandidateCommitResult",
+    "Retrieval", "RetrievalReference", "RetrievalItem", "RetrievalCoverage", "RetrievalResult", "RetrievalIndexResult",
 ]
