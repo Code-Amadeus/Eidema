@@ -1,4 +1,4 @@
-# Original lookup and pending review (local unreleased schema 5)
+# Original lookup and pending review (local unreleased schema 6)
 
 `Retrieval(store)` provides two explicit, purpose-separated search entrances over
 the existing `MemoryStore` owner. `lookup_sources` returns permitted original
@@ -78,6 +78,24 @@ exists**; `pending_index` no longer returns it. Candidate `state` and
 `review_state` remain `pending`. The projection's own `index_state` independently
 describes its vector cache. A materialized candidate can have working FTS and no
 model/vector. None of these states means adopted or automatically usable.
+
+After the Host explicitly confirms `Candidates.accept` or `reject`, the same
+transaction removes that candidate's review projection, FTS and vectors and
+clears its authoritative body/condition. Terminal states are `accepted` and
+`rejected`, distinct from source-invalidated proposals. Old references and late
+index computations cannot recreate the projection. Accept creates a normal
+explicit M1 item using M1's existing search/index pipeline; retrieval itself
+still does not adopt or infer a decision. Reject preserves original-source
+projections and pending siblings. Acceptance also preserves original projections
+until their ordinary source/policy lifecycle or a memory mutation removes them.
+
+Accepted multi-source origins reference the one candidate evidence graph.
+Correction retires every support and transition in the shared origin relation,
+so whole-record `lookup_input` and rematerialization cannot expose a retired
+source. Forget excludes all true evidence and known outputs, clears their
+original caches and pending derived work, and preserves unrelated sources.
+Schema5 migration retains existing retrieval UUIDs, FTS and vectors while the
+candidate authority table gains explicit terminal states.
 
 ## Shared bounded indexing and cache lifecycle
 

@@ -65,6 +65,7 @@ class Memory:
     updated_at_ms: int
     index_state: str
     source: SourceSpan | None = None
+    source_candidate_id: str | None = None
 
 
 @dataclass(frozen=True)

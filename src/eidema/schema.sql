@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,5);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,6);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -33,11 +33,14 @@ CREATE TABLE IF NOT EXISTS receipts (
 );
 CREATE TABLE IF NOT EXISTS origins (
     memory_id TEXT PRIMARY KEY REFERENCES memories(memory_id) ON DELETE CASCADE,
-    namespace TEXT NOT NULL,
-    record_key TEXT NOT NULL,
-    revision INTEGER NOT NULL,
+    namespace TEXT,
+    record_key TEXT,
+    revision INTEGER,
     start_cp INTEGER,
-    end_cp INTEGER
+    end_cp INTEGER,
+    candidate_id TEXT REFERENCES candidates(candidate_id),
+    CHECK((candidate_id IS NULL AND namespace IS NOT NULL AND record_key IS NOT NULL AND revision IS NOT NULL)
+       OR (candidate_id IS NOT NULL AND namespace IS NULL AND record_key IS NULL AND revision IS NULL AND start_cp IS NULL AND end_cp IS NULL))
 );
 CREATE INDEX IF NOT EXISTS origins_source ON origins(namespace,record_key,revision,memory_id);
 CREATE TABLE IF NOT EXISTS operations (
@@ -48,6 +51,8 @@ CREATE TABLE IF NOT EXISTS operations (
     memory_id TEXT,
     outcome TEXT NOT NULL,
     fingerprint TEXT,
+    candidate_id TEXT REFERENCES candidates(candidate_id),
+    reviewed_at_ms INTEGER,
     PRIMARY KEY(user_id,operation_id,item_id)
 );
 CREATE TABLE IF NOT EXISTS forgotten (
@@ -233,12 +238,13 @@ CREATE TABLE IF NOT EXISTS candidates (
     condition_text TEXT,
     created_at_ms INTEGER NOT NULL,
     row_version INTEGER NOT NULL DEFAULT 1,
-    state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','invalidated')),
+    state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','invalidated','accepted','rejected')),
     invalid_reason TEXT,
     index_state TEXT NOT NULL DEFAULT 'pending' CHECK(index_state IN ('pending','ready','inactive')),
     UNIQUE(attempt_id,item_key),
     CHECK((state='pending' AND text IS NOT NULL AND invalid_reason IS NULL AND index_state IN ('pending','ready'))
-       OR (state='invalidated' AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NOT NULL AND index_state='inactive'))
+       OR (state='invalidated' AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NOT NULL AND index_state='inactive')
+       OR (state IN ('accepted','rejected') AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NULL AND index_state='inactive'))
 );
 CREATE INDEX IF NOT EXISTS candidates_pending ON candidates(state,index_state,created_at_ms,candidate_id);
 CREATE INDEX IF NOT EXISTS candidates_task ON candidates(task_id);
@@ -255,6 +261,15 @@ CREATE TABLE IF NOT EXISTS candidate_evidence (
     PRIMARY KEY(candidate_id,ordinal)
 );
 CREATE INDEX IF NOT EXISTS candidate_evidence_source ON candidate_evidence(namespace,record_key,revision,candidate_id);
+
+-- Schema 6: a reviewed memory references the candidate's one evidence graph.
+-- This is provenance, never a second copy of memory content or lifecycle state.
+CREATE UNIQUE INDEX IF NOT EXISTS operations_candidate ON operations(candidate_id) WHERE candidate_id IS NOT NULL;
+CREATE VIEW IF NOT EXISTS memory_sources AS
+    SELECT memory_id,namespace,record_key,revision,start_cp,end_cp FROM origins WHERE candidate_id IS NULL
+    UNION
+    SELECT o.memory_id,e.namespace,e.record_key,e.revision,e.start_cp,e.end_cp
+    FROM origins o JOIN candidate_evidence e ON e.candidate_id=o.candidate_id;
 
 -- Schema 5: deletable, purpose-separated caches. Source/candidate authority
 -- remains in the ledger above. IDs are never reused, even after privacy purge.

@@ -236,7 +236,7 @@ class Maintenance:
         return """q.action='upsert' AND q.lookup_allowed=1
             AND NOT EXISTS (SELECT 1 FROM exclusions e WHERE e.user_id=s.user_id
                 AND e.namespace=q.namespace AND e.record_key=q.record_key)
-            AND NOT EXISTS (SELECT 1 FROM origins o JOIN memories m ON m.memory_id=o.memory_id
+            AND NOT EXISTS (SELECT 1 FROM memory_sources o JOIN memories m ON m.memory_id=o.memory_id
                 WHERE o.namespace=q.namespace AND o.record_key=q.record_key AND o.revision=q.revision
                 AND m.user_id=s.user_id AND m.state IN ('superseded','retracted'))
             AND NOT EXISTS (SELECT 1 FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id

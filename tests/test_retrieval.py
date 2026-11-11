@@ -724,7 +724,7 @@ def test_real_schema4_migration_preserves_graph_budgets_bodies_versions_and_defa
     path = tmp_path / "schema4.sqlite"
     before = schema4_database(path)
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 5
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 6
         for table, rows in before.items():
             expected = [(*row, 0) for row in rows] if table in ("source_states", "source_changes") else rows
             assert [tuple(row) for row in store._db.execute("SELECT * FROM " + table)] == expected
@@ -753,7 +753,7 @@ def test_real_historical_migration_fault_is_atomic(tmp_path, monkeypatch, versio
         def read_text(self, **kwargs):
             schema = real_files("eidema").joinpath("schema.sql").read_text(**kwargs)
             if fault == "copy" and version == 4:
-                return schema + "\nCREATE TRIGGER fail_copy BEFORE INSERT ON candidate_evidence BEGIN SELECT RAISE(ABORT,'synthetic'); END;"
+                return schema + "\nCREATE TRIGGER fail_copy BEFORE INSERT ON candidates BEGIN SELECT RAISE(ABORT,'synthetic'); END;"
             if fault == "copy" and version == 3:
                 return schema + "\nCREATE TRIGGER fail_copy BEFORE INSERT ON formation_attempts BEGIN SELECT RAISE(ABORT,'synthetic'); END;"
             return schema + "\nINVALID SYNTHETIC SQL;"
@@ -770,7 +770,7 @@ def test_real_historical_migration_fault_is_atomic(tmp_path, monkeypatch, versio
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
     monkeypatch.setattr(module, "files", real_files)
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 5
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 6
         assert not store._db.execute("SELECT 1 FROM source_states WHERE lookup_allowed<>0").fetchone()
         assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
 

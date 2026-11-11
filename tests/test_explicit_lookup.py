@@ -211,33 +211,27 @@ def test_forget_saved_derivative_in_inaccessible_scope_requires_scope_resolution
             store.preview_forget(ACCESS, original.memory_id, 1)
 
 
-def test_legacy_version_marker_preserves_current_tables_and_rejects_future_schema(tmp_path):
+def test_real_schema1_preserves_current_tables_and_rejects_future_schema(tmp_path):
+    from test_maintenance import create_old_database, ACCESS as old_access, SCOPE as old_scope, change
     db = tmp_path / "upgrade.sqlite"
-    with MemoryStore(db) as store:
-        saved = save(store, "synthetic unicode 日本語 café")
-        store._db.execute("DROP TABLE recall_uses")
-        store._db.execute("UPDATE store_state SET schema_version=1")
-        before = {table: [tuple(row) for row in store._db.execute(f"SELECT * FROM {table}")]
-                  for table in ("memories", "receipts", "origins", "operations", "store_state")}
+    before = create_old_database(db, 1)
     with MemoryStore(db) as store:
         for table, rows in before.items():
             after = [tuple(row) for row in store._db.execute(f"SELECT * FROM {table}")]
-            if table == "store_state":
-                assert after == [(rows[0][0], 5, *rows[0][2:])]
-            else:
-                assert after == rows
-        assert store.detail(ACCESS, saved.memory_id).memory.text == "synthetic unicode 日本語 café"
-        assert save(store, "synthetic unicode 日本語 café").replayed
+            expected = [(*row, None) for row in rows] if table == "origins" else [(*row, None, None) for row in rows] if table == "operations" else rows
+            assert after == expected
+        assert store.detail(old_access, "saved").memory.text == "synthetic unicode 日本語 café"
+        assert store.remember(old_access, old_scope, operation_id="remember", item_id="one", text="synthetic unicode 日本語 café", source=change().source, now_ms=2).replayed
         assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] != 1  # v0.1.2's open guard rejects this version
-        store.register_recall_use(ACCESS, store.recall(ACCESS, "synthetic", now_ms=2).candidates,
+        store.register_recall_use(old_access, store.recall(old_access, "synthetic", now_ms=2).candidates,
                                   source=SourceSpan("synthetic-host", "answer", 1), now_ms=2)
     with sqlite3.connect(db) as connection:
-        connection.execute("UPDATE store_state SET schema_version=6")
+        connection.execute("UPDATE store_state SET schema_version=7")
         connection.execute("DROP TABLE recall_uses")
     with pytest.raises(MemoryValidationError, match="unsupported_schema"):
         MemoryStore(db)
     with sqlite3.connect(db) as connection:
-        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 6
+        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 7
         assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name='recall_uses'").fetchone()
 
 

@@ -6,6 +6,30 @@ Host-authorized original lookup and pending-candidate review projections; see
 instructions and persona growth remain deferred. The
 approved [M1 scope](m1-scope.md) governs the older design proposals.
 
+Local schema6 also supports Host-confirmed `Candidates.accept/reject`; see
+[candidate-api.md](candidate-api.md). Acceptance saves one independent explicit
+M1 memory with the candidate's exact text/condition and inherited stream scope,
+using an explicitly chosen M1 kind. This does not certify fact or identity.
+Pending candidates remain absent from ordinary M1 recall. Original-source
+revision, withdrawal or formation revocation after acceptance does not remove
+the user's independent save.
+
+`Memory.source_candidate_id` is an optional, content-free provenance reference
+available in list/detail/history; use `Candidates.detail` to inspect every
+support and transition coordinate. For these memories `Memory.source=None`:
+there is no fabricated primary source. Old direct single-source memories keep
+their existing `source` and default `source_candidate_id=None`. A correction
+only carries a new source explicitly supplied by the Host; the old history entry
+retains its own candidate link. One expanded origin relation supplies correction
+previews/retirements, original lookup eligibility and complete family forget.
+Overlap confirmation, directed output dependencies and hidden-scope failure
+rules continue to apply to all actual evidence, never the unrelated task read set.
+
+Review operations share the existing operation key namespace and recovery API.
+Even a retired acceptance receipt checks its candidate stream scope. Their
+fingerprints contain only decision/ID/version/kind and can remain after forget;
+formation batch and ordinary M1 content-derived fingerprints are erased.
+
 Install into a Python 3.10+ environment with `python -m pip install -e .`. Core
 requires NumPy and SQLite with FTS5 secure-delete (SQLite 3.42+). The tested runtime
 is Python 3.12 / SQLite 3.49.1. `pip install -e '.[local-embeddings]'` adds the
@@ -368,23 +392,27 @@ SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
 
-## Schema 5 (local unreleased) and read-only Host bootstrap
+## Schema 6 (local unreleased) and read-only Host bootstrap
 
-The local unreleased source tree, still package version 0.1.3, creates schema 5.
-Opening schema 1, 2, 3 or 4 with `MemoryStore` transactionally adds the required
+The local unreleased source tree, still package version 0.1.3, creates schema 6.
+Opening schema 1, 2, 3, 4 or 5 with `MemoryStore` transactionally adds the required
 committed-source/maintenance and pending-candidate tables and (for schema 1)
-`recall_uses`, then updates `store_state.schema_version` to 5. Schema3's attempt
+`recall_uses`, then updates `store_state.schema_version` to 6. Schema3's attempt
 outcome CHECK is widened without changing old outcomes or accounting.
-Memory text, receipts, origins,
-operation outcomes, exclusions and vectors are not rewritten. M1 API semantics
+Memory text, receipts, existing origin coordinates,
+operation outcomes, exclusions and vectors are preserved. M1 API semantics
 are unchanged; see [maintenance-api.md](maintenance-api.md) and
-[candidate-api.md](candidate-api.md). Candidates remain unreviewed and outside M1
+[candidate-api.md](candidate-api.md). Pending candidates remain outside M1
 reads. Schema5 adds independent default-off source lookup permission and separate
 original/pending retrieval caches. It rebuilds schema4's candidate CHECK/evidence
-relationship atomically to permit materialized `ready` without adoption. M1
+relationship atomically to permit materialized `ready`. Schema6 widens the
+candidate CHECK for explicit accepted/rejected states, adds an operation
+association/time and a candidate-origin reference, and uses `memory_sources`
+for all direct/joint origin lifecycle queries. Existing schema5 retrieval
+identities, FTS and vectors are retained. M1
 correct/forget transactionally invalidate affected pending proposals and original
 projections. M1 storage, recall ranking and admission policies remain unchanged.
-Earlier local 0.1.3 schema-2/3/4 implementations do not support schema 5. Unsupported
+Earlier local 0.1.3 schema-2/3/4/5 implementations do not support schema 6. Unsupported
 versions are rejected with `unsupported_schema` before applying schema SQL.
 Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
 the version marker to force an older reader. Preserve an offline backup before
@@ -407,11 +435,11 @@ CREATE INDEX recall_uses_memory ON recall_uses(memory_id);
 
 Each row represents a whole output source revision, with implicit NULL start/end
 coordinates. The existing Host read-only bootstrap/recovery supports only schemas
-1 and 2; it must not migrate or be silently connected to schema 3/4/5. Host schema-5
+1 and 2; it must not migrate or be silently connected to schema 3/4/5/6. Host schema-6
 support/deployment is outside this local foundation slice. The existing
 `exclusions` table remains authoritative for forgotten source policy. For schema
-2 through 5, retirement projection must union the existing
-obsolete-origin query with:
+2 through 6, retirement projection must union the obsolete-origin query
+(the `memory_sources` relation in schema6) with:
 
 ```sql
 SELECT u.namespace,u.record_key,u.revision,NULL,NULL,m.status_reason

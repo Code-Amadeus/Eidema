@@ -1,11 +1,12 @@
-# Pending candidate commit (local unreleased schema 5)
+# Candidate commit and explicit review (local unreleased schema 6)
 
 `Candidates(store)` stores unreviewed proposals separately from explicit M1
 memories. It shares the existing owner, connection, RLock, transactions, source
 read sets, attempt accounting and managed cleanup. Package version remains
-0.1.3. No adoption, automatic merge, M1 replacement, ordinary recall, embedding
-execution, model client or production integration is provided. The old Host
-bootstrap still supports only schemas 1/2 and must not be connected to schema 5.
+0.1.3. The trusted Host can explicitly accept or reject one displayed proposal.
+Automatic adoption/merge, M1 replacement, a model client and production
+integration remain deferred. The old Host bootstrap still supports only schemas
+1/2 and must not be connected to schema 6.
 Explicit pending review projections live in the separate
 [Retrieval facade](retrieval-api.md); they never enter ordinary M1 recall.
 
@@ -102,12 +103,12 @@ Unchanged already-done replay never advances the cursor again.
 ## Separate scoped reads
 
 `list(access, limit=100)` returns pending candidates only, `detail(access, id)`
-returns a pending item or its invalidated tombstone, and
+returns a pending item or its invalidated/accepted/rejected tombstone, and
 `pending_index(access, limit=100)` returns only `CandidateReference(id, version)`
 for candidates not yet materialized in the explicit review projection.
 Limits are 1..1000. Scope is inherited through the task's immutable stream binding
 and checked using the existing M1 scope predicate. Candidate `review_state` is
-always `pending`; there is no review or adoption operation.
+`pending`, `accepted` or `rejected`; source invalidation is a distinct `state`.
 
 `Retrieval.materialize_candidates` reads authoritative current body/condition and
 sets candidate `index_state='ready'` once the projection exists. This removes it
@@ -117,11 +118,88 @@ models leave FTS and candidate materialization usable. Invalidation deletes the
 projection, FTS and vector BLOBs in the same transaction as candidate body purge.
 
 Ordinary M1 `list_memories`, recall and revalidation do not expose candidates.
-Candidates never enter M1 search_documents, FTS or embeddings. Invalidated
+Pending candidates never enter M1 search_documents, FTS or embeddings. Invalidated
 tombstones have no text/condition, an incremented row version and inactive index
 state. Retained source coordinates are metadata, not copied quotes. Previously
 returned in-memory objects and Host copies are outside SQLite cleanup; consumers
 must re-read versions before using a pending-index reference.
+
+## Host-confirmed single-item review
+
+This explicit save is a bounded exit for a confirmed user choice. It does not
+require every future automatically formed memory to receive manual review.
+Future authorized automatic adoption must retain derived dependency invalidation;
+it must not call this independent explicit-receipt path to bypass withdrawal.
+
+```python
+saved = candidates.accept(
+    access, displayed.candidate_id, displayed.row_version,
+    operation_id="user-review", item_id="one",
+    memory_kind="preference", now_ms=host_time_ms,
+)
+# Or, for a different still-pending item:
+rejected = candidates.reject(
+    access, other.candidate_id, other.row_version,
+    operation_id="user-review", item_id="two", now_ms=host_time_ms,
+)
+```
+
+The Host authenticates access and confirms the user's choice after displaying
+the current text, condition, candidate category and evidence. `memory_kind` is
+required and must be `fact`, `preference`, `instruction` or `event`; no
+hypothesis-to-fact mapping exists. Acceptance is a user save, not truth
+certification, speaker attribution or execution authority. The library rereads
+the authoritative candidate and inherits its stream's scope, text and condition
+without accepting caller replacements, rewriting pronouns or expanding sharing.
+
+Only a pending candidate at exactly `expected_version` can be reviewed. Accept
+rechecks the complete formation read-set's privacy eligibility and the item's
+necessary support/transition coordinates in its transaction. Completed task
+cursors and ordinary unrelated source changes do not make an item stale. Source
+withdrawal, policy/exclusion invalidation or a changed necessary source before
+acceptance blocks the save. A source change committed after acceptance leaves
+the independently confirmed M1 memory intact. Pending siblings retain the
+existing full read-set privacy invalidation rules.
+
+The transaction writes one normal M1 memory, receipt and search projection with
+index pending, its origin reference to the existing candidate evidence graph,
+and one existing operation row. No second adopted-body copy or evidence table
+exists. Accept/reject sets the distinct `accepted`/`rejected` state, increments
+the candidate version, clears candidate text/condition and the batch's
+content-derived submission fingerprint, and deletes review FTS/vector caches.
+Reject creates no memory, exclusion or policy against later new formation.
+Either terminal candidate can never be accepted again under a new operation key.
+
+Both APIs return the existing serializable, content-free `OperationResult`:
+`accepted` with the new memory ID/version/index state, or `rejected` with no
+memory. `replayed` identifies the original operation. `detail` adds
+`reviewed_at_ms` and `memory_id`, retaining the original category and all
+support/transition coordinates without a second body. From M1 list/detail,
+`Memory.source_candidate_id` discovers this provenance; `Memory.source` is
+`None`, rather than falsely selecting one joint support. A source-less corrected
+successor has no candidate origin; its historical predecessor retains the link.
+`accepted` and the review's `memory_id` describe historical review, not current
+M1 activity or existence. Read `MemoryStore.detail` and revalidate the current
+version before using content; forget preserves this content-free association.
+
+The operation key shares M1's namespace, so changing the candidate, version,
+selected memory kind or decision, or colliding with remember/correct/forget,
+raises `operation_key_reused`. Exact replay returns the original receipt without
+new rows, budget or cursor movement, including after correction and restart.
+After family forget the old accept receipt returns `retired`; its candidate ID
+cannot restore content. Review operation fingerprints contain only decision,
+candidate ID, version and selected M1 kind, and survive erasure to distinguish
+changed parameters. They contain no text/condition/quote. Formation batch and
+M1 content-derived fingerprints are cleared. Even retired operation_status and
+replay check the candidate's stream scope before revealing the associated ID.
+
+Correct, prepare_mutation, source_retirements, lookup eligibility and forget
+all use the same expanded origin relation, including every support and
+transition, but not unrelated formation inputs. Forget still previews all
+overlapping explicit families and saved output derivatives, requires exact
+confirmation, and fails closed for hidden-scope dependencies. It erases M1
+content and known caches and excludes true origins/known outputs. Co-used
+independent memories are not deletion targets merely for sharing one output.
 
 ## Two dependencies after commit
 
@@ -187,6 +265,14 @@ Schema5 additionally rebuilds the real schema4 candidate CHECK and its evidence
 relationship transactionally to allow `ready` materialization state, preserving
 all old rows, fingerprints, versions, tasks and accounting. It adds independent
 lookup permission (old rows default off) and separate deletable retrieval caches.
+Schema6 migrates real schemas1..5 in one transaction. It widens candidate
+terminal states, extends the existing operations with content-free review
+association/time and origins with a mutually exclusive candidate reference,
+and exposes one `memory_sources` view. The schema5 candidate authority table is
+replaced under controlled initialization-only FK/legacy-rename settings;
+existing evidence, retrieval UUIDs, FTS and vector rows remain in place. FK
+integrity is checked before migration commit, enforcement restored in `finally`,
+and DDL/copy faults roll back the old schema and data together.
 
 Purge first makes rows logically unreadable in the owning transaction, using
 secure_delete and the store's controlled TRUNCATE checkpoint afterward. Busy

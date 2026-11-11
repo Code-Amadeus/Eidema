@@ -1,6 +1,7 @@
 """Atomic pending proposals, exact source coordinates and transactional purge.
 
-These are unreviewed proposals, never adopted memories or execution authority.
+Pending proposals are not adopted memories or execution authority. A trusted
+Host can separately confirm a user's explicit save or rejection.
 Full formation read sets remain in formation_inputs, separate from each item's
 jointly necessary evidence. No canonical source text or quote is persisted here.
 """
@@ -12,7 +13,7 @@ from typing import Literal
 from uuid import uuid4
 
 from .maintenance import Maintenance, Usage, Attempt, BudgetStatus, _integer, _usage
-from .models import AccessScope, MemoryScope, SourceSpan, MemoryConflict, MemoryNotFound, MemoryValidationError
+from .models import AccessScope, MemoryScope, SourceSpan, OperationResult, MemoryConflict, MemoryNotFound, MemoryValidationError
 from .sources import _identity, _validate_source, locate_source_quote
 
 
@@ -69,7 +70,9 @@ class Candidate:
     invalid_reason: str | None
     index_state: str
     evidence: tuple[CandidateEvidence, ...]
-    review_state: Literal["pending"] = "pending"
+    review_state: Literal["pending", "accepted", "rejected"] = "pending"
+    reviewed_at_ms: int | None = None
+    memory_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -133,7 +136,7 @@ def _invalidate_source_change(store, access, old, change):
 
 
 class Candidates:
-    """Scope-checked proposal storage; no adoption, M1 recall or model client."""
+    """Pending proposals and Host-confirmed, single-item explicit review."""
 
     def __init__(self, store):
         self._store = store
@@ -285,10 +288,92 @@ class Candidates:
     def _candidate(self, row):
         edges = tuple(CandidateEvidence(edge["role"], edge["group_no"], SourceSpan(edge["namespace"], edge["record_key"], edge["revision"], edge["start_cp"], edge["end_cp"]))
                       for edge in self._db.execute("SELECT * FROM candidate_evidence WHERE candidate_id=? ORDER BY ordinal", (row["candidate_id"],)))
+        review = self._db.execute("SELECT memory_id,reviewed_at_ms FROM operations WHERE candidate_id=?", (row["candidate_id"],)).fetchone()
         return Candidate(row["candidate_id"], row["task_id"], row["attempt_id"], row["item_key"],
                          MemoryScope(row["scope_kind"], row["user_id"], row["character_id"], row["project_id"]),
                          row["text"], row["kind"], row["condition_text"], row["created_at_ms"], row["row_version"],
-                         row["state"], row["invalid_reason"], row["index_state"], edges)
+                         row["state"], row["invalid_reason"], row["index_state"], edges,
+                         row["state"] if row["state"] in ("accepted", "rejected") else "pending",
+                         review["reviewed_at_ms"] if review else None, review["memory_id"] if review else None)
+
+    def _review_eligible(self, access, candidate):
+        """Recheck privacy read-set and necessary evidence, never task cursor.
+
+        Formation is already done. Ordinary changes to independently read
+        material don't retire an item; privacy changes still cover the read-set.
+        """
+        inputs = self._db.execute("SELECT i.*,q.stream_id,q.action,q.formation_allowed,q.policy_revision current_policy,q.revision current_revision,q.recorded_at_ms current_recorded FROM formation_inputs i LEFT JOIN source_states q ON q.namespace=i.namespace AND q.record_key=i.record_key WHERE i.task_id=?", (candidate.task_id,)).fetchall()
+        necessary = {(edge.source.namespace, edge.source.record_key) for edge in candidate.evidence}
+        stream = self._db.execute("SELECT stream_id FROM formation_tasks WHERE task_id=?", (candidate.task_id,)).fetchone()[0]
+        for item in inputs:
+            source = SourceSpan(item["namespace"], item["record_key"], item["revision"])
+            self._store._check_origin(access, source)
+            if (item["stream_id"] != stream or item["action"] != "upsert" or not item["formation_allowed"]
+                    or item["current_policy"] != item["policy_revision"]):
+                raise MemoryConflict("stale_candidate_reference")
+            if (source.namespace, source.record_key) in necessary and (
+                    item["current_revision"] != source.revision or item["current_recorded"] != item["recorded_at_ms"]):
+                raise MemoryConflict("stale_candidate_reference")
+        for retirement in self._store.source_retirements(access):
+            retired = retirement.source
+            for edge in candidate.evidence:
+                source = edge.source
+                if (source.namespace == retired.namespace and source.record_key == retired.record_key
+                        and source.revision == retired.revision and (retired.start_cp is None
+                        or (source.start_cp < retired.end_cp and source.end_cp > retired.start_cp))):
+                    raise MemoryConflict("stale_candidate_reference")
+
+    def accept(self, access: AccessScope, candidate_id: str, expected_version: int, *,
+               operation_id: str, item_id: str, memory_kind: str, now_ms: int) -> OperationResult:
+        """Save exactly the displayed proposal as an independent explicit M1 item.
+
+        The trusted Host authenticates access and confirms the user's decision
+        and explicit M1 kind. Candidate category is never a fact certification.
+        """
+        if memory_kind not in ("fact", "preference", "instruction", "event"):
+            raise MemoryValidationError("invalid_kind")
+        return self._review(access, candidate_id, expected_version, operation_id, item_id, now_ms, memory_kind)
+
+    def reject(self, access: AccessScope, candidate_id: str, expected_version: int, *,
+               operation_id: str, item_id: str, now_ms: int) -> OperationResult:
+        """Retire one displayed proposal; do not exclude its source or siblings."""
+        return self._review(access, candidate_id, expected_version, operation_id, item_id, now_ms, None)
+
+    def _review(self, access, candidate_id, expected_version, operation_id, item_id, now_ms, memory_kind):
+        self._store._access(access)
+        self._store._key(operation_id, item_id)
+        _identity(candidate_id)
+        _integer(expected_version, "expected_version", 1)
+        _integer(now_ms, "now_ms")
+        decision = "accepted" if memory_kind is not None else "rejected"
+        kind = "candidate_accept" if memory_kind is not None else "candidate_reject"
+        # No content-derived fingerprint: exact parameter replay stays possible
+        # after erasure without retaining a hash of the forgotten assertion.
+        fp = self._store._fingerprint([kind, candidate_id, expected_version, memory_kind])
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                replay = self._store._replay(access, operation_id, item_id, fp, kind)
+                if replay:
+                    return replay
+                candidate = self.detail(access, candidate_id)
+                if candidate.state != "pending" or candidate.row_version != expected_version:
+                    raise MemoryConflict("stale_candidate_reference")
+                mid = None
+                if memory_kind is not None:
+                    self._review_eligible(access, candidate)
+                    self._store._input(candidate.text, candidate.condition, memory_kind, now_ms, None)
+                    mid = self._store._insert(candidate.scope, candidate.text, memory_kind, candidate.condition, None, now_ms)
+                    self._db.execute("INSERT INTO origins(memory_id,candidate_id) VALUES(?,?)", (mid, candidate_id))
+                self._store._record(access, operation_id, item_id, kind, mid, decision, fp,
+                                    candidate_id=candidate_id, reviewed_at_ms=now_ms)
+                self._db.execute("UPDATE candidates SET state=?,text=NULL,condition_text=NULL,index_state='inactive',row_version=row_version+1 WHERE candidate_id=?", (decision, candidate_id))
+                self._db.execute("UPDATE candidate_submissions SET fingerprint=NULL WHERE attempt_id=?", (candidate.attempt_id,))
+                self._db.execute("UPDATE store_state SET cleanup_pending=1")
+                if mid is None:
+                    self._store._change()
+            clean = self._store.cleanup()
+            return OperationResult(decision, mid, 1 if mid else None, False, "pending" if mid else None, not clean)
 
     def _read_query(self, access):
         self._store._access(access)

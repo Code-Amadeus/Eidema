@@ -194,7 +194,7 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4, 5):
+            if version not in (None, 1, 2, 3, 4, 5, 6):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
@@ -207,23 +207,42 @@ class MemoryStore:
             if version in (3, 4):
                 before += ("ALTER TABLE source_states ADD COLUMN lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1));\n"
                            "ALTER TABLE source_changes ADD COLUMN lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1));\n")
-            if version == 4:
-                # Rebuild the real CHECK and its evidence graph atomically.
-                # Renaming evidence first keeps the old foreign key self-contained.
-                before += ("ALTER TABLE candidate_evidence RENAME TO candidate_evidence_v4;\n"
-                           "ALTER TABLE candidates RENAME TO candidates_v4;\n")
-                after += ("\nINSERT INTO candidates SELECT * FROM candidates_v4;"
-                          "\nINSERT INTO candidate_evidence SELECT * FROM candidate_evidence_v4;"
-                          "\nDROP TABLE candidate_evidence_v4;\nDROP TABLE candidates_v4;"
-                          "\nCREATE INDEX candidates_pending ON candidates(state,index_state,created_at_ms,candidate_id);"
-                          "\nCREATE INDEX candidates_task ON candidates(task_id);"
-                          "\nCREATE INDEX candidate_evidence_source ON candidate_evidence(namespace,record_key,revision,candidate_id);\n")
+            if version in (4, 5):
+                # Keep evidence/projection foreign keys aimed at the stable
+                # candidates name. The cache rows, UUIDs, FTS and vectors stay
+                # in place while only the authority CHECK is widened.
+                before += ("DROP TRIGGER IF EXISTS retrieval_candidate_change;\n"
+                           "DROP INDEX candidates_pending;\nDROP INDEX candidates_task;\n"
+                           "ALTER TABLE candidates RENAME TO candidates_previous;\n")
+                after += ("\nINSERT INTO candidates SELECT * FROM candidates_previous;"
+                          "\nDROP TABLE candidates_previous;\n")
+            if version in (1, 2, 3, 4, 5):
+                before += ("ALTER TABLE origins RENAME TO origins_previous;\n"
+                           "DROP INDEX IF EXISTS origins_source;\n"
+                           "ALTER TABLE operations ADD COLUMN candidate_id TEXT REFERENCES candidates(candidate_id);\n"
+                           "ALTER TABLE operations ADD COLUMN reviewed_at_ms INTEGER;\n")
+                after += ("\nINSERT INTO origins(memory_id,namespace,record_key,revision,start_cp,end_cp) SELECT * FROM origins_previous;"
+                          "\nDROP TABLE origins_previous;\n")
+            # Legacy rename is deliberately bounded to initialization. With FK
+            # enforcement temporarily disabled, SQLite won't rewrite stable
+            # child references to the temporary authority table's name.
+            rebuild = version in (4, 5)
+            if rebuild:
+                self._db.execute("PRAGMA foreign_keys=OFF")
+                self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=5 WHERE singleton=1;\nCOMMIT;")
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=6 WHERE singleton=1;")
+                if version != 6 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                    raise MemoryValidationError("migration_foreign_key_failure")
+                self._db.execute("COMMIT")
             except BaseException:
                 if self._db.in_transaction:
                     self._db.execute("ROLLBACK")
                 raise
+            finally:
+                if rebuild:
+                    self._db.execute("PRAGMA legacy_alter_table=OFF")
+                    self._db.execute("PRAGMA foreign_keys=ON")
             try:
                 self._db.execute("INSERT INTO memory_fts(memory_fts,rank) VALUES('secure-delete',1)")
                 self._db.execute("INSERT INTO retrieval_fts(retrieval_fts,rank) VALUES('secure-delete',1)")
@@ -346,6 +365,10 @@ class MemoryStore:
         result = self._operation_result(access, row)
         if row["operation_kind"] != kind:
             raise MemoryConflict("operation_key_reused")
+        # Candidate-review fingerprints contain only IDs, version and kind;
+        # unlike M1 payload fingerprints they survive erasure for exact replay.
+        if kind in ("candidate_accept", "candidate_reject") and row["fingerprint"] != fingerprint:
+            raise MemoryConflict("operation_key_reused")
         if row["outcome"] == "retired" or row["operation_kind"] == "forget":
             return result
         if row["fingerprint"] != fingerprint:
@@ -353,6 +376,11 @@ class MemoryStore:
         return result
 
     def _operation_result(self, access, row):
+        if row["candidate_id"] is not None:
+            from .candidates import Candidates
+            Candidates(self).detail(access, row["candidate_id"])
+            if row["operation_kind"] == "candidate_reject":
+                return OperationResult("rejected", None, None, True, None, self._cleanup_pending())
         # Older v1 stores recorded completed forgets as retired. The operation
         # kind distinguishes that success from a retired old write, without a
         # migration or retaining forgotten payload hashes.
@@ -377,9 +405,10 @@ class MemoryStore:
                                    (access.user_id, operation_id, item_id)).fetchone()
             return self._operation_result(access, row) if row else None
 
-    def _record(self, access, operation_id, item_id, kind, mid, outcome, fingerprint):
-        self._db.execute("INSERT INTO operations VALUES(?,?,?,?,?,?,?)",
-                         (access.user_id, operation_id, item_id, kind, mid, outcome, fingerprint))
+    def _record(self, access, operation_id, item_id, kind, mid, outcome, fingerprint,
+                *, candidate_id=None, reviewed_at_ms=None):
+        self._db.execute("INSERT INTO operations(user_id,operation_id,item_id,operation_kind,memory_id,outcome,fingerprint,candidate_id,reviewed_at_ms) VALUES(?,?,?,?,?,?,?,?,?)",
+                         (access.user_id, operation_id, item_id, kind, mid, outcome, fingerprint, candidate_id, reviewed_at_ms))
 
     def _change(self):
         self._db.execute("UPDATE store_state SET change_seq=change_seq+1")
@@ -391,7 +420,7 @@ class MemoryStore:
                           scope.project_id, text, kind, condition, now_ms, now_ms))
         self._db.execute("INSERT INTO receipts VALUES(?,?)", (mid, json.dumps({"text": text, "kind": kind, "condition": condition}, ensure_ascii=False)))
         if source:
-            self._db.execute("INSERT INTO origins VALUES(?,?,?,?,?,?)",
+            self._db.execute("INSERT INTO origins(memory_id,namespace,record_key,revision,start_cp,end_cp) VALUES(?,?,?,?,?,?)",
                              (mid, source.namespace, source.record_key, source.revision,
                               source.start_cp, source.end_cp))
         projection = " ".join(_terms(text + ("\n" + condition if condition else "")))
@@ -426,10 +455,11 @@ class MemoryStore:
 
     def _memory(self, row):
         origin = self._db.execute("SELECT * FROM origins WHERE memory_id=?", (row["memory_id"],)).fetchone()
-        source = SourceSpan(origin["namespace"], origin["record_key"], origin["revision"], origin["start_cp"], origin["end_cp"]) if origin else None
+        source = SourceSpan(origin["namespace"], origin["record_key"], origin["revision"], origin["start_cp"], origin["end_cp"]) if origin and origin["candidate_id"] is None else None
         return Memory(row["memory_id"], row["root_id"], MemoryScope(row["scope_kind"], row["user_id"], row["character_id"], row["project_id"]),
                       row["text"], row["kind"], row["condition_text"], row["state"], row["status_reason"], row["replaced_by"], row["row_version"],
-                      row["created_at_ms"], row["updated_at_ms"], row["index_state"], source)
+                      row["created_at_ms"], row["updated_at_ms"], row["index_state"], source,
+                      origin["candidate_id"] if origin else None)
 
     def list_memories(self, access: AccessScope, *, limit: int = 100,
                       include_history: bool = False, scope_kind: str | None = None,
@@ -491,9 +521,7 @@ class MemoryStore:
                 self._check_origin(access, source)
                 old_memory = self._memory(old)
                 scope = old_memory.scope
-                retired_sources = self._use_sources(access, target_id)
-                if old_memory.source is not None:
-                    retired_sources += (old_memory.source,)
+                retired_sources = self._use_sources(access, target_id) + self._origin_sources(target_id)
                 mid = self._insert(scope, text, old["kind"], condition, source, now_ms, old["root_id"])
                 self._db.execute("UPDATE memories SET state=?,status_reason=?,replaced_by=?,row_version=row_version+1,updated_at_ms=? WHERE memory_id=?",
                                  ("superseded" if mode == "change" else "retracted", "preference_changed" if mode == "change" else "corrected_by_user", mid, now_ms, target_id))
@@ -515,7 +543,7 @@ class MemoryStore:
         old = self._get(access, target_id)
         if old["row_version"] != expected_version:
             raise MemoryConflict("stale_memory_version")
-        origins = self._db.execute("SELECT o.*,m.root_id FROM origins o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=?", (access.user_id,)).fetchall()
+        origins = self._db.execute("SELECT o.*,m.root_id FROM memory_sources o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=?", (access.user_id,)).fetchall()
         uses = self._db.execute("SELECT u.namespace,u.record_key,u.revision,NULL start_cp,NULL end_cp,m.root_id FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=?", (access.user_id,)).fetchall()
         roots = {old["root_id"]}
         while True:
@@ -596,10 +624,7 @@ class MemoryStore:
             old = self._get(access, target_id)
             if old["row_version"] != expected_version or old["state"] != "active":
                 raise MemoryConflict("stale_memory_version")
-            source = self._memory(old).source
-            spans = set(self._use_sources(access, target_id))
-            if source:
-                spans.add(source)
+            spans = set(self._use_sources(access, target_id) + self._origin_sources(target_id))
             return MutationPreview(self._sort_sources(spans), (target_id,))
 
     def forget(self, access: AccessScope, target_id: str, expected_version: int, *,
@@ -629,7 +654,7 @@ class MemoryStore:
                 for member in family:
                     mid = member[0]
                     self._db.execute("INSERT OR IGNORE INTO forgotten VALUES(?,?)", (mid, access.user_id))
-                    self._db.execute("UPDATE operations SET outcome='retired',fingerprint=NULL WHERE user_id=? AND memory_id=?", (access.user_id, mid))
+                    self._db.execute("UPDATE operations SET outcome='retired',fingerprint=CASE WHEN operation_kind='candidate_accept' THEN fingerprint ELSE NULL END WHERE user_id=? AND memory_id=?", (access.user_id, mid))
                 self._db.execute(f"DELETE FROM memories WHERE root_id IN ({placeholders})", tuple(roots))
                 self._record(access, operation_id, item_id, "forget", target_id, "forgotten", None)
                 self._db.execute("UPDATE store_state SET cleanup_pending=1")
@@ -664,7 +689,7 @@ class MemoryStore:
         self._access(access)
         with self._lock:
             self._check()
-            rows = self._db.execute("SELECT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM origins o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.state IN ('superseded','retracted') UNION SELECT u.namespace,u.record_key,u.revision,NULL,NULL,m.status_reason FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=? AND m.state IN ('superseded','retracted') ORDER BY 1,2,3,4,5,6", (access.user_id, access.user_id)).fetchall()
+            rows = self._db.execute("SELECT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM memory_sources o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.state IN ('superseded','retracted') UNION SELECT u.namespace,u.record_key,u.revision,NULL,NULL,m.status_reason FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=? AND m.state IN ('superseded','retracted') ORDER BY 1,2,3,4,5,6", (access.user_id, access.user_id)).fetchall()
             return tuple(SourceRetirement(SourceSpan(*row[:5]), row[5]) for row in rows)
 
     def source_policy(self, access: AccessScope) -> SourcePolicySnapshot:
@@ -903,6 +928,10 @@ class MemoryStore:
     def _use_sources(self, access, memory_id):
         rows = self._db.execute("SELECT namespace,record_key,revision FROM recall_uses WHERE user_id=? AND memory_id=?", (access.user_id, memory_id)).fetchall()
         return tuple(SourceSpan(*row) for row in rows)
+
+    def _origin_sources(self, memory_id):
+        return tuple(SourceSpan(*row) for row in self._db.execute(
+            "SELECT namespace,record_key,revision,start_cp,end_cp FROM memory_sources WHERE memory_id=?", (memory_id,)))
 
     def _validate_recall_references(self, access, references):
         where, params = self._where(access)
