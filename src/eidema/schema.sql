@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,2);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,3);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -104,3 +104,108 @@ CREATE TABLE IF NOT EXISTS recall_uses (
     PRIMARY KEY(user_id,namespace,record_key,revision,memory_id)
 );
 CREATE INDEX IF NOT EXISTS recall_uses_memory ON recall_uses(memory_id);
+
+-- Schema 3: Host metadata only. Canonical text and candidate bodies never enter
+-- this ledger. Identities belong permanently to one registered source stream.
+CREATE TABLE IF NOT EXISTS source_streams (
+    stream_id TEXT PRIMARY KEY,
+    scope_kind TEXT NOT NULL CHECK(scope_kind IN ('character','project','shared')),
+    user_id TEXT NOT NULL,
+    character_id TEXT,
+    project_id TEXT,
+    received_position INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS source_states (
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    revision INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('upsert','withdraw')),
+    formation_allowed INTEGER NOT NULL CHECK(formation_allowed IN (0,1)),
+    policy_revision TEXT NOT NULL,
+    recorded_at_ms INTEGER,
+    state_version INTEGER NOT NULL,
+    PRIMARY KEY(namespace,record_key)
+);
+CREATE TABLE IF NOT EXISTS source_changes (
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    position INTEGER NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('upsert','withdraw')),
+    formation_allowed INTEGER NOT NULL CHECK(formation_allowed IN (0,1)),
+    policy_revision TEXT NOT NULL,
+    recorded_at_ms INTEGER,
+    state_version INTEGER NOT NULL,
+    PRIMARY KEY(stream_id,position)
+);
+CREATE TABLE IF NOT EXISTS formation_cursors (
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    pipeline_version TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY(stream_id,pipeline_version)
+);
+CREATE TABLE IF NOT EXISTS formation_tasks (
+    task_id TEXT PRIMARY KEY,
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    pipeline_version TEXT NOT NULL,
+    cursor_before INTEGER NOT NULL,
+    cursor_after INTEGER NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('pending','reserved','failed','truncated','unknown','stale','done')),
+    max_attempts INTEGER NOT NULL,
+    current_attempt_id TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS formation_one_active ON formation_tasks(stream_id) WHERE state NOT IN ('done','stale');
+CREATE TABLE IF NOT EXISTS formation_inputs (
+    task_id TEXT NOT NULL REFERENCES formation_tasks(task_id),
+    ordinal INTEGER NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    state_version INTEGER NOT NULL,
+    policy_revision TEXT NOT NULL,
+    recorded_at_ms INTEGER,
+    PRIMARY KEY(task_id,ordinal),
+    UNIQUE(task_id,namespace,record_key)
+);
+CREATE TABLE IF NOT EXISTS formation_processed_sources (
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    pipeline_version TEXT NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    state_version INTEGER NOT NULL,
+    PRIMARY KEY(stream_id,pipeline_version,namespace,record_key)
+);
+CREATE TABLE IF NOT EXISTS maintenance_budgets (
+    window_id TEXT PRIMARY KEY,
+    start_ms INTEGER NOT NULL,
+    end_ms INTEGER NOT NULL,
+    max_calls INTEGER NOT NULL,
+    max_input_tokens INTEGER NOT NULL,
+    max_output_tokens INTEGER NOT NULL,
+    max_cost_units INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS maintenance_clock (
+    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+    last_reservation_ms INTEGER NOT NULL DEFAULT 0
+);
+INSERT OR IGNORE INTO maintenance_clock(singleton) VALUES(1);
+CREATE TABLE IF NOT EXISTS formation_attempts (
+    attempt_id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES formation_tasks(task_id),
+    reservation_key TEXT NOT NULL,
+    window_id TEXT NOT NULL REFERENCES maintenance_budgets(window_id),
+    reserved_input_tokens INTEGER NOT NULL,
+    reserved_output_tokens INTEGER NOT NULL,
+    reserved_cost_units INTEGER NOT NULL,
+    actual_input_tokens INTEGER,
+    actual_output_tokens INTEGER,
+    actual_cost_units INTEGER,
+    outcome TEXT NOT NULL CHECK(outcome IN ('reserved','failed','truncated','unknown','stale','no_candidates')),
+    reserved_at_ms INTEGER NOT NULL,
+    UNIQUE(task_id,reservation_key),
+    CHECK((actual_input_tokens IS NULL AND actual_output_tokens IS NULL AND actual_cost_units IS NULL)
+       OR (actual_input_tokens IS NOT NULL AND actual_output_tokens IS NOT NULL AND actual_cost_units IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS formation_attempts_window ON formation_attempts(window_id);

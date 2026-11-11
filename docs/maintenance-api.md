@@ -1,0 +1,197 @@
+# Committed-source maintenance (local schema 3)
+
+This unreleased foundation adds a content-free source ledger and manually driven
+formation tasks to the same SQLite database as M1. Package version remains
+0.1.3. It does not deliver automatic formation, retrieval, candidates, a model
+client, a scheduler, a background thread, or an Amadeus integration. Existing
+Host bootstrap supports only schemas 1/2; do not connect it to schema 3 without
+a separate reviewed Host change. No production memory database was migrated.
+
+## Host contract and source feed
+
+Create `Maintenance(store)` with an already-owned `MemoryStore`. All operations
+borrow its connection, RLock and short transactions. Canonical source text stays
+with the Host. This module stores no source body, quote, summary, body hash,
+candidate JSON, credentials or executable payload. Identifiers and policy labels
+must be content-free Host metadata.
+
+```python
+from eidema import (
+    Maintenance, SourceChange, SourceSpan, Usage, BudgetWindow,
+)
+
+maintenance = Maintenance(store)
+maintenance.register_stream(access, "committed-chat", scope)
+maintenance.append_changes(access, "committed-chat", [
+    SourceChange(1, SourceSpan("host-chat", "message-1", 1),
+                 "upsert", True, "formation-policy-1", recorded_at_ms=20),
+])
+```
+
+The Host authenticates `AccessScope`, binds a stable stream ID to a validated
+`MemoryScope`, and supplies an ordered **committed** feed. Stream binding cannot
+change. A canonical `(namespace, record_key)` belongs permanently to one stream,
+across users, characters and projects. Use Host-global namespaces/record keys.
+
+Positions start at 1 and increase continuously, independent of record timestamps.
+Backfill, edits, policy changes and withdrawals all receive new feed positions.
+`append_changes` accepts a list/tuple of at most 1000 consecutive changes. Exact
+prefix replay is idempotent, including its recorded timestamp. Gaps, reordered
+positions, conflicting replay, revision rollback or cross-stream source identity
+fail the whole transaction. Empty ingestion returns the current received position.
+
+Every change uses a whole-record `SourceSpan`, `upsert`/`withdraw`, an actual bool
+`formation_allowed`, a stable policy-revision label and optional Host record time.
+`source.revision` is the canonical content version. Same-version policy changes
+must still have new feed positions and appropriate policy-revision labels. A
+repeat of the current revision/action/eligibility/policy/record-time metadata
+creates no new source state version. A committed record-time correction creates
+a new fixed input state, including an unknown-to-known timestamp update.
+
+Unknown-source withdrawal leaves a tombstone. A withdrawn revision cannot be
+revived by an upsert of the same or older revision. A higher content revision is
+new Host-committed work, subject to M1 exclusions. Withdrawals affect source
+readability and do not remove independently saved explicit memories.
+
+`formation_allowed` is eligibility only. It grants no cloud transfer, resource,
+recipient or purpose permission. This queue never performs external calls.
+The Host still owns a durable outbox/reconciliation mechanism: the ledger can
+replay and acknowledge delivered events, not guarantee delivery of unsent ones.
+
+## Fixed batches and independent progress
+
+`progress(access, stream_id, pipeline_version)` returns received and processed
+positions separately. Processed cursors are independent per stream and pipeline
+contract; changing the pipeline does not overwrite an older pipeline's cursor.
+
+`prepare(..., max_events=100, max_sources=100, max_attempts=1)` returns an immutable
+`FormationTask`, or `None` when there are no unprocessed positions. Event/source
+limits and fixed attempt limit are integers from 1 through 1000. Source count
+includes distinct identities in the scanned continuous segment, including ones
+that cannot form. The first event beyond either limit remains for the next batch.
+
+Multiple updates to one source in the segment collapse to its last state in that
+segment. An already newer current state makes an old event skippable; the newer
+version is never substituted from beyond the batch boundary. Completed duplicate
+state notifications create no repeated formation input. The task persists its
+cursor range and every actual input's content revision, policy revision and
+source-state version. An unrelated new source does not invalidate it.
+
+Each stream has at most one active task across all pipelines. Repeated prepare
+returns that task, including failed/truncated/unknown tasks and their fixed
+`max_attempts`; changing prepare arguments does not refresh quota. Another
+pipeline is blocked while valid work is active. A changed input invalidates the
+old task and can be explicitly prepared as new work. Empty eligible segments
+complete locally and advance their cursor in the same transaction, with no call
+reservation. Failures never silently skip input.
+
+`task(...)` returns a historical fixed descriptor, not a fresh validity grant.
+Only a new reservation followed by completion validation permits processing.
+
+Before each fresh reservation and before completion, the facade rechecks the
+fixed source state, scope, current attempt and `cursor_before`. It reuses M1
+`_check_origin` exclusions: any excluded span blocks whole-record formation,
+including newer revisions without an authorized coordinate mapping. Ordinary
+M1 retirements block only the matching source revision; a higher revision stays
+eligible unless forgotten. Any retired span overlaps a whole-record input.
+Revocation followed by reauthorization changes state version and cannot validate
+an analysis from before revocation. Removing one stale read-set member cannot
+make that old analysis acceptable.
+
+## Reservations and shared budgets
+
+```python
+maintenance.configure_budget(BudgetWindow(
+    "host-window-1", 0, 1000, 5, Usage(20_000, 2_000, 500),
+))
+task = maintenance.prepare(access, "committed-chat", "formation-v1",
+                           max_attempts=2)
+reservation = maintenance.reserve_attempt(
+    access, task.task_id, reservation_key="host-call-1",
+    window_id="host-window-1", reserved=Usage(1000, 100, 25), now_ms=100,
+)
+if not reservation.replayed:
+    pass  # Host may execute ONCE, after its separate external-call authorization.
+```
+
+A window is global to the database, shared by every role and stream. It has a
+stable ID, half-open Host time interval and fixed call/input/output/integer-cost
+limits. Same-ID configuration must be identical; windows cannot overlap, even
+under renamed IDs. Windows are never reset or silently reconfigured. Cost units
+are fixed by the Host; no price lookup or currency conversion occurs.
+
+Each fresh reservation atomically validates source eligibility, task quota, all
+four budgets, the window time and a persistent nondecreasing reservation clock.
+Rejected reservations write no attempt or cursor. Same task/reservation key with
+identical window and amounts returns the same attempt and `replayed=True`.
+Conflicting reuse fails. Only `replayed=False` permits one external execution;
+replaying a receipt is never permission to resend. External exactly-once execution
+cannot be guaranteed by this database.
+
+`Usage` has explicit `input_tokens`, `output_tokens`, `cost_units` integer fields.
+All submitted integers (including positions, revisions and times) reject bools,
+negative values, floats and values outside SQLite's signed 64-bit range. Omitted
+usage means unknown, distinct from known `Usage(0, 0, 0)`. In this initial API,
+`actual=None` also covers incomplete accounting and retains the full reservation.
+An actual `Usage(...)` is a **final complete observation** of all three fields,
+not partial running telemetry. Per-field partial settlement is deferred.
+
+Attempts are the only accounting truth. Every reserved attempt counts as one
+call forever, including failed, stale and unknown outcomes. Tokens/cost use
+actual amounts when known, otherwise reserved amounts, never both. Window status
+sums those explicit narrow columns using exact Python integers. Window accounting
+therefore scans that window's attempts; no large-history latency claim is made.
+
+`settle_usage(access, attempt_id, actual)` records accounting without finishing
+work. It accepts late actual use after expiry, revocation or recovery. Same actual
+usage is idempotent; conflicting actual usage is rejected. Actual over-reservation
+and over-budget amounts are recorded honestly and reported by
+`AttemptResult.budget.over_budget`; subsequent reservations respect that balance.
+This module cannot cap an arbitrary external invoice. A future executor must obey
+the reserved input/output/resource bounds.
+
+## Results, failure and recovery
+
+`finish_attempt(..., outcome="failed" | "truncated" | "unknown", actual=None)`
+closes an unsuccessful/unknown attempt without advancing processing. It consumes
+an attempt even with zero actual use. Retrying always requires an explicit new
+reservation; there is no automatic retry. `task(...)`, `attempt(...)` and
+`budget_status(...)` expose persisted state and exhausted quota.
+
+`complete_no_candidates(access, attempt_id, actual=None)` is the only public
+successful result entry point. The caller asserts **complete, explicitly empty**
+analysis. Missing usage does not prevent complete empty work; the reservation
+stays charged. It accepts no candidate body, arbitrary success flag or SQL
+callback. Usage knowledge alone cannot advance a cursor. Candidate persistence
+is deferred: a future owning-layer writer must commit candidates/support/index
+work and the private cursor advancement together in its own transaction.
+
+A current reserved attempt atomically becomes `no_candidates`, the task `done`,
+and the processed cursor advances. Done replay is idempotent even after later
+source changes. Stale/recovered/previously failed attempts can settle actual usage
+but cannot commit or advance. Results from older attempts cannot complete a
+newer task or attempt. A transaction failure rolls back attempt/task/cursor and
+usage changes together.
+
+Only acquiring a **new MemoryStore owner** performs recovery. Any prior reserved
+attempt becomes `unknown` and loses completion eligibility; its reserved charge
+and attempt count remain. Prepared unreserved work stays pending, done work stays
+done, and exhausted tasks remain observable. Facade reconstruction on a live
+store does not imply a restart. Closing without a reported result likewise leaves
+uncertain external execution; the next owner conservatively recovers it.
+
+## Database boundary
+
+Schema 3 transactionally adds `source_streams`, `source_states`, `source_changes`,
+`formation_cursors`, `formation_tasks`, `formation_inputs`,
+`formation_processed_sources`, `maintenance_budgets`, `maintenance_clock` and
+`formation_attempts`, plus metadata indexes. Source-state versions and immutable
+read sets are separate from ingestion and per-pipeline processing cursors. The
+partial unique active-task index enforces one active task per stream. Actual and
+reserved usage have separate columns; unknown actual usage is NULL.
+
+Existing M1 data, forget exclusions, operation idempotency and output dependencies
+retain their existing ownership and semantics. This module introduces no second
+database, owner lock, lease, model pass, credential read, network request or
+production switch. Its tables retain metadata history; metadata compaction and
+manual unblocking of exhausted unchanged tasks are deferred.

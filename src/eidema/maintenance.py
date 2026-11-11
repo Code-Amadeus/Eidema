@@ -1,0 +1,504 @@
+"""Content-free committed sources and explicitly driven, bounded formation work.
+
+The Host owns canonical text, feed order, identity and external-call permission.
+This facade borrows the store's sole connection, owner and transaction lock.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal, Sequence
+from uuid import uuid4
+
+from .models import AccessScope, MemoryScope, SourceSpan, MemoryConflict, MemoryNotFound, MemoryValidationError
+from .sources import _identity, _validate_source
+
+
+_MAX_INTEGER = 2**63 - 1
+_MAX_BATCH = 1000
+
+
+def _integer(value, name, minimum=0, maximum=_MAX_INTEGER):
+    if not isinstance(value, int) or isinstance(value, bool) or not minimum <= value <= maximum:
+        raise MemoryValidationError("invalid_" + name)
+
+
+@dataclass(frozen=True)
+class SourceChange:
+    position: int
+    source: SourceSpan
+    action: Literal["upsert", "withdraw"]
+    formation_allowed: bool
+    policy_revision: str
+    recorded_at_ms: int | None = None
+
+
+@dataclass(frozen=True)
+class SourceInput:
+    source: SourceSpan
+    state_version: int
+    policy_revision: str
+    recorded_at_ms: int | None
+
+
+@dataclass(frozen=True)
+class StreamProgress:
+    stream_id: str
+    pipeline_version: str
+    received_position: int
+    processed_position: int
+
+
+@dataclass(frozen=True)
+class FormationTask:
+    task_id: str
+    stream_id: str
+    pipeline_version: str
+    cursor_before: int
+    cursor_after: int
+    inputs: tuple[SourceInput, ...]
+    state: str
+    max_attempts: int
+    attempts: int
+
+
+@dataclass(frozen=True)
+class Usage:
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_units: int = 0
+
+
+@dataclass(frozen=True)
+class BudgetWindow:
+    window_id: str
+    start_ms: int
+    end_ms: int
+    max_calls: int
+    max_usage: Usage
+
+
+@dataclass(frozen=True)
+class BudgetStatus:
+    window: BudgetWindow
+    calls: int
+    usage: Usage
+    over_budget: bool
+
+
+@dataclass(frozen=True)
+class Attempt:
+    attempt_id: str
+    task_id: str
+    reservation_key: str
+    window_id: str
+    reserved: Usage
+    actual: Usage | None
+    outcome: str
+
+
+@dataclass(frozen=True)
+class AttemptReservation:
+    attempt: Attempt
+    replayed: bool
+
+
+@dataclass(frozen=True)
+class AttemptResult:
+    attempt: Attempt
+    task: FormationTask
+    budget: BudgetStatus
+    committed: bool
+    replayed: bool
+
+
+def _usage(value):
+    if not isinstance(value, Usage):
+        raise MemoryValidationError("invalid_usage")
+    for field in ("input_tokens", "output_tokens", "cost_units"):
+        _integer(getattr(value, field), field)
+
+
+def _usage_tuple(value):
+    return value.input_tokens, value.output_tokens, value.cost_units
+
+
+class Maintenance:
+    """Manual source ingestion, formation preparation and shared accounting.
+
+    Constructing a facade does not recover or invalidate in-flight attempts.
+    Only acquiring a new MemoryStore owner performs crash recovery.
+    """
+
+    def __init__(self, store):
+        self._store = store
+
+    @property
+    def _db(self):
+        return self._store._db
+
+    def _stream(self, access, stream_id):
+        self._store._access(access)
+        _identity(stream_id)
+        row = self._db.execute("SELECT * FROM source_streams WHERE stream_id=?", (stream_id,)).fetchone()
+        if row is None:
+            raise MemoryNotFound("stream_not_found")
+        self._store._scope(access, MemoryScope(row["scope_kind"], row["user_id"], row["character_id"], row["project_id"]))
+        return row
+
+    def register_stream(self, access: AccessScope, stream_id: str, scope: MemoryScope) -> None:
+        _identity(stream_id)
+        self._store._scope(access, scope)
+        values = (scope.kind, scope.user_id, scope.character_id, scope.project_id)
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                row = self._db.execute("SELECT scope_kind,user_id,character_id,project_id FROM source_streams WHERE stream_id=?", (stream_id,)).fetchone()
+                if row is not None:
+                    if tuple(row) != values:
+                        raise MemoryConflict("stream_scope_conflict")
+                    return
+                self._db.execute("INSERT INTO source_streams(stream_id,scope_kind,user_id,character_id,project_id) VALUES(?,?,?,?,?)", (stream_id, *values))
+
+    def append_changes(self, access: AccessScope, stream_id: str, changes: Sequence[SourceChange]) -> int:
+        """Atomically accept a bounded continuous prefix; exact replay is free."""
+        if not isinstance(changes, (list, tuple)):
+            raise MemoryValidationError("invalid_change_batch")
+        changes = tuple(changes)
+        if len(changes) > _MAX_BATCH:
+            raise MemoryValidationError("invalid_change_batch")
+        previous = None
+        for change in changes:
+            if not isinstance(change, SourceChange):
+                raise MemoryValidationError("invalid_source_change")
+            _integer(change.position, "position", 1)
+            _validate_source(change.source)
+            if change.source is None or change.source.start_cp is not None:
+                raise MemoryValidationError("whole_source_required")
+            _integer(change.source.revision, "source_revision", 1)
+            if change.action not in ("upsert", "withdraw") or not isinstance(change.formation_allowed, bool):
+                raise MemoryValidationError("invalid_source_change")
+            _identity(change.policy_revision)
+            if change.recorded_at_ms is not None:
+                _integer(change.recorded_at_ms, "recorded_at_ms")
+            if previous is not None and change.position != previous + 1:
+                raise MemoryConflict("feed_gap_or_order")
+            previous = change.position
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                received = self._stream(access, stream_id)["received_position"]
+                for change in changes:
+                    source = change.source
+                    metadata = (source.namespace, source.record_key, source.revision, change.action,
+                                int(change.formation_allowed), change.policy_revision, change.recorded_at_ms)
+                    if change.position <= received:
+                        replay = self._db.execute("SELECT namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms FROM source_changes WHERE stream_id=? AND position=?", (stream_id, change.position)).fetchone()
+                        if replay is None or tuple(replay) != metadata:
+                            raise MemoryConflict("feed_position_conflict")
+                        continue
+                    if change.position != received + 1:
+                        raise MemoryConflict("feed_gap_or_order")
+                    current = self._db.execute("SELECT * FROM source_states WHERE namespace=? AND record_key=?", (source.namespace, source.record_key)).fetchone()
+                    if current is not None:
+                        if current["stream_id"] != stream_id:
+                            raise MemoryConflict("source_stream_conflict")
+                        if source.revision < current["revision"]:
+                            raise MemoryConflict("source_revision_rollback")
+                        if current["action"] == "withdraw" and change.action == "upsert" and source.revision == current["revision"]:
+                            raise MemoryConflict("source_revision_withdrawn")
+                    state = (source.revision, change.action, int(change.formation_allowed), change.policy_revision)
+                    unchanged = current is not None and tuple(current[k] for k in ("revision", "action", "formation_allowed", "policy_revision", "recorded_at_ms")) == (*state, change.recorded_at_ms)
+                    version = current["state_version"] if unchanged else change.position
+                    if not unchanged:
+                        self._db.execute("INSERT INTO source_states(namespace,record_key,stream_id,revision,action,formation_allowed,policy_revision,recorded_at_ms,state_version) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(namespace,record_key) DO UPDATE SET revision=excluded.revision,action=excluded.action,formation_allowed=excluded.formation_allowed,policy_revision=excluded.policy_revision,recorded_at_ms=excluded.recorded_at_ms,state_version=excluded.state_version", (source.namespace, source.record_key, stream_id, *state, change.recorded_at_ms, version))
+                    self._db.execute("INSERT INTO source_changes(stream_id,position,namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,state_version) VALUES(?,?,?,?,?,?,?,?,?,?)", (stream_id, change.position, *metadata, version))
+                    received = change.position
+                self._db.execute("UPDATE source_streams SET received_position=? WHERE stream_id=?", (received, stream_id))
+                return received
+
+    def progress(self, access: AccessScope, stream_id: str, pipeline_version: str) -> StreamProgress:
+        _identity(pipeline_version)
+        with self._store._lock:
+            self._store._check()
+            stream = self._stream(access, stream_id)
+            return StreamProgress(stream_id, pipeline_version, stream["received_position"], self._cursor(stream_id, pipeline_version))
+
+    def _cursor(self, stream_id, pipeline_version):
+        row = self._db.execute("SELECT position FROM formation_cursors WHERE stream_id=? AND pipeline_version=?", (stream_id, pipeline_version)).fetchone()
+        return row[0] if row else 0
+
+    def _policy_allows(self, access, source, retirements):
+        try:
+            self._store._check_origin(access, source)
+        except MemoryValidationError as exc:
+            if str(exc) != "excluded_source":
+                raise
+            return False
+        # Retirements are revision-specific lifecycle facts. Forget exclusions
+        # above have their existing conservative cross-revision semantics.
+        return not any(retirement.source.namespace == source.namespace
+                       and retirement.source.record_key == source.record_key
+                       and retirement.source.revision == source.revision for retirement in retirements)
+
+    def _task_row(self, access, task_id):
+        _identity(task_id)
+        row = self._db.execute("SELECT * FROM formation_tasks WHERE task_id=?", (task_id,)).fetchone()
+        if row is None:
+            raise MemoryNotFound("task_not_found")
+        self._stream(access, row["stream_id"])
+        return row
+
+    def _task(self, row):
+        inputs = self._db.execute("SELECT * FROM formation_inputs WHERE task_id=? ORDER BY ordinal", (row["task_id"],)).fetchall()
+        count = self._db.execute("SELECT count(*) FROM formation_attempts WHERE task_id=?", (row["task_id"],)).fetchone()[0]
+        return FormationTask(row["task_id"], row["stream_id"], row["pipeline_version"], row["cursor_before"], row["cursor_after"],
+                             tuple(SourceInput(SourceSpan(r["namespace"], r["record_key"], r["revision"]), r["state_version"], r["policy_revision"], r["recorded_at_ms"]) for r in inputs),
+                             row["state"], row["max_attempts"], count)
+
+    def task(self, access: AccessScope, task_id: str) -> FormationTask:
+        with self._store._lock:
+            self._store._check()
+            return self._task(self._task_row(access, task_id))
+
+    def _current(self, access, task):
+        if self._cursor(task.stream_id, task.pipeline_version) != task.cursor_before:
+            return False
+        retirements = self._store.source_retirements(access)
+        for item in task.inputs:
+            source = item.source
+            row = self._db.execute("SELECT * FROM source_states WHERE namespace=? AND record_key=?", (source.namespace, source.record_key)).fetchone()
+            if (row is None or row["stream_id"] != task.stream_id or row["state_version"] != item.state_version
+                    or row["revision"] != source.revision or row["action"] != "upsert" or not row["formation_allowed"]
+                    or not self._policy_allows(access, source, retirements)):
+                return False
+        return True
+
+    def prepare(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
+                max_events: int = 100, max_sources: int = 100, max_attempts: int = 1) -> FormationTask | None:
+        _identity(pipeline_version)
+        _integer(max_events, "max_events", 1, _MAX_BATCH)
+        _integer(max_sources, "max_sources", 1, _MAX_BATCH)
+        _integer(max_attempts, "max_attempts", 1, _MAX_BATCH)
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                self._stream(access, stream_id)
+                old = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND state NOT IN ('done','stale')", (stream_id,)).fetchone()
+                if old is not None:
+                    task = self._task(old)
+                    if self._current(access, task):
+                        if task.pipeline_version != pipeline_version:
+                            raise MemoryConflict("stream_task_active")
+                        return task
+                    self._db.execute("UPDATE formation_tasks SET state='stale' WHERE task_id=?", (task.task_id,))
+                before = self._cursor(stream_id, pipeline_version)
+                events = self._db.execute("SELECT * FROM source_changes WHERE stream_id=? AND position>? ORDER BY position LIMIT ?", (stream_id, before, max_events)).fetchall()
+                selected = {}
+                after = before
+                for row in events:
+                    key = row["namespace"], row["record_key"]
+                    if key not in selected and len(selected) >= max_sources:
+                        break
+                    selected[key] = row
+                    after = row["position"]
+                if after == before:
+                    return None
+                retirements = self._store.source_retirements(access)
+                inputs = []
+                for key, row in selected.items():
+                    current = self._db.execute("SELECT state_version FROM source_states WHERE namespace=? AND record_key=?", key).fetchone()
+                    seen = self._db.execute("SELECT state_version FROM formation_processed_sources WHERE stream_id=? AND pipeline_version=? AND namespace=? AND record_key=?", (stream_id, pipeline_version, *key)).fetchone()
+                    source = SourceSpan(*key, row["revision"])
+                    if (current[0] == row["state_version"] and row["action"] == "upsert" and row["formation_allowed"]
+                            and (seen is None or seen[0] < row["state_version"])
+                            and self._policy_allows(access, source, retirements)):
+                        inputs.append(row)
+                task_id = uuid4().hex
+                self._db.execute("INSERT INTO formation_tasks(task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,max_attempts) VALUES(?,?,?,?,?,?,?)", (task_id, stream_id, pipeline_version, before, after, "pending" if inputs else "done", max_attempts))
+                for ordinal, row in enumerate(inputs):
+                    self._db.execute("INSERT INTO formation_inputs(task_id,ordinal,namespace,record_key,revision,state_version,policy_revision,recorded_at_ms) VALUES(?,?,?,?,?,?,?,?)", (task_id, ordinal, row["namespace"], row["record_key"], row["revision"], row["state_version"], row["policy_revision"], row["recorded_at_ms"]))
+                row = self._task_row(access, task_id)
+                if not inputs:
+                    self._advance(self._task(row))
+                return self._task(row)
+
+    def _advance(self, task):
+        # Private owning-layer seam: a future candidate writer must call this
+        # inside its candidate/support/index transaction, never via a callback.
+        if self._cursor(task.stream_id, task.pipeline_version) != task.cursor_before:
+            raise MemoryConflict("stale_cursor")
+        self._db.execute("INSERT INTO formation_cursors(stream_id,pipeline_version,position) VALUES(?,?,?) ON CONFLICT(stream_id,pipeline_version) DO UPDATE SET position=excluded.position", (task.stream_id, task.pipeline_version, task.cursor_after))
+        for item in task.inputs:
+            self._db.execute("INSERT INTO formation_processed_sources(stream_id,pipeline_version,namespace,record_key,state_version) VALUES(?,?,?,?,?) ON CONFLICT(stream_id,pipeline_version,namespace,record_key) DO UPDATE SET state_version=excluded.state_version", (task.stream_id, task.pipeline_version, item.source.namespace, item.source.record_key, item.state_version))
+        self._db.execute("UPDATE formation_tasks SET state='done' WHERE task_id=?", (task.task_id,))
+
+    def configure_budget(self, window: BudgetWindow) -> BudgetStatus:
+        if not isinstance(window, BudgetWindow):
+            raise MemoryValidationError("invalid_budget_window")
+        _identity(window.window_id)
+        _integer(window.start_ms, "window_start")
+        _integer(window.end_ms, "window_end", window.start_ms + 1)
+        _integer(window.max_calls, "max_calls")
+        _usage(window.max_usage)
+        values = (window.start_ms, window.end_ms, window.max_calls, *_usage_tuple(window.max_usage))
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                row = self._db.execute("SELECT start_ms,end_ms,max_calls,max_input_tokens,max_output_tokens,max_cost_units FROM maintenance_budgets WHERE window_id=?", (window.window_id,)).fetchone()
+                if row is not None:
+                    if tuple(row) != values:
+                        raise MemoryConflict("budget_window_conflict")
+                else:
+                    if self._db.execute("SELECT 1 FROM maintenance_budgets WHERE start_ms<? AND end_ms>?", (window.end_ms, window.start_ms)).fetchone():
+                        raise MemoryConflict("budget_window_overlap")
+                    self._db.execute("INSERT INTO maintenance_budgets VALUES(?,?,?,?,?,?,?)", (window.window_id, *values))
+                return self._budget(window.window_id)
+
+    def _budget(self, window_id):
+        row = self._db.execute("SELECT * FROM maintenance_budgets WHERE window_id=?", (window_id,)).fetchone()
+        if row is None:
+            raise MemoryNotFound("budget_not_found")
+        window = BudgetWindow(window_id, row["start_ms"], row["end_ms"], row["max_calls"], Usage(row["max_input_tokens"], row["max_output_tokens"], row["max_cost_units"]))
+        # Attempts are the sole accounting truth. Python integer sums retain
+        # exact totals even when real overages exceed SQLite's integer sum.
+        calls = 0
+        totals = [0, 0, 0]
+        for attempt in self._db.execute("SELECT reserved_input_tokens,reserved_output_tokens,reserved_cost_units,actual_input_tokens,actual_output_tokens,actual_cost_units FROM formation_attempts WHERE window_id=?", (window_id,)):
+            calls += 1
+            for index in range(3):
+                totals[index] += attempt[index + 3] if attempt[index + 3] is not None else attempt[index]
+        over = calls > window.max_calls or any(used > cap for used, cap in zip(totals, _usage_tuple(window.max_usage)))
+        return BudgetStatus(window, calls, Usage(*totals), over)
+
+    def budget_status(self, window_id: str) -> BudgetStatus:
+        _identity(window_id)
+        with self._store._lock:
+            self._store._check()
+            return self._budget(window_id)
+
+    def _clock(self, now_ms):
+        last = self._db.execute("SELECT last_reservation_ms FROM maintenance_clock WHERE singleton=1").fetchone()[0]
+        if now_ms < last:
+            raise MemoryConflict("clock_rollback")
+        self._db.execute("UPDATE maintenance_clock SET last_reservation_ms=? WHERE singleton=1", (now_ms,))
+
+    @staticmethod
+    def _attempt(row):
+        actual = None if row["actual_input_tokens"] is None else Usage(row["actual_input_tokens"], row["actual_output_tokens"], row["actual_cost_units"])
+        return Attempt(row["attempt_id"], row["task_id"], row["reservation_key"], row["window_id"], Usage(row["reserved_input_tokens"], row["reserved_output_tokens"], row["reserved_cost_units"]), actual, row["outcome"])
+
+    def _attempt_row(self, access, attempt_id):
+        _identity(attempt_id)
+        row = self._db.execute("SELECT * FROM formation_attempts WHERE attempt_id=?", (attempt_id,)).fetchone()
+        if row is None:
+            raise MemoryNotFound("attempt_not_found")
+        self._task_row(access, row["task_id"])
+        return row
+
+    def attempt(self, access: AccessScope, attempt_id: str) -> Attempt:
+        with self._store._lock:
+            self._store._check()
+            return self._attempt(self._attempt_row(access, attempt_id))
+
+    def reserve_attempt(self, access: AccessScope, task_id: str, *, reservation_key: str,
+                        window_id: str, reserved: Usage, now_ms: int) -> AttemptReservation:
+        _identity(reservation_key)
+        _identity(window_id)
+        _usage(reserved)
+        _integer(now_ms, "now_ms")
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                row = self._task_row(access, task_id)
+                replay = self._db.execute("SELECT * FROM formation_attempts WHERE task_id=? AND reservation_key=?", (task_id, reservation_key)).fetchone()
+                if replay is not None:
+                    attempt = self._attempt(replay)
+                    if attempt.window_id != window_id or attempt.reserved != reserved:
+                        raise MemoryConflict("reservation_key_conflict")
+                    return AttemptReservation(attempt, True)
+                task = self._task(row)
+                if task.state not in ("pending", "failed", "truncated", "unknown") or not self._current(access, task):
+                    raise MemoryConflict("task_not_reservable")
+                if task.attempts >= task.max_attempts:
+                    raise MemoryConflict("task_attempts_exhausted")
+                budget = self._budget(window_id)
+                if not budget.window.start_ms <= now_ms < budget.window.end_ms:
+                    raise MemoryConflict("outside_budget_window")
+                if budget.calls + 1 > budget.window.max_calls or any(used + new > cap for used, new, cap in zip(_usage_tuple(budget.usage), _usage_tuple(reserved), _usage_tuple(budget.window.max_usage))):
+                    raise MemoryConflict("budget_exhausted")
+                self._clock(now_ms)
+                attempt_id = uuid4().hex
+                self._db.execute("INSERT INTO formation_attempts(attempt_id,task_id,reservation_key,window_id,reserved_input_tokens,reserved_output_tokens,reserved_cost_units,outcome,reserved_at_ms) VALUES(?,?,?,?,?,?,?,'reserved',?)", (attempt_id, task_id, reservation_key, window_id, *_usage_tuple(reserved), now_ms))
+                self._db.execute("UPDATE formation_tasks SET state='reserved',current_attempt_id=? WHERE task_id=?", (attempt_id, task_id))
+                return AttemptReservation(self._attempt(self._attempt_row(access, attempt_id)), False)
+
+    def _record_usage(self, row, actual):
+        if actual is None:
+            return False
+        if row["actual_input_tokens"] is not None:
+            if self._attempt(row).actual != actual:
+                raise MemoryConflict("usage_conflict")
+            return False
+        self._db.execute("UPDATE formation_attempts SET actual_input_tokens=?,actual_output_tokens=?,actual_cost_units=? WHERE attempt_id=?", (*_usage_tuple(actual), row["attempt_id"]))
+        return True
+
+    def _result(self, access, attempt_id, committed, replayed):
+        row = self._attempt_row(access, attempt_id)
+        return AttemptResult(self._attempt(row), self._task(self._task_row(access, row["task_id"])), self._budget(row["window_id"]), committed, replayed)
+
+    def settle_usage(self, access: AccessScope, attempt_id: str, actual: Usage) -> AttemptResult:
+        """Record accounting only, including late/unknown/over-reservation use."""
+        _usage(actual)
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                row = self._attempt_row(access, attempt_id)
+                changed = self._record_usage(row, actual)
+                return self._result(access, attempt_id, False, not changed)
+
+    def finish_attempt(self, access: AccessScope, attempt_id: str, *,
+                       outcome: Literal["failed", "truncated", "unknown"], actual: Usage | None = None) -> AttemptResult:
+        """Close an unsuccessful/unknown attempt; never advance processing."""
+        if outcome not in ("failed", "truncated", "unknown"):
+            raise MemoryValidationError("invalid_attempt_outcome")
+        if actual is not None:
+            _usage(actual)
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                row = self._attempt_row(access, attempt_id)
+                if row["outcome"] not in ("reserved", outcome):
+                    raise MemoryConflict("attempt_outcome_conflict")
+                usage_changed = self._record_usage(row, actual)
+                replayed = row["outcome"] == outcome and not usage_changed
+                if row["outcome"] == "reserved":
+                    self._db.execute("UPDATE formation_attempts SET outcome=? WHERE attempt_id=?", (outcome, attempt_id))
+                    self._db.execute("UPDATE formation_tasks SET state=? WHERE task_id=? AND current_attempt_id=? AND state='reserved'", (outcome, row["task_id"], attempt_id))
+                return self._result(access, attempt_id, False, replayed)
+
+    def complete_no_candidates(self, access: AccessScope, attempt_id: str, *, actual: Usage | None = None) -> AttemptResult:
+        """Confirm a complete empty result. This API cannot accept candidates.
+
+        Usage knowledge is independent of result completeness. Invalidated,
+        recovered or superseded attempts can settle usage but cannot commit.
+        """
+        if actual is not None:
+            _usage(actual)
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                row = self._attempt_row(access, attempt_id)
+                usage_changed = self._record_usage(row, actual)
+                if row["outcome"] == "no_candidates":
+                    return self._result(access, attempt_id, True, not usage_changed)
+                if row["outcome"] != "reserved":
+                    return self._result(access, attempt_id, False, not usage_changed)
+                task_row = self._task_row(access, row["task_id"])
+                task = self._task(task_row)
+                valid = task.state == "reserved" and task_row["current_attempt_id"] == attempt_id and self._current(access, task)
+                self._db.execute("UPDATE formation_attempts SET outcome=? WHERE attempt_id=?", ("no_candidates" if valid else "stale", attempt_id))
+                if valid:
+                    self._advance(task)
+                elif task.state not in ("done", "stale"):
+                    self._db.execute("UPDATE formation_tasks SET state='stale' WHERE task_id=?", (task.task_id,))
+                return self._result(access, attempt_id, valid, False)

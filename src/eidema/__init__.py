@@ -8,6 +8,10 @@ from .models import (
 )
 from .store import MemoryStore, source_policy_recovery_owner
 from .sources import locate_source_quote
+from .maintenance import (
+    Maintenance, SourceChange, SourceInput, StreamProgress, FormationTask,
+    Usage, BudgetWindow, BudgetStatus, Attempt, AttemptReservation, AttemptResult,
+)
 
 __all__ = [
     "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",
@@ -16,4 +20,6 @@ __all__ = [
     "MemoryConflict", "MemoryNotFound", "MemoryValidationError", "ForgetTarget", "ForgetPreview",
     "MutationPreview", "SourcePolicySnapshot",
     "prepare_embedding_query", "source_policy_recovery_owner", "locate_source_quote",
+    "Maintenance", "SourceChange", "SourceInput", "StreamProgress", "FormationTask",
+    "Usage", "BudgetWindow", "BudgetStatus", "Attempt", "AttemptReservation", "AttemptResult",
 ]

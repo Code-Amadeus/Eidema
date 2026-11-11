@@ -194,13 +194,13 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2):
+            if version not in (None, 1, 2, 3):
                 raise MemoryValidationError("unsupported_schema")
-            # v1 -> v2 only adds content-free output dependencies. Keep the
-            # version change and schema creation in one explicit transaction.
+            # Additive migrations preserve M1 rows. Keep the version change
+            # and all schema creation in one explicit transaction.
             schema = files("eidema").joinpath("schema.sql").read_text(encoding="utf-8")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + schema + "\nUPDATE store_state SET schema_version=2 WHERE singleton=1;\nCOMMIT;")
+                self._db.executescript("BEGIN IMMEDIATE;\n" + schema + "\nUPDATE store_state SET schema_version=3 WHERE singleton=1;\nCOMMIT;")
             except BaseException:
                 if self._db.in_transaction:
                     self._db.execute("ROLLBACK")
@@ -210,7 +210,13 @@ class MemoryStore:
             except sqlite3.DatabaseError:
                 self._db.close()
                 raise MemoryValidationError("fts_secure_delete_requires_sqlite_3_42") from None
-            # Restart uses authoritative active rows, not a persisted work queue.
+            # A newly acquired owner cannot know whether a previous external
+            # call ran. Preserve its reservation and attempt quota, but revoke
+            # commit eligibility. Facade construction never performs recovery.
+            with self._transaction():
+                self._db.execute("UPDATE formation_attempts SET outcome='unknown' WHERE outcome='reserved'")
+                self._db.execute("UPDATE formation_tasks SET state='unknown' WHERE state='reserved'")
+            # Restart uses authoritative active rows for explicit-memory index.
             if embedder is not None:
                 with self._transaction():
                     self._db.execute("DELETE FROM embeddings WHERE embedding_version<>?", (embedder.version,))
