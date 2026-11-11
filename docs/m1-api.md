@@ -31,6 +31,41 @@ spans are half-open; both omitted means the entire record. Host must validate th
 span against its immutable source text; Eidema stores coordinates, never a copy of
 the original chat. A new source revision cannot blindly inherit old coordinates.
 
+### Locate a canonical source quote
+
+`locate_source_quote(source, source_text, quote)` is a pure helper exported from
+`eidema`. Host supplies a whole-record `SourceSpan` (both coordinates omitted),
+its canonical source text, and a nonempty string quote. It returns a new
+`SourceSpan` with the same namespace, record key and revision and the unique
+quote's half-open Unicode codepoint coordinates:
+
+```python
+from eidema import SourceSpan, locate_source_quote
+
+whole = SourceSpan("synthetic-chat/text-v1", "record-1", 1)
+located = locate_source_quote(whole, "前😀日本語。", "日本語")
+assert located == SourceSpan(whole.namespace, whole.record_key, whole.revision, 2, 5)
+```
+
+Matching is exact, including case, Unicode composition and line endings. The
+helper does not normalize, translate, expand or fuzzily match a quote. Repeated
+occurrences, including overlapping ones such as `aa` in `aaa`, are rejected.
+Nonempty means the string is not `""`; a unique whitespace quote is allowed.
+The helper does not classify a text's factual value.
+
+Invalid source shapes retain the existing `invalid_source`, `invalid_identity`,
+`invalid_source_revision` and `invalid_source_span` errors. A valid fragment input
+raises `quote_requires_whole_source`; a non-string source text raises
+`invalid_source_text`; an empty or non-string quote raises `invalid_quote`.
+Missing and ambiguous quotes raise `quote_not_found` and `quote_not_unique`.
+All are `MemoryValidationError` codes without source or quote text. `SourceSpan`
+construction remains lazy: store methods validate shapes when they consume them.
+
+This function opens no store or model and changes no source or lifecycle state.
+Host still authenticates the identity, selects the canonical projection and
+revision, and checks access, formation permission and current validity. Unique
+location alone does not certify a claim's subject, semantic sufficiency or truth.
+
 ## Store and lifecycle
 
 ```python

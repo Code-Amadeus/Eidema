@@ -23,6 +23,7 @@ from uuid import uuid4
 import numpy as np
 
 from .embeddings import Embedder, normalized
+from .sources import _identity, _validate_source
 from .models import (
     AccessScope, MemoryScope, SourceSpan, SourceRetirement, Memory, MemoryDetail, OperationResult,
     RecallReference, RecallCandidate, RecallCoverage, RecallResult, StoreStatus, IndexResult,
@@ -32,11 +33,6 @@ from .models import (
 
 
 _MAX_RECALL_CHARS = 1_000_000
-
-
-def _identity(value: str) -> None:
-    if not isinstance(value, str) or not value.strip() or len(value) > 2048:
-        raise MemoryValidationError("invalid_identity")
 
 
 def _terms(text: str, *, query: bool = False) -> list[str]:
@@ -295,19 +291,7 @@ class MemoryStore:
 
     @staticmethod
     def _source(source):
-        if source is not None:
-            if not isinstance(source, SourceSpan):
-                raise MemoryValidationError("invalid_source")
-            _identity(source.namespace)
-            _identity(source.record_key)
-            if not isinstance(source.revision, int) or isinstance(source.revision, bool) or source.revision < 1:
-                raise MemoryValidationError("invalid_source_revision")
-            if (source.start_cp is None) != (source.end_cp is None):
-                raise MemoryValidationError("invalid_source_span")
-            if source.start_cp is not None and (not isinstance(source.start_cp, int)
-                    or not isinstance(source.end_cp, int) or isinstance(source.start_cp, bool)
-                    or isinstance(source.end_cp, bool) or not 0 <= source.start_cp < source.end_cp):
-                raise MemoryValidationError("invalid_source_span")
+        _validate_source(source)
 
     def _key(self, operation_id, item_id):
         _identity(operation_id)

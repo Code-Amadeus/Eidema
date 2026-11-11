@@ -7,6 +7,7 @@ from .models import (
     MutationPreview, SourcePolicySnapshot,
 )
 from .store import MemoryStore, source_policy_recovery_owner
+from .sources import locate_source_quote
 
 __all__ = [
     "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",
@@ -14,5 +15,5 @@ __all__ = [
     "RecallCoverage", "RecallResult", "StoreStatus", "IndexResult", "MemoryError",
     "MemoryConflict", "MemoryNotFound", "MemoryValidationError", "ForgetTarget", "ForgetPreview",
     "MutationPreview", "SourcePolicySnapshot",
-    "prepare_embedding_query", "source_policy_recovery_owner",
+    "prepare_embedding_query", "source_policy_recovery_owner", "locate_source_quote",
 ]
