@@ -15,6 +15,7 @@ from .sources import _identity, _validate_source
 
 _MAX_INTEGER = 2**63 - 1
 _MAX_BATCH = 1000
+_COLD_WINDOW_MS = 86_400_000
 
 
 def _integer(value, name, minimum=0, maximum=_MAX_INTEGER):
@@ -90,6 +91,7 @@ class FormationTask:
     max_attempts: int
     attempts: int
     input_roles: tuple[Literal["incremental", "context"], ...] = ()
+    work_class: Literal["warm", "cold"] = "warm"
 
 
 @dataclass(frozen=True)
@@ -114,6 +116,15 @@ class BudgetStatus:
     calls: int
     usage: Usage
     over_budget: bool
+
+
+@dataclass(frozen=True)
+class ColdStatus:
+    used: int
+    remaining: int
+    max_runs: int
+    pending_reservations: int
+    earliest_ms: int | None
 
 
 @dataclass(frozen=True)
@@ -381,7 +392,7 @@ class Maintenance:
         count = self._db.execute("SELECT count(*) FROM formation_attempts WHERE task_id=?", (row["task_id"],)).fetchone()[0]
         return FormationTask(row["task_id"], row["stream_id"], row["pipeline_version"], row["cursor_before"], row["cursor_after"],
                              tuple(SourceInput(SourceSpan(r["namespace"], r["record_key"], r["revision"]), r["state_version"], r["policy_revision"], r["recorded_at_ms"]) for r in inputs),
-                             row["state"], row["max_attempts"], count, tuple(r["input_role"] for r in inputs))
+                             row["state"], row["max_attempts"], count, tuple(r["input_role"] for r in inputs), row["work_class"])
 
     def task(self, access: AccessScope, task_id: str) -> FormationTask:
         with self._store._lock:
@@ -460,8 +471,11 @@ class Maintenance:
 
     def prepare(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
                 max_events: int = 100, max_sources: int = 100, max_attempts: int = 1,
-                context_inputs: Sequence[SourceInput] | None = None) -> FormationTask | None:
+                context_inputs: Sequence[SourceInput] | None = None,
+                work_class: Literal["warm", "cold"] = "warm") -> FormationTask | None:
         _identity(pipeline_version)
+        if not isinstance(work_class, str) or work_class not in ("warm", "cold"):
+            raise MemoryValidationError("invalid_work_class")
         _integer(max_events, "max_events", 1, _MAX_BATCH)
         _integer(max_sources, "max_sources", 1, _MAX_BATCH)
         _integer(max_attempts, "max_attempts", 1, _MAX_BATCH)
@@ -471,7 +485,10 @@ class Maintenance:
             with self._store._transaction():
                 stream = self._stream(access, stream_id)
                 scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
-                old = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND state NOT IN ('done','stale')", (stream_id,)).fetchone()
+                bound = self._db.execute("SELECT work_class FROM formation_tasks WHERE stream_id=? AND pipeline_version=? LIMIT 1", (stream_id, pipeline_version)).fetchone()
+                if bound is not None and bound[0] != work_class:
+                    raise MemoryConflict("task_work_class_conflict")
+                old = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND work_class=? AND state NOT IN ('done','stale')", (stream_id, work_class)).fetchone()
                 if old is not None:
                     task = self._task(old)
                     if self._current(access, task):
@@ -539,7 +556,7 @@ class Maintenance:
                     if len(inputs) > max_sources:
                         raise MemoryValidationError("source_limit_exceeded")
                 task_id = uuid4().hex
-                self._db.execute("INSERT INTO formation_tasks(task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,max_attempts) VALUES(?,?,?,?,?,?,?)", (task_id, stream_id, pipeline_version, before, after, "pending" if inputs else "done", max_attempts))
+                self._db.execute("INSERT INTO formation_tasks(task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,max_attempts,work_class) VALUES(?,?,?,?,?,?,?,?)", (task_id, stream_id, pipeline_version, before, after, "pending" if inputs else "done", max_attempts, work_class))
                 for ordinal, (item, role) in enumerate(zip(inputs, roles)):
                     self._db.execute("INSERT INTO formation_inputs(task_id,ordinal,namespace,record_key,revision,state_version,policy_revision,recorded_at_ms,input_role) VALUES(?,?,?,?,?,?,?,?,?)", (task_id, ordinal, item.source.namespace, item.source.record_key, item.source.revision, item.state_version, item.policy_revision, item.recorded_at_ms, role))
                 row = self._task_row(access, task_id)
@@ -603,11 +620,37 @@ class Maintenance:
             self._store._check()
             return self._budget(window_id)
 
-    def _clock(self, now_ms):
+    def _clock(self, now_ms, *, advance=True):
         last = self._db.execute("SELECT last_reservation_ms FROM maintenance_clock WHERE singleton=1").fetchone()[0]
         if now_ms < last:
             raise MemoryConflict("clock_rollback")
-        self._db.execute("UPDATE maintenance_clock SET last_reservation_ms=? WHERE singleton=1", (now_ms,))
+        if advance:
+            self._db.execute("UPDATE maintenance_clock SET last_reservation_ms=? WHERE singleton=1", (now_ms,))
+
+    def _cold_status(self, now_ms, max_runs):
+        self._clock(now_ms, advance=False)
+        rows = self._db.execute("SELECT a.outcome,COALESCE(a.cold_dispatched_at_ms,a.reserved_at_ms) anchor "
+            "FROM formation_attempts a JOIN formation_tasks t ON t.task_id=a.task_id "
+            "WHERE t.work_class='cold' AND (a.outcome='reserved' OR COALESCE(a.cold_dispatched_at_ms,a.reserved_at_ms)>?)",
+            (now_ms-_COLD_WINDOW_MS,)).fetchall()
+        pending = sum(row["outcome"] == "reserved" for row in rows)
+        used = len(rows)
+        if used < max_runs:
+            earliest = now_ms
+        elif pending >= max_runs:
+            earliest = None
+        else:
+            expiries = sorted(row["anchor"]+_COLD_WINDOW_MS for row in rows if row["outcome"] != "reserved")
+            earliest = expiries[used-max_runs]
+        return ColdStatus(used, max(0, max_runs-used), max_runs, pending, earliest)
+
+    def cold_status(self, now_ms: int, *, max_runs: int = 1) -> ColdStatus:
+        """Read global Store-wide rolling slots without advancing the Host clock."""
+        _integer(now_ms, "now_ms")
+        _integer(max_runs, "cold_max_runs", 1, 2)
+        with self._store._lock:
+            self._store._check()
+            return self._cold_status(now_ms, max_runs)
 
     @staticmethod
     def _attempt(row):
@@ -628,11 +671,13 @@ class Maintenance:
             return self._attempt(self._attempt_row(access, attempt_id))
 
     def reserve_attempt(self, access: AccessScope, task_id: str, *, reservation_key: str,
-                        window_id: str, reserved: Usage, now_ms: int) -> AttemptReservation:
+                        window_id: str, reserved: Usage, now_ms: int,
+                        cold_max_runs: int = 1) -> AttemptReservation:
         _identity(reservation_key)
         _identity(window_id)
         _usage(reserved)
         _integer(now_ms, "now_ms")
+        _integer(cold_max_runs, "cold_max_runs", 1, 2)
         with self._store._lock:
             self._store._check()
             with self._store._transaction():
@@ -653,15 +698,19 @@ class Maintenance:
                     raise MemoryConflict("outside_budget_window")
                 if budget.calls + 1 > budget.window.max_calls or any(used + new > cap for used, new, cap in zip(_usage_tuple(budget.usage), _usage_tuple(reserved), _usage_tuple(budget.window.max_usage))):
                     raise MemoryConflict("budget_exhausted")
+                if task.work_class == "cold" and self._cold_status(now_ms, cold_max_runs).remaining == 0:
+                    raise MemoryConflict("cold_quota_exhausted")
                 self._clock(now_ms)
                 attempt_id = uuid4().hex
                 self._db.execute("INSERT INTO formation_attempts(attempt_id,task_id,reservation_key,window_id,reserved_input_tokens,reserved_output_tokens,reserved_cost_units,outcome,reserved_at_ms) VALUES(?,?,?,?,?,?,?,'reserved',?)", (attempt_id, task_id, reservation_key, window_id, *_usage_tuple(reserved), now_ms))
                 self._db.execute("UPDATE formation_tasks SET state='reserved',current_attempt_id=? WHERE task_id=?", (attempt_id, task_id))
                 return AttemptReservation(self._attempt(self._attempt_row(access, attempt_id)), False)
 
-    def validate_dispatch(self, access: AccessScope, attempt_id: str, *, now_ms: int) -> None:
+    def validate_dispatch(self, access: AccessScope, attempt_id: str, *, now_ms: int,
+                          cold_max_runs: int = 1) -> None:
         """Fresh Host-clock/source checkpoint; no additional charge or callback."""
         _integer(now_ms, "now_ms")
+        _integer(cold_max_runs, "cold_max_runs", 1, 2)
         with self._store._lock:
             self._store._check()
             with self._store._transaction():
@@ -676,6 +725,12 @@ class Maintenance:
                     raise MemoryConflict("outside_budget_window")
                 if budget.over_budget:
                     raise MemoryConflict("budget_exhausted")
+                if task.work_class == "cold":
+                    if row["cold_dispatched_at_ms"] is not None:
+                        raise MemoryConflict("cold_attempt_already_dispatched")
+                    if self._cold_status(now_ms, cold_max_runs).used > cold_max_runs:
+                        raise MemoryConflict("cold_quota_exhausted")
+                    self._db.execute("UPDATE formation_attempts SET cold_dispatched_at_ms=? WHERE attempt_id=?", (now_ms, attempt_id))
                 self._clock(now_ms)
 
     def _record_usage(self, row, actual):

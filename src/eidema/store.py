@@ -196,14 +196,14 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
             # together with all new tables and the version in one transaction.
             schema = files("eidema").joinpath("schema.sql").read_text(encoding="utf-8")
             before = "ALTER TABLE formation_attempts RENAME TO formation_attempts_v3;\n" if version == 3 else ""
-            after = ("\nINSERT INTO formation_attempts SELECT * FROM formation_attempts_v3;"
+            after = ("\nINSERT INTO formation_attempts(attempt_id,task_id,reservation_key,window_id,reserved_input_tokens,reserved_output_tokens,reserved_cost_units,actual_input_tokens,actual_output_tokens,actual_cost_units,outcome,reserved_at_ms) SELECT attempt_id,task_id,reservation_key,window_id,reserved_input_tokens,reserved_output_tokens,reserved_cost_units,actual_input_tokens,actual_output_tokens,actual_cost_units,outcome,reserved_at_ms FROM formation_attempts_v3;"
                      "\nDROP TABLE formation_attempts_v3;"
                      "\nCREATE INDEX IF NOT EXISTS formation_attempts_window ON formation_attempts(window_id);\n") if version == 3 else ""
             if version in (3, 4):
@@ -235,6 +235,11 @@ class MemoryStore:
                            "ALTER TABLE source_changes ADD COLUMN derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3);\n")
             if version in (3, 4, 5, 6, 7):
                 before += "ALTER TABLE formation_inputs ADD COLUMN input_role TEXT NOT NULL DEFAULT 'incremental' CHECK(input_role IN ('incremental','context'));\n"
+            if version in (3, 4, 5, 6, 7, 8, 9):
+                before += ("ALTER TABLE formation_tasks ADD COLUMN work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold'));\n"
+                           "DROP INDEX IF EXISTS formation_one_active;\n")
+            if version in (4, 5, 6, 7, 8, 9):
+                before += "ALTER TABLE formation_attempts ADD COLUMN cold_dispatched_at_ms INTEGER;\n"
             # Legacy rename is deliberately bounded to initialization. With FK
             # enforcement temporarily disabled, SQLite won't rewrite stable
             # child references to the temporary authority table's name.
@@ -243,8 +248,8 @@ class MemoryStore:
                 self._db.execute("PRAGMA foreign_keys=OFF")
                 self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=9 WHERE singleton=1;")
-                if version != 9 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=10 WHERE singleton=1;")
+                if version != 10 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise MemoryValidationError("migration_foreign_key_failure")
                 self._db.execute("COMMIT")
             except BaseException:

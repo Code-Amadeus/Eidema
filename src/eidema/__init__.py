@@ -10,7 +10,7 @@ from .store import MemoryStore, source_policy_recovery_owner
 from .sources import locate_source_quote
 from .maintenance import (
     Maintenance, SourceChange, SourceInput, StreamProgress, FormationTask,
-    Usage, BudgetWindow, BudgetStatus, Attempt, AttemptReservation, AttemptResult,
+    Usage, BudgetWindow, BudgetStatus, ColdStatus, Attempt, AttemptReservation, AttemptResult,
 )
 from .candidates import (
     Candidates, CandidateDraft, EvidenceQuote, CandidateEvidence, ComparisonDraft, Comparison,
@@ -23,10 +23,10 @@ from .executor import (
     FormationExecutor, ExecutorLimits, SourceContent, FormationSource, PreparedCall,
     ProviderResult, AdoptionDecision, StepReport, parse_formation_v2,
 )
-from .comparisons import Comparisons, ComparisonView, ComparisonResult, ComparisonExecutor, parse_comparison_v1
+from .comparisons import Comparisons, ComparisonView, ComparisonResult, ComparisonExecutor, ColdReflectionExecutor, parse_comparison_v1
 
 __all__ = [
-    "Comparisons", "ComparisonDraft", "Comparison", "ComparisonView", "ComparisonResult", "ComparisonExecutor", "parse_comparison_v1",
+    "Comparisons", "ComparisonDraft", "Comparison", "ComparisonView", "ComparisonResult", "ComparisonExecutor", "ColdReflectionExecutor", "parse_comparison_v1",
     "FormationExecutor", "ExecutorLimits", "SourceContent", "FormationSource", "PreparedCall",
     "ProviderResult", "AdoptionDecision", "StepReport", "parse_formation_v2",
     "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",
@@ -36,7 +36,7 @@ __all__ = [
     "MutationPreview", "SourcePolicySnapshot",
     "prepare_embedding_query", "source_policy_recovery_owner", "locate_source_quote",
     "Maintenance", "SourceChange", "SourceInput", "StreamProgress", "FormationTask",
-    "Usage", "BudgetWindow", "BudgetStatus", "Attempt", "AttemptReservation", "AttemptResult",
+    "Usage", "BudgetWindow", "BudgetStatus", "ColdStatus", "Attempt", "AttemptReservation", "AttemptResult",
     "Candidates", "CandidateDraft", "EvidenceQuote", "CandidateEvidence",
     "Candidate", "CandidateReference", "CandidateCommitResult", "DerivedAuthorization",
     "Retrieval", "RetrievalReference", "RetrievalItem", "RetrievalCoverage", "RetrievalResult", "RetrievalIndexResult",

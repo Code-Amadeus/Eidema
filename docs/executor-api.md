@@ -1,4 +1,4 @@
-# Bounded formation executor (local unreleased schema 9)
+# Bounded formation executor (local unreleased schema 10)
 
 `FormationExecutor` connects the existing committed-source, budget/attempt,
 candidate, dependent publication and retrieval contracts. It uses Maintenance's
@@ -23,7 +23,7 @@ report = executor.step(
 
 No authorization callback means denied before source reading or metadata
 progress. No Host clock means no generation. No selector means proposals remain
-pending for explicit review. A provider's prior access, a `fact` label and valid
+pending; this does not require every candidate to be manually confirmed. A provider's prior access, a `fact` label and valid
 JSON grant neither execution, transfer nor adoption permission. Host identity,
 recipient/material transfer, actual model configuration and semantic policy
 qualification remain Host responsibilities. All examples/tests in this slice
@@ -35,8 +35,9 @@ use synthetic adapters and enable no real automatic-adoption policy.
 implementation with one fixed comparison-v1 codec. `FormationExecutor` continues
 to use strict formation-v2; neither format falls back to the other. There is no
 public arbitrary-codec argument, additional execution loop or relation-review
-model call. The codec and provider instance are captured for a step. Host pipeline
-versions must bind the prompt, provider configuration and chosen output contract.
+model call. The codec, provider instance and work class are captured for a step.
+Host pipeline versions must bind prompt, provider configuration, output contract
+and work class. FormationExecutor and ComparisonExecutor remain warm by default.
 
 Comparison-v1 emits a complete batch of statement/comparison_kind/left/right and
 optional extra support. Endpoints use only current batch source aliases and exact
@@ -48,8 +49,14 @@ purposes, budgets and late-result rules remain unchanged.
 The separate [comparison API](comparison-api.md) reads qualified adopted Memory
 bodies and can discard a dependent view. Resume may read existing qualified
 candidate/cache bodies for adoption/indexing, but never rereads Host originals or
-generates a replacement comparison. No scheduler or cold-reflection quota is
-implemented by this entry point.
+generates a replacement comparison. `ColdReflectionExecutor` is the thin fixed
+comparison-v1/cold entry point on this same loop, with Host `max_runs=1` or2
+captured for each step. It checks rolling capacity before any original read or
+Provider.prepare and rechecks at reservation/dispatch; no catch-up loop or second
+generation shares a slot. It returns content-free `cold_quota_exhausted`,
+`task_work_class_conflict`, `invalid_cold_max_runs` or `clock_rollback` codes for
+these failures. Normal replay/resume/indexing remain quota-free and generate
+nothing. See [cold reflection API](cold-reflection-api.md); no scheduler is added.
 
 ## Reader, model input and immutable request
 
@@ -257,6 +264,7 @@ projection/configuration and is never silently truncated or skipped. Exhausted
 failed tasks remain visible with original backlog/lookup paths. Broader manual
 unblocking/pipeline migration is deferred.
 
-Schema7, package/dependency versions, production chat switches and paused
-experiments remain unchanged. Synthetic transport/selector/vector tests prove
+Local schema10 adds the two cold task/attempt controls and per-class active index;
+package0.1.3/dependencies, production chat switches and paused experiments remain
+unchanged. Synthetic transport/selector/vector tests prove
 mechanical routing, not model quality, accuracy/recall or complete warm/cold MVP.

@@ -142,6 +142,7 @@ class _Stop(Exception):
 class FormationExecutor:
     """One bounded step; construction only retains Host-supplied objects."""
     _codec = staticmethod(parse_formation_v2)
+    _work_class = "warm"
     def __init__(self, store, reader, provider, *, authorized=None, ready=None,
                  clock=None, selector=None, limits=ExecutorLimits()):
         self.store, self.reader, self.provider = store, reader, provider
@@ -224,14 +225,17 @@ class FormationExecutor:
         owns_reservation = False
         provider = self.provider
         codec = self._codec
+        work_class = self._work_class
+        cold_max_runs = self.max_runs if work_class == "cold" else 1
         try:
             self._limits()
+            _integer(cold_max_runs, "cold_max_runs", 1, 2)
             if not isinstance(materialize_raw, bool) or not isinstance(retry, bool):
                 raise MemoryValidationError("invalid_executor_options")
             self._allowed()
             self._resource()
             now_ms = self._now()
-            task = self.maintenance.prepare(access, stream_id, pipeline_version, max_events=max_events, max_sources=max_sources, max_attempts=max_attempts, context_inputs=context_inputs)
+            task = self.maintenance.prepare(access, stream_id, pipeline_version, max_events=max_events, max_sources=max_sources, max_attempts=max_attempts, context_inputs=context_inputs, work_class=work_class)
             if task is None:
                 return StepReport("idle", "no_events")
             report = replace(report, task_id=task.task_id)
@@ -256,6 +260,8 @@ class FormationExecutor:
             if budget.calls >= budget.window.max_calls:
                 raise _Stop("blocked", "budget_exhausted")
             self._current(access, task)
+            if work_class == "cold" and self.maintenance.cold_status(now_ms, max_runs=cold_max_runs).remaining == 0:
+                raise _Stop("blocked", "cold_quota_exhausted")
             texts, visible, aliases, raw = {}, [], {}, []
             chars = bytes_used = 0
             for index, item in enumerate(task.inputs):
@@ -320,7 +326,7 @@ class FormationExecutor:
             self._allowed()
             self._resource()
             self._current(access, task)
-            reservation = self.maintenance.reserve_attempt(access, task.task_id, reservation_key=reservation_key, window_id=window_id, reserved=call.reserved, now_ms=self._now())
+            reservation = self.maintenance.reserve_attempt(access, task.task_id, reservation_key=reservation_key, window_id=window_id, reserved=call.reserved, now_ms=self._now(), cold_max_runs=cold_max_runs)
             report = replace(report, attempt=reservation.attempt)
             if reservation.replayed:
                 return self._report(replace(report, stage="replayed", code=reservation.attempt.outcome), access)
@@ -330,7 +336,7 @@ class FormationExecutor:
             self._current(access, task)
             if self.provider is not provider or provider.pipeline_version != provider_pipeline:
                 raise _Stop("failed", "provider_configuration_mismatch")
-            self.maintenance.validate_dispatch(access, report.attempt.attempt_id, now_ms=self._now())
+            self.maintenance.validate_dispatch(access, report.attempt.attempt_id, now_ms=self._now(), cold_max_runs=cold_max_runs)
             sent = True
             report = replace(report, generated=True)
             try:
@@ -379,6 +385,7 @@ class FormationExecutor:
             code = str(error)
             known = {"budget_exhausted", "outside_budget_window", "task_attempts_exhausted", "task_not_reservable", "attempt_not_dispatchable", "clock_rollback", "store_closed", "stream_task_active"}
             known.update({"source_limit_exceeded", "context_snapshot_conflict", "context_inputs_conflict", "context_snapshot_stale"})
+            known.update({"cold_quota_exhausted", "task_work_class_conflict", "invalid_work_class", "invalid_cold_max_runs", "cold_attempt_already_dispatched"})
             report = replace(report, stage="stale" if code == "context_snapshot_stale" else "blocked" if code in known else "failed", code=code if code in known or code == "invalid_context_inputs" else "store_or_contract_failed")
         except Exception:
             report = replace(report, stage="failed", code="store_closed" if self.store._closed else "store_or_contract_failed")

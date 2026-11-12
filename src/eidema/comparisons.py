@@ -55,6 +55,15 @@ class ComparisonExecutor(FormationExecutor):
     _codec = staticmethod(parse_comparison_v1)
 
 
+class ColdReflectionExecutor(ComparisonExecutor):
+    """One Host-driven cold comparison batch, using the existing bounded loop."""
+    _work_class = "cold"
+
+    def __init__(self, store, reader, provider, *, max_runs=1, **options):
+        super().__init__(store, reader, provider, **options)
+        self.max_runs = max_runs
+
+
 @dataclass(frozen=True)
 class ComparisonView:
     memory: Memory

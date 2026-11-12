@@ -1,4 +1,4 @@
-# Committed-source maintenance (local schema 8)
+# Committed-source maintenance (local schema 10)
 
 This unreleased foundation adds a content-free source ledger and manually driven
 formation tasks to the same SQLite database as M1. Package version remains
@@ -6,7 +6,7 @@ formation tasks to the same SQLite database as M1. Package version remains
 facades; see [candidate-api.md](candidate-api.md) and
 [retrieval-api.md](retrieval-api.md). No automatic formation, model client,
 scheduler, background thread or Amadeus integration is provided. Existing
-Host bootstrap supports only schemas 1/2; do not connect it to schema 3/4/5/6/7 without
+Host bootstrap supports only schemas 1/2; do not connect it to schema3 or later without
 a separate reviewed Host change. No production memory database was migrated.
 
 ## Host contract and source feed
@@ -96,7 +96,7 @@ create a permanent cross-revision forget exclusion.
 positions separately. Processed cursors are independent per stream and pipeline
 contract; changing the pipeline does not overwrite an older pipeline's cursor.
 
-`prepare(..., max_events=100, max_sources=100, max_attempts=1, context_inputs=None)` returns an immutable
+`prepare(..., max_events=100, max_sources=100, max_attempts=1, context_inputs=None, work_class="warm")` returns an immutable
 `FormationTask`, or `None` when there are no unprocessed positions. Event/source
 limits and fixed attempt limit are integers from 1 through 1000. The existing
 event scan still counts distinct identities, including ones that cannot form;
@@ -111,10 +111,14 @@ state notifications create no repeated formation input. The task persists its
 cursor range and every actual input's content revision, policy revision and
 source-state version. An unrelated new source does not invalidate it.
 
-Each stream has at most one active task across all pipelines. Repeated prepare
+Each `(stream,work_class)` has at most one active task across its pipelines.
+`FormationTask.work_class` is `warm` by default or explicitly `cold`. A historical
+`(stream,pipeline_version)` binding cannot switch class, including after completion.
+Warm and cold retain separate existing pipeline cursors; a quota-waiting cold
+task does not occupy the warm active-task slot. Repeated prepare
 returns that task, including failed/truncated/unknown tasks and their fixed
 `max_attempts`; changing prepare arguments does not refresh quota. Another
-pipeline is blocked while valid work is active. A changed input invalidates the
+pipeline of the same work class is blocked while valid work is active. A changed input invalidates the
 old task and can be explicitly prepared as new work. Empty eligible segments
 complete locally and advance their cursor in the same transaction, with no call
 reservation. Failures never silently skip input.
@@ -260,7 +264,7 @@ Schema 3 transactionally adds `source_streams`, `source_states`, `source_changes
 `formation_processed_sources`, `maintenance_budgets`, `maintenance_clock` and
 `formation_attempts`, plus metadata indexes. Source-state versions and immutable
 read sets are separate from ingestion and per-pipeline processing cursors. The
-partial unique active-task index enforces one active task per stream. Actual and
+historical partial unique active-task index enforced one active task per stream. Actual and
 reserved usage have separate columns; unknown actual usage is NULL.
 
 Existing M1 data, forget exclusions, operation idempotency and output dependencies
@@ -300,3 +304,26 @@ the Host can explicitly prepare smaller bounds. It never advances the cursor
 or deletes a task, and refuses any attempted/charged task. There is no generic
 quota reset. Old owner closure retains reservation/unknown costs; validated
 late Usage can be explicitly settled by the new owner without old-body commit.
+
+## Cold rolling slots (schema10)
+
+`cold_status(now_ms, *, max_runs=1)` returns content-free
+`ColdStatus(used,remaining,max_runs,pending_reservations,earliest_ms)` for the
+entire authoritative Store. `max_runs` is a Host integer1/2, never bool. It checks
+the durable monotonic clock without advancing it. See [cold API](cold-reflection-api.md)
+for exact half-open24h counting and unknown pending release times.
+
+`reserve_attempt(..., cold_max_runs=1)` atomically checks cold capacity with all
+existing source/task/budget/clock validations before creating an attempt. Warm
+reservations do not consume cold slots. `validate_dispatch(..., cold_max_runs=1)`
+counts its own already-reserved cold slot, honors stricter settings and persists
+one fresh `cold_dispatched_at_ms`; a second cold dispatch is refused. These
+methods charge once through the existing attempt ledger, not a new run table.
+
+Schema10 adds only task `work_class` (old tasks default warm), nullable attempt
+`cold_dispatched_at_ms`, and replaces the active index with `(stream_id,work_class)`.
+Original reservation time and all cost history remain intact. Schema3's rebuilt
+attempts use an explicit column list, leaving the new timestamp NULL. Migration
+of existing tables/defaults/index/version is one initialization transaction;
+failures roll it back. Existing source roles, comparison bindings, fingerprints,
+content, FTS/embedding rows and recovery semantics are preserved.

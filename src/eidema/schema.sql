@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,9);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,10);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -175,9 +175,10 @@ CREATE TABLE IF NOT EXISTS formation_tasks (
     cursor_after INTEGER NOT NULL,
     state TEXT NOT NULL CHECK(state IN ('pending','reserved','failed','truncated','unknown','stale','done')),
     max_attempts INTEGER NOT NULL,
-    current_attempt_id TEXT
+    current_attempt_id TEXT,
+    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold'))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS formation_one_active ON formation_tasks(stream_id) WHERE state NOT IN ('done','stale');
+CREATE UNIQUE INDEX IF NOT EXISTS formation_one_active ON formation_tasks(stream_id,work_class) WHERE state NOT IN ('done','stale');
 CREATE TABLE IF NOT EXISTS formation_inputs (
     task_id TEXT NOT NULL REFERENCES formation_tasks(task_id),
     ordinal INTEGER NOT NULL,
@@ -226,6 +227,7 @@ CREATE TABLE IF NOT EXISTS formation_attempts (
     actual_cost_units INTEGER,
     outcome TEXT NOT NULL CHECK(outcome IN ('reserved','failed','truncated','unknown','stale','no_candidates','candidates')),
     reserved_at_ms INTEGER NOT NULL,
+    cold_dispatched_at_ms INTEGER,
     UNIQUE(task_id,reservation_key),
     CHECK((actual_input_tokens IS NULL AND actual_output_tokens IS NULL AND actual_cost_units IS NULL)
        OR (actual_input_tokens IS NOT NULL AND actual_output_tokens IS NOT NULL AND actual_cost_units IS NOT NULL))

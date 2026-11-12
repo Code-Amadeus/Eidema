@@ -601,7 +601,9 @@ def test_schema7_migration_roles_and_existing_pending_reserved_done_unknown(tmp_
     # Reconstruct the exact frozen historical schema, and verify its identity.
     import re
     schema7 = files("eidema").joinpath("schema.sql").read_text(encoding="utf-8").replace(
-        "    input_role TEXT NOT NULL DEFAULT 'incremental' CHECK(input_role IN ('incremental','context')),\n", "").replace("VALUES(1,9);", "VALUES(1,7);")
+        "    input_role TEXT NOT NULL DEFAULT 'incremental' CHECK(input_role IN ('incremental','context')),\n", "").replace("VALUES(1,10);", "VALUES(1,7);")
+    schema7 = schema7.replace("    current_attempt_id TEXT,\n    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold'))\n", "    current_attempt_id TEXT\n")
+    schema7 = schema7.replace("formation_tasks(stream_id,work_class)", "formation_tasks(stream_id)").replace("    cold_dispatched_at_ms INTEGER,\n", "")
     schema7 = re.sub(r"\nCREATE TABLE IF NOT EXISTS candidate_comparisons \([\s\S]*?\n\);\n", "", schema7)
     schema7 = re.sub(r"\n-- Comparison inputs are provenance,[\s\S]*?\nCREATE VIEW IF NOT EXISTS memory_retirement_sources AS[\s\S]*?\n    \);\n", "", schema7)
     assert hashlib.sha256(schema7.encode()).hexdigest() == "837f541d8ee15be7626709c172027ca5c6cd92ae1b4283c508190762306a109b"
@@ -638,7 +640,7 @@ def test_schema7_migration_roles_and_existing_pending_reserved_done_unknown(tmp_
     for _ in range(2):
         with MemoryStore(path) as store:
             m = Maintenance(store)
-            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 9
+            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 10
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             for state in ("pending", "reserved", "done", "unknown"):
                 task = m.task(A, state)

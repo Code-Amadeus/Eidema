@@ -1,4 +1,4 @@
-# Source-targeted comparison notes (schema9, local unreleased)
+# Source-targeted comparison notes (schema10, local unreleased)
 
 Comparisons are statements about two current authorized source fragments. They
 do not establish a shared entity, global current value, completed correction or
@@ -9,6 +9,11 @@ its explicit replacement/history chain.
 All examples below are synthetic. Package version remains0.1.3; no production
 model policy/provider/scheduler is enabled. Semantic quality still requires a
 separate qualification scope.
+
+Schema10's [ColdReflectionExecutor](cold-reflection-api.md) uses this same fixed
+comparison-v1 representation and lifecycle for one bounded cross-time batch. The
+ordinary ComparisonExecutor remains warm. The new work class and rolling gate
+add no relation kinds, second summary store, inference authority or fact mutation.
 
 ## Draft and strict output
 
