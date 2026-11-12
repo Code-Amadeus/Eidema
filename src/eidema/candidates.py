@@ -358,6 +358,15 @@ class Candidates:
         references = tuple(CandidateReference(row[0], row[1]) for row in self._db.execute("SELECT candidate_id,row_version FROM candidates WHERE attempt_id=? ORDER BY item_key", (attempt_id,)))
         return CandidateCommitResult(status, references, attempt, self._maintenance._budget(attempt.window_id), replayed)
 
+    def result(self, access: AccessScope, attempt_id: str) -> CandidateCommitResult:
+        """Recover committed references, including terminal items, without bodies."""
+        with self._store._lock:
+            self._store._check()
+            self._maintenance._attempt_row(access, attempt_id)
+            if not self._db.execute("SELECT 1 FROM candidate_submissions WHERE attempt_id=?", (attempt_id,)).fetchone():
+                raise MemoryNotFound("candidate_result_not_found")
+            return self._receipt(access, attempt_id, "committed", True)
+
     def _compile(self, task, drafts, canonical_texts, now_ms):
         if not isinstance(drafts, (list, tuple)):
             raise MemoryValidationError("invalid_candidate_batch")

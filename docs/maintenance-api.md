@@ -234,3 +234,29 @@ with `candidates`; it preserves existing empty completion and accounting. Source
 append invokes candidate invalidation in the same transaction for each effective
 event, including intermediate privacy revocation in an ABA batch. The later
 candidate slice is detailed in [candidate-api.md](candidate-api.md).
+
+
+## Bounded executor and explicit recovery helpers
+
+The local [FormationExecutor](executor-api.md) now drives one bounded source /
+reservation / provider / complete commit / optional adoption / targeted index
+step. It creates no new schema or accounting ledger and enables no production
+policy. Permission and resource gates are independent; Reader, Provider, clock,
+selector and gate callbacks run outside write transactions. A fresh Host clock
+is used before reservation and actual dispatch; `validate_dispatch` rechecks
+the reserved/current attempt, source snapshot and budget window and persists
+the existing monotonic clock. No charge or cursor movement is repeated.
+
+`list_tasks(access, stream_id, pipeline_version, limit=100)` returns recent scoped
+task metadata. `current_attempt` and `find_attempt` expose the existing attempt
+facts. `task_current` checks an unfinished task's fixed inputs/cursor without
+reading source bodies. These do not re-run models. Existing reserved/unknown
+attempts are reported; explicit new-key retry intent and remaining quota are
+required for another call. Only a new non-replayed reservation belongs to a
+step's cleanup; a replay cannot fail/zero someone else's reservation.
+
+`release_unattempted(access, task_id)` marks a pending zero-attempt task stale so
+the Host can explicitly prepare smaller bounds. It never advances the cursor
+or deletes a task, and refuses any attempted/charged task. There is no generic
+quota reset. Old owner closure retains reservation/unknown costs; validated
+late Usage can be explicitly settled by the new owner without old-body commit.

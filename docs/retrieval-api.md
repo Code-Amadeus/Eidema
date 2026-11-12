@@ -230,3 +230,23 @@ three projection tables. Migrations from real schemas1..4 and rollback paths are
 covered by synthetic local tests. Package/dependency versions are unchanged.
 No model-quality, Jina, 200 ms end-to-end, production-chat or external-provider
 claim follows from deterministic Embedder channel tests.
+
+
+## Targeted indexing for a bounded executor
+
+`run_index_batch(access=..., references=(RetrievalReference(...), ...), ...)`
+filters exact document identity/type/version and current scope/eligibility
+before applying `limit`. Commits retain their current-version checks. Empty
+references index nothing; omitted references preserve the original global API.
+The [bounded executor](executor-api.md) passes only its pending-review / optional
+raw references, independently of its adopted M1 channel, so other scopes' work
+is not embedded incidentally. Postprocessing item/chunk limits and busy/missing/
+failed embedding states stay observable. No model is loaded or downloaded.
+
+Optional permitted raw materialization may survive failed formation. Raw vector
+work remains independent: executor resume recovers existing task projections
+from fixed-input metadata refs, including after empty/failed formation, without
+another SourceReader/generate call. Current gates and per-source lookup checks
+still apply; completed refs do not consume another index batch slot. Formation-
+disabled but lookup-enabled sources still use this separate Retrieval entrance.
+Done task recovery never needs another Provider generation. Schema remains 7.

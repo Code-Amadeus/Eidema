@@ -158,6 +158,7 @@ class MemoryStore:
         self._lock = threading.RLock()
         self._embedding_lock = _EmbeddingGate()
         self._index_lock = threading.Lock()
+        self._formation_lock = threading.Lock()
         self._closed = False
         self._embedder = embedder
         self._max_text_chars = max_text_chars
@@ -796,9 +797,19 @@ class MemoryStore:
             return StoreStatus(total, indexed, pending, failed, semantic, self._embedder.version if self._embedder else None, bool(state["cleanup_pending"]), state["change_seq"])
 
     def run_index_batch(self, *, limit: int = 8, max_chunks: int = 128,
-                        retry_failed: bool = False) -> IndexResult:
+                        retry_failed: bool = False, access: AccessScope | None = None,
+                        references: Sequence[RecallReference] | None = None) -> IndexResult:
         if not 1 <= limit <= 100 or not 1 <= max_chunks <= 4096:
             raise MemoryValidationError("invalid_index_limits")
+        if references is not None:
+            self._access(access)
+            references = tuple(references)
+            if len(references) > 1000 or any(not isinstance(ref, RecallReference) for ref in references):
+                raise MemoryValidationError("invalid_index_references")
+            for ref in references:
+                _identity(ref.memory_id)
+                if not isinstance(ref.row_version, int) or isinstance(ref.row_version, bool) or ref.row_version < 1:
+                    raise MemoryValidationError("invalid_index_references")
         if not self._index_lock.acquire(blocking=False):
             return IndexResult(0, 0, 0, 0, True)
         try:
@@ -808,7 +819,18 @@ class MemoryStore:
                 if embedder is None:
                     return IndexResult(0, 0, 0, 0)
                 states = "('pending','failed')" if retry_failed else "('pending')"
-                rows = self._db.execute(f"SELECT * FROM memories WHERE state='active' AND invalid_reason IS NULL AND index_state IN {states} ORDER BY created_at_ms,memory_id LIMIT ?", (limit,)).fetchall()
+                if references is None:
+                    rows = self._db.execute(f"SELECT * FROM memories WHERE state='active' AND invalid_reason IS NULL AND index_state IN {states} ORDER BY created_at_ms,memory_id LIMIT ?", (limit,)).fetchall()
+                else:
+                    rows = []
+                    for ref in dict.fromkeys(references):
+                        try:
+                            row = self._get(access, ref.memory_id)
+                        except MemoryNotFound:
+                            continue
+                        if row["row_version"] == ref.row_version and row["state"] == "active" and row["invalid_reason"] is None and row["index_state"] in (("pending", "failed") if retry_failed else ("pending",)):
+                            rows.append(row)
+                    rows = sorted(rows, key=lambda row: (row["created_at_ms"], row["memory_id"]))[:limit]
             indexed = failed = stale = 0
             chunks_used = 0
             attempted = 0

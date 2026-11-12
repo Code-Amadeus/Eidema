@@ -319,3 +319,15 @@ forget previews automatic dependent cascade separately from explicit assets
 requiring confirmation. The full scope, migration and purpose contract is in
 [derived-api.md](derived-api.md), with rationale in
 [dependent lifecycle](design/v1-dependent-memory-lifecycle.md).
+
+
+## Executor recovery references
+
+`Candidates.result(access, attempt_id)` reads a committed submission's current
+versioned candidate references, attempt and budget, including terminal items.
+It requires the existing submission ledger and checks task stream scope; empty
+attempts use Maintenance's no-candidates outcome instead. It reads no bodies
+and does not change review/adoption state. The bounded
+[executor](executor-api.md) uses this authority after restart, with stable
+adoption operation keys and exact Host-supplied approval generations. A selector
+failure keeps pending material; it never regenerates or rejects all leftovers.

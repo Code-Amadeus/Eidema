@@ -304,6 +304,44 @@ class Maintenance:
             self._store._check()
             return self._task(self._task_row(access, task_id))
 
+    def list_tasks(self, access: AccessScope, stream_id: str, pipeline_version: str, *, limit: int = 100) -> tuple[FormationTask, ...]:
+        """Discover recent durable work without opening sources or models."""
+        _identity(pipeline_version)
+        _integer(limit, "task_limit", 1, 1000)
+        with self._store._lock:
+            self._store._check()
+            self._stream(access, stream_id)
+            return tuple(self._task(row) for row in self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND pipeline_version=? ORDER BY rowid DESC LIMIT ?", (stream_id, pipeline_version, limit)))
+
+    def release_unattempted(self, access: AccessScope, task_id: str) -> None:
+        """Explicitly replan only work that has never consumed an attempt."""
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                task = self._task(self._task_row(access, task_id))
+                if task.attempts or task.state != "pending":
+                    raise MemoryConflict("task_not_unattempted")
+                self._db.execute("UPDATE formation_tasks SET state='stale' WHERE task_id=?", (task_id,))
+
+    def current_attempt(self, access: AccessScope, task_id: str) -> Attempt | None:
+        with self._store._lock:
+            self._store._check()
+            row = self._task_row(access, task_id)
+            return self._attempt(self._attempt_row(access, row["current_attempt_id"])) if row["current_attempt_id"] else None
+
+    def find_attempt(self, access: AccessScope, task_id: str, reservation_key: str) -> Attempt | None:
+        _identity(reservation_key)
+        with self._store._lock:
+            self._store._check()
+            self._task_row(access, task_id)
+            row = self._db.execute("SELECT * FROM formation_attempts WHERE task_id=? AND reservation_key=?", (task_id, reservation_key)).fetchone()
+            return self._attempt(row) if row else None
+
+    def task_current(self, access: AccessScope, task_id: str) -> bool:
+        with self._store._lock:
+            self._store._check()
+            return self._current(access, self._task(self._task_row(access, task_id)))
+
     def _current(self, access, task):
         if self._cursor(task.stream_id, task.pipeline_version) != task.cursor_before:
             return False
@@ -475,6 +513,25 @@ class Maintenance:
                 self._db.execute("INSERT INTO formation_attempts(attempt_id,task_id,reservation_key,window_id,reserved_input_tokens,reserved_output_tokens,reserved_cost_units,outcome,reserved_at_ms) VALUES(?,?,?,?,?,?,?,'reserved',?)", (attempt_id, task_id, reservation_key, window_id, *_usage_tuple(reserved), now_ms))
                 self._db.execute("UPDATE formation_tasks SET state='reserved',current_attempt_id=? WHERE task_id=?", (attempt_id, task_id))
                 return AttemptReservation(self._attempt(self._attempt_row(access, attempt_id)), False)
+
+    def validate_dispatch(self, access: AccessScope, attempt_id: str, *, now_ms: int) -> None:
+        """Fresh Host-clock/source checkpoint; no additional charge or callback."""
+        _integer(now_ms, "now_ms")
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                row = self._attempt_row(access, attempt_id)
+                task_row = self._task_row(access, row["task_id"])
+                task = self._task(task_row)
+                if (row["outcome"] != "reserved" or task.state != "reserved"
+                        or task_row["current_attempt_id"] != attempt_id or not self._current(access, task)):
+                    raise MemoryConflict("attempt_not_dispatchable")
+                budget = self._budget(row["window_id"])
+                if not budget.window.start_ms <= now_ms < budget.window.end_ms:
+                    raise MemoryConflict("outside_budget_window")
+                if budget.over_budget:
+                    raise MemoryConflict("budget_exhausted")
+                self._clock(now_ms)
 
     def _record_usage(self, row, actual):
         if actual is None:

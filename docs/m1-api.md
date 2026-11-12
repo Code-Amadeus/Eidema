@@ -516,3 +516,17 @@ optional `--admission-threshold` defaults to the tested conservative `.84` examp
 this does not install a core admission policy. See [local e5 evidence](local-e5-evidence.md).
 It is separate from the test suite and is not a benchmark. No real Sessions or
 paid calls are used.
+
+
+## Targeted index work and executor
+
+`run_index_batch` additionally accepts `access` and explicit versioned
+`RecallReference` targets. Filtering current scope/version/availability occurs
+before the batch limit; an empty target tuple indexes nothing. Omitting targets
+preserves the existing global API. Late invalidation, forget and owner closure
+cannot restore stale vectors. Indexing does not grant recall/delivery purpose.
+
+The [bounded formation executor](executor-api.md) passes only its batch's memory
+references and shares a per-Store nonblocking formation lock. Host resource
+coordination still owns device/provider contention; no scheduler, downloader,
+production policy or model SDK is installed. Schema remains 7.

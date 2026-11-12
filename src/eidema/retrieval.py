@@ -134,6 +134,26 @@ class Retrieval:
                                  (key, current["stream_id"], source.namespace, source.record_key, source.revision, item.state_version, text, lexical))
                 return RetrievalReference(key, "source", item.state_version)
 
+    def source_references(self, access: AccessScope, inputs: Sequence[SourceInput]) -> tuple[RetrievalReference, ...]:
+        """Find existing current raw caches from fixed inputs, without bodies."""
+        self._store._access(access)
+        inputs = tuple(inputs)
+        if len(inputs) > 1000:
+            raise MemoryValidationError("invalid_source_inputs")
+        with self._store._lock:
+            self._store._check()
+            refs = []
+            for item in dict.fromkeys(inputs):
+                try:
+                    self._source_input(access, item)
+                except (MemoryNotFound, MemoryConflict):
+                    continue
+                source = item.source
+                row = self._db.execute("SELECT document_key,target_kind,target_version FROM retrieval_documents WHERE target_kind='source' AND namespace=? AND record_key=? AND revision=? AND target_version=?", (source.namespace, source.record_key, source.revision, item.state_version)).fetchone()
+                if row is not None:
+                    refs.append(self._reference(row))
+            return tuple(refs)
+
     def materialize_candidates(self, access: AccessScope, references: Sequence[CandidateReference]) -> tuple[RetrievalReference, ...]:
         """Materialize only current authoritative pending bodies for review."""
         if not isinstance(references, (list, tuple)):
@@ -242,11 +262,20 @@ class Retrieval:
     def _model_current(store, embedder, version, dimensions):
         return store._embedder is embedder and embedder.version == version and embedder.dimensions == dimensions
 
-    def run_index_batch(self, *, limit: int = 8, max_chunks: int = 128, retry_failed: bool = False) -> RetrievalIndexResult:
+    def run_index_batch(self, *, limit: int = 8, max_chunks: int = 128, retry_failed: bool = False,
+                        access: AccessScope | None = None,
+                        references: Sequence[RetrievalReference] | None = None) -> RetrievalIndexResult:
         _integer(limit, "index_limit", 1, 100)
         _integer(max_chunks, "max_chunks", 1, 4096)
         if not isinstance(retry_failed, bool):
             raise MemoryValidationError("invalid_retry_failed")
+        if references is not None:
+            self._store._access(access)
+            references = tuple(references)
+            if len(references) > 1000:
+                raise MemoryValidationError("invalid_index_references")
+            for ref in references:
+                self._validate_reference(ref)
         if not self._store._index_lock.acquire(blocking=False):
             return RetrievalIndexResult(0, 0, 0, 0, busy=True)
         try:
@@ -257,8 +286,21 @@ class Retrieval:
                     return RetrievalIndexResult(0, 0, 0, 0)
                 version, dimensions = embedder.version, embedder.dimensions
                 states = "('pending','failed')" if retry_failed else "('pending')"
-                total = self._db.execute(f"SELECT count(*) FROM retrieval_documents WHERE index_state IN {states}").fetchone()[0]
-                rows = self._db.execute(f"SELECT * FROM retrieval_documents WHERE index_state IN {states} ORDER BY document_id LIMIT ?", (limit,)).fetchall()
+                if references is None:
+                    total = self._db.execute(f"SELECT count(*) FROM retrieval_documents WHERE index_state IN {states}").fetchone()[0]
+                    rows = self._db.execute(f"SELECT * FROM retrieval_documents WHERE index_state IN {states} ORDER BY document_id LIMIT ?", (limit,)).fetchall()
+                else:
+                    rows = []
+                    for ref in dict.fromkeys(references):
+                        try:
+                            self._document(access, ref)
+                        except MemoryNotFound:
+                            continue
+                        row = self._db.execute("SELECT * FROM retrieval_documents WHERE document_key=? AND target_version=? AND target_kind=?", (ref.document_key, ref.target_version, ref.target_kind)).fetchone()
+                        if row is not None and row["index_state"] in (("pending", "failed") if retry_failed else ("pending",)):
+                            rows.append(row)
+                    total = len(rows)
+                    rows = sorted(rows, key=lambda row: row["document_id"])[:limit]
             attempted = indexed = failed = stale = chunks_used = 0
             chunk_limited = False
             for row in rows:

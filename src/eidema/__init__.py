@@ -19,8 +19,14 @@ from .candidates import (
 from .retrieval import (
     Retrieval, RetrievalReference, RetrievalItem, RetrievalCoverage, RetrievalResult, RetrievalIndexResult,
 )
+from .executor import (
+    FormationExecutor, ExecutorLimits, SourceContent, FormationSource, PreparedCall,
+    ProviderResult, AdoptionDecision, StepReport, parse_formation_v2,
+)
 
 __all__ = [
+    "FormationExecutor", "ExecutorLimits", "SourceContent", "FormationSource", "PreparedCall",
+    "ProviderResult", "AdoptionDecision", "StepReport", "parse_formation_v2",
     "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",
     "SourceSpan", "SourceRetirement", "Memory", "MemoryDetail", "OperationResult", "RecallReference", "RecallCandidate",
     "RecallCoverage", "RecallResult", "StoreStatus", "IndexResult", "MemoryError",
