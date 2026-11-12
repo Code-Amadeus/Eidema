@@ -1,14 +1,15 @@
-# Candidate commit, review and dependent publication (local unreleased schema 7)
+# Candidate commit, review and dependent publication (local unreleased schema 8)
 
 `Candidates(store)` stores unreviewed proposals separately from explicit M1
 memories. It shares the existing owner, connection, RLock, transactions, source
 read sets, attempt accounting and managed cleanup. Package version remains
 0.1.3. The trusted Host can explicitly accept or reject one displayed proposal.
 The separate `publish_derived` endpoint executes a trusted Host's approved policy
-decision; see [derived-api.md](derived-api.md). Automatic execution, semantic
+decision; see [derived-api.md](derived-api.md). The bounded
+[executor](executor-api.md) is available with synthetic adapters; semantic
 adoption qualification, merging, M1 replacement, model clients and production
 integration remain deferred. The old Host bootstrap still supports only schemas
-1/2 and must not be connected to schema 7.
+1/2 and must not be connected to schema 8.
 Explicit pending review projections live in the separate
 [Retrieval facade](retrieval-api.md); they never enter ordinary M1 recall.
 
@@ -17,6 +18,23 @@ the broader dependent-memory contract. Schema7 supplies its first mechanical
 publication/lifecycle slice, without implementing semantic adoption policy.
 For delivered foundations versus remaining runtime work, see the
 [warm/cold MVP status](progress/2026-11-12-warm-cold-mvp.md).
+
+Schema8 task read sets may include explicitly pinned cross-stream context.
+Candidates inherit the task output scope, which every source and known output
+parent must contain before source reading or pending commit. The full set remains
+authoritative for commit, publication and privacy invalidation; evidence may use
+either role as necessary support/transition. Context never advances source cursors.
+Ordinary changes still retire only necessary evidence after publication. Explicit
+review of an independent pending item checks historical parent scope for unused
+inputs without requiring their ordinary version to remain current; privacy and
+necessary-evidence checks remain strict. See [formation context](design/v1-formation-context.md).
+
+Pending-body reads (`detail`, `list`, `pending_index`, retrieval projections)
+apply this same qualification, including to historical candidates created before
+the scope guard existed. Unavailable pending bodies are not delivered; invalidated
+or other cleared states remain observable as metadata for recovery. List limits
+apply after qualification, so an unreachable earlier item cannot hide a later
+legal item. This does not grant semantic qualification or change explicit saves.
 
 ## Complete nonempty submission
 

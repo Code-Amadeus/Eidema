@@ -1,4 +1,4 @@
-# Original lookup and pending review (local unreleased schema 7)
+# Original lookup and pending review (local unreleased schema 8)
 
 `Retrieval(store)` provides two explicit, purpose-separated search entrances over
 the existing `MemoryStore` owner. `lookup_sources` returns permitted original
@@ -75,6 +75,31 @@ wrong. Automatic publication from a known output also inherits the current
 purposes and scope of every registered parent over its full actual read set;
 wider source-stream flags cannot remove that restriction. All checks use
 existing versioned metadata and no model/network calls.
+
+Schema8 formation context uses the existing source/candidate projection kinds.
+The executor may materialize a permitted context source from another stream, but
+formation permission does not grant raw lookup. Each original retains its own
+source-stream scope; candidates retain their task output scope, bounded by every
+input and known output parent. Targeted indexing and metadata-only recovery use
+all fixed task inputs, including context, and never advance that source's cursor
+or generate a new response. No relation view or semantic-quality claim follows
+from indexing an auxiliary source. See [formation context](design/v1-formation-context.md).
+
+Known output originals also check every parent's current version, availability,
+lookup purpose and scope against the original's own source-stream projection
+scope. A private parent cannot be exposed through surface shared source flags.
+`lookup_source_not_found` covers unavailable projections consistently in pinning,
+materialization, detail, indexing and recovery, including unsafe historical caches.
+The executor may still form legally within a private task while skipping that
+separately unqualified raw projection; it does not broaden or disable formation.
+
+Source and candidate index work share final delivery qualification before split,
+each passage callback and vector commit. Global maintenance uses the existing
+document/task scope metadata; it does not invent a Host character identity or
+grant an external caller new access. Public reads still require `AccessScope`.
+Unqualified historical projections are reported stale and skipped before valid
+document limits, preserving progress for later legal items. Pending candidate
+reads use the same evidence/privacy/history-scope contract as explicit review.
 
 ## Materialize authoritative pending candidates explicitly
 

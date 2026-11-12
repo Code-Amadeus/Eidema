@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,7);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,8);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -187,6 +187,7 @@ CREATE TABLE IF NOT EXISTS formation_inputs (
     state_version INTEGER NOT NULL,
     policy_revision TEXT NOT NULL,
     recorded_at_ms INTEGER,
+    input_role TEXT NOT NULL DEFAULT 'incremental' CHECK(input_role IN ('incremental','context')),
     PRIMARY KEY(task_id,ordinal),
     UNIQUE(task_id,namespace,record_key)
 );

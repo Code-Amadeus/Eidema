@@ -42,6 +42,34 @@ class SourceInput:
     recorded_at_ms: int | None
 
 
+def _validate_input(item):
+    if not isinstance(item, SourceInput):
+        raise MemoryValidationError("invalid_source_input")
+    _validate_source(item.source)
+    if item.source is None or item.source.start_cp is not None:
+        raise MemoryValidationError("whole_source_required")
+    _integer(item.source.revision, "source_revision", 1)
+    _integer(item.state_version, "state_version", 1)
+    _identity(item.policy_revision)
+    if item.recorded_at_ms is not None:
+        _integer(item.recorded_at_ms, "recorded_at_ms")
+
+
+def _context_inputs(value):
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)) or len(value) > _MAX_BATCH:
+        raise MemoryValidationError("invalid_context_inputs")
+    unique = {}
+    for item in value:
+        _validate_input(item)
+        key = item.source.namespace, item.source.record_key
+        if key in unique and unique[key] != item:
+            raise MemoryConflict("context_snapshot_conflict")
+        unique[key] = item
+    return tuple(unique[key] for key in sorted(unique))
+
+
 @dataclass(frozen=True)
 class StreamProgress:
     stream_id: str
@@ -61,6 +89,7 @@ class FormationTask:
     state: str
     max_attempts: int
     attempts: int
+    input_roles: tuple[Literal["incremental", "context"], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -250,13 +279,23 @@ class Maintenance:
         if source is None or source.start_cp is not None:
             raise MemoryValidationError("whole_source_required")
         _integer(source.revision, "source_revision", 1)
-        self._store._access(access)
-        where, parameters = self._store._where(access, "s")
+        if access is None:
+            _identity(stream_id)
+            where, parameters = "s.stream_id=?", (stream_id,)
+        else:
+            self._store._access(access)
+            where, parameters = self._store._where(access, "s")
         row = self._db.execute("SELECT q.* FROM source_states q JOIN source_streams s ON s.stream_id=q.stream_id WHERE "
                                + where + " AND q.namespace=? AND q.record_key=? AND q.revision=? AND "
                                + self._lookup_eligibility(), (*parameters, source.namespace, source.record_key, source.revision)).fetchone()
         if row is None or (stream_id is not None and row["stream_id"] != stream_id):
             raise MemoryNotFound("lookup_source_not_found")
+        try:
+            stream = self._source_stream(access, row["stream_id"])
+            scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
+            self._source_scope(access, row, scope, purpose="lookup")
+        except (MemoryValidationError, MemoryConflict, MemoryNotFound):
+            raise MemoryNotFound("lookup_source_not_found") from None
         return row
 
     def lookup_input(self, access: AccessScope, stream_id: str, source: SourceSpan) -> SourceInput:
@@ -265,6 +304,51 @@ class Maintenance:
             self._store._check()
             self._stream(access, stream_id)
             row = self._lookup_row(access, source, stream_id)
+            return SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"])
+
+    def _source_scope(self, access, row, scope=None, *, current_parents=True, purpose=None):
+        """Check one source and known output parents using authority metadata.
+
+        Parent lookup/ordinary purposes are not formation permission. Their
+        current version, availability and scope still constrain any analysis.
+        """
+        stream = self._source_stream(access, row["stream_id"])
+        if scope is not None and not self._store._scope_contains(stream, scope):
+            raise MemoryValidationError("source_scope_expansion")
+        parents = dict(self._db.execute("SELECT memory_id,row_version FROM recall_uses WHERE user_id=? AND namespace=? AND record_key=? AND revision=?",
+                                       (stream["user_id"], row["namespace"], row["record_key"], row["revision"])))
+        self._store._validate_recall_references(access, parents, purpose, derived_scope=scope, require_current=current_parents)
+
+    def _source_stream(self, access, stream_id):
+        if access is not None:
+            return self._stream(access, stream_id)
+        row = self._db.execute("SELECT * FROM source_streams WHERE stream_id=?", (stream_id,)).fetchone()
+        if row is None:
+            raise MemoryNotFound("stream_not_found")
+        return row
+
+    def _formation_row(self, access, source, retirements=None):
+        _validate_source(source)
+        if source is None or source.start_cp is not None:
+            raise MemoryValidationError("whole_source_required")
+        _integer(source.revision, "source_revision", 1)
+        self._store._access(access)
+        where, params = self._store._where(access, "s")
+        row = self._db.execute("SELECT q.* FROM source_states q JOIN source_streams s ON s.stream_id=q.stream_id WHERE "
+                               + where + " AND q.namespace=? AND q.record_key=? AND q.revision=? AND q.action='upsert' AND q.formation_allowed=1",
+                               (*params, source.namespace, source.record_key, source.revision)).fetchone()
+        if retirements is None:
+            retirements = self._store.source_retirements(access)
+        if row is None or not self._policy_allows(access, source, retirements):
+            raise MemoryNotFound("formation_source_not_found")
+        return row
+
+    def formation_input(self, access: AccessScope, source: SourceSpan) -> SourceInput:
+        """Pin formation eligibility without source text or raw lookup access."""
+        with self._store._lock:
+            self._store._check()
+            row = self._formation_row(access, source)
+            self._source_scope(access, row)
             return SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"])
 
     def _cursor(self, stream_id, pipeline_version):
@@ -297,7 +381,7 @@ class Maintenance:
         count = self._db.execute("SELECT count(*) FROM formation_attempts WHERE task_id=?", (row["task_id"],)).fetchone()[0]
         return FormationTask(row["task_id"], row["stream_id"], row["pipeline_version"], row["cursor_before"], row["cursor_after"],
                              tuple(SourceInput(SourceSpan(r["namespace"], r["record_key"], r["revision"]), r["state_version"], r["policy_revision"], r["recorded_at_ms"]) for r in inputs),
-                             row["state"], row["max_attempts"], count)
+                             row["state"], row["max_attempts"], count, tuple(r["input_role"] for r in inputs))
 
     def task(self, access: AccessScope, task_id: str) -> FormationTask:
         with self._store._lock:
@@ -345,35 +429,71 @@ class Maintenance:
     def _current(self, access, task):
         if self._cursor(task.stream_id, task.pipeline_version) != task.cursor_before:
             return False
+        stream = self._stream(access, task.stream_id)
+        scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
         retirements = self._store.source_retirements(access)
-        for item in task.inputs:
-            source = item.source
-            row = self._db.execute("SELECT * FROM source_states WHERE namespace=? AND record_key=?", (source.namespace, source.record_key)).fetchone()
-            if (row is None or row["stream_id"] != task.stream_id or row["state_version"] != item.state_version
-                    or row["revision"] != source.revision or row["action"] != "upsert" or not row["formation_allowed"]
-                    or not self._policy_allows(access, source, retirements)):
+        for item, role in zip(task.inputs, task.input_roles):
+            try:
+                row = self._formation_row(access, item.source, retirements)
+                self._source_scope(access, row, scope)
+            except (MemoryValidationError, MemoryNotFound, MemoryConflict):
+                return False
+            if ((role == "incremental" and row["stream_id"] != task.stream_id)
+                    or (row["state_version"], row["policy_revision"], row["recorded_at_ms"])
+                    != (item.state_version, item.policy_revision, item.recorded_at_ms)):
                 return False
         return True
 
+    @staticmethod
+    def _match_context(task, requested):
+        incremental = {item.source: item for item, role in zip(task.inputs, task.input_roles) if role == "incremental"}
+        effective = []
+        for item in requested:
+            if item.source in incremental:
+                if incremental[item.source] != item:
+                    raise MemoryConflict("context_snapshot_conflict")
+            else:
+                effective.append(item)
+        frozen = tuple(item for item, role in zip(task.inputs, task.input_roles) if role == "context")
+        if tuple(effective) != frozen:
+            raise MemoryConflict("context_inputs_conflict")
+
     def prepare(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
-                max_events: int = 100, max_sources: int = 100, max_attempts: int = 1) -> FormationTask | None:
+                max_events: int = 100, max_sources: int = 100, max_attempts: int = 1,
+                context_inputs: Sequence[SourceInput] | None = None) -> FormationTask | None:
         _identity(pipeline_version)
         _integer(max_events, "max_events", 1, _MAX_BATCH)
         _integer(max_sources, "max_sources", 1, _MAX_BATCH)
         _integer(max_attempts, "max_attempts", 1, _MAX_BATCH)
+        context_inputs = _context_inputs(context_inputs)
         with self._store._lock:
             self._store._check()
             with self._store._transaction():
-                self._stream(access, stream_id)
+                stream = self._stream(access, stream_id)
+                scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
                 old = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND state NOT IN ('done','stale')", (stream_id,)).fetchone()
                 if old is not None:
                     task = self._task(old)
                     if self._current(access, task):
                         if task.pipeline_version != pipeline_version:
                             raise MemoryConflict("stream_task_active")
+                        if context_inputs is not None:
+                            self._match_context(task, context_inputs)
+                        if len(task.inputs) > max_sources:
+                            raise MemoryValidationError("source_limit_exceeded")
                         return task
                     self._db.execute("UPDATE formation_tasks SET state='stale' WHERE task_id=?", (task.task_id,))
                 before = self._cursor(stream_id, pipeline_version)
+                inherited = False
+                if context_inputs is None:
+                    # A source/known-output change may already have marked the
+                    # previous task stale. Omission still means its frozen set,
+                    # never an implicit plan that silently drops those inputs.
+                    previous = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND pipeline_version=? AND cursor_before=? AND state<>'done' ORDER BY rowid DESC LIMIT 1", (stream_id, pipeline_version, before)).fetchone()
+                    if previous is not None:
+                        frozen = self._task(previous)
+                        context_inputs = tuple(item for item, role in zip(frozen.inputs, frozen.input_roles) if role == "context")
+                        inherited = bool(context_inputs)
                 events = self._db.execute("SELECT * FROM source_changes WHERE stream_id=? AND position>? ORDER BY position LIMIT ?", (stream_id, before, max_events)).fetchall()
                 selected = {}
                 after = before
@@ -388,17 +508,40 @@ class Maintenance:
                 retirements = self._store.source_retirements(access)
                 inputs = []
                 for key, row in selected.items():
-                    current = self._db.execute("SELECT state_version FROM source_states WHERE namespace=? AND record_key=?", key).fetchone()
+                    current = self._db.execute("SELECT * FROM source_states WHERE namespace=? AND record_key=?", key).fetchone()
                     seen = self._db.execute("SELECT state_version FROM formation_processed_sources WHERE stream_id=? AND pipeline_version=? AND namespace=? AND record_key=?", (stream_id, pipeline_version, *key)).fetchone()
                     source = SourceSpan(*key, row["revision"])
-                    if (current[0] == row["state_version"] and row["action"] == "upsert" and row["formation_allowed"]
+                    if (current["state_version"] == row["state_version"] and row["action"] == "upsert" and row["formation_allowed"]
                             and (seen is None or seen[0] < row["state_version"])
                             and self._policy_allows(access, source, retirements)):
-                        inputs.append(row)
+                        self._source_scope(access, current, scope)
+                        inputs.append(SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"]))
+                roles = ["incremental"] * len(inputs)
+                if inputs:
+                    by_identity = {(i.source.namespace, i.source.record_key): i for i in inputs}
+                    for item in context_inputs or ():
+                        key = item.source.namespace, item.source.record_key
+                        if key in by_identity:
+                            if by_identity[key] != item:
+                                raise MemoryConflict("context_snapshot_stale" if inherited else "context_snapshot_conflict")
+                            continue
+                        try:
+                            current = self._formation_row(access, item.source, retirements)
+                            if (current["state_version"], current["policy_revision"], current["recorded_at_ms"]) != (item.state_version, item.policy_revision, item.recorded_at_ms):
+                                raise MemoryConflict("stale_source_input")
+                            self._source_scope(access, current, scope)
+                        except (MemoryValidationError, MemoryNotFound, MemoryConflict):
+                            if inherited:
+                                raise MemoryConflict("context_snapshot_stale") from None
+                            raise
+                        inputs.append(item)
+                        roles.append("context")
+                    if len(inputs) > max_sources:
+                        raise MemoryValidationError("source_limit_exceeded")
                 task_id = uuid4().hex
                 self._db.execute("INSERT INTO formation_tasks(task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,max_attempts) VALUES(?,?,?,?,?,?,?)", (task_id, stream_id, pipeline_version, before, after, "pending" if inputs else "done", max_attempts))
-                for ordinal, row in enumerate(inputs):
-                    self._db.execute("INSERT INTO formation_inputs(task_id,ordinal,namespace,record_key,revision,state_version,policy_revision,recorded_at_ms) VALUES(?,?,?,?,?,?,?,?)", (task_id, ordinal, row["namespace"], row["record_key"], row["revision"], row["state_version"], row["policy_revision"], row["recorded_at_ms"]))
+                for ordinal, (item, role) in enumerate(zip(inputs, roles)):
+                    self._db.execute("INSERT INTO formation_inputs(task_id,ordinal,namespace,record_key,revision,state_version,policy_revision,recorded_at_ms,input_role) VALUES(?,?,?,?,?,?,?,?,?)", (task_id, ordinal, item.source.namespace, item.source.record_key, item.source.revision, item.state_version, item.policy_revision, item.recorded_at_ms, role))
                 row = self._task_row(access, task_id)
                 if not inputs:
                     self._advance(self._task(row))
@@ -410,7 +553,9 @@ class Maintenance:
         if self._cursor(task.stream_id, task.pipeline_version) != task.cursor_before:
             raise MemoryConflict("stale_cursor")
         self._db.execute("INSERT INTO formation_cursors(stream_id,pipeline_version,position) VALUES(?,?,?) ON CONFLICT(stream_id,pipeline_version) DO UPDATE SET position=excluded.position", (task.stream_id, task.pipeline_version, task.cursor_after))
-        for item in task.inputs:
+        for item, role in zip(task.inputs, task.input_roles):
+            if role != "incremental":
+                continue
             self._db.execute("INSERT INTO formation_processed_sources(stream_id,pipeline_version,namespace,record_key,state_version) VALUES(?,?,?,?,?) ON CONFLICT(stream_id,pipeline_version,namespace,record_key) DO UPDATE SET state_version=excluded.state_version", (task.stream_id, task.pipeline_version, item.source.namespace, item.source.record_key, item.state_version))
         self._db.execute("UPDATE formation_tasks SET state='done' WHERE task_id=?", (task.task_id,))
 

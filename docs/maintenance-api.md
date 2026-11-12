@@ -1,4 +1,4 @@
-# Committed-source maintenance (local schema 7)
+# Committed-source maintenance (local schema 8)
 
 This unreleased foundation adds a content-free source ledger and manually driven
 formation tasks to the same SQLite database as M1. Package version remains
@@ -96,11 +96,13 @@ create a permanent cross-revision forget exclusion.
 positions separately. Processed cursors are independent per stream and pipeline
 contract; changing the pipeline does not overwrite an older pipeline's cursor.
 
-`prepare(..., max_events=100, max_sources=100, max_attempts=1)` returns an immutable
+`prepare(..., max_events=100, max_sources=100, max_attempts=1, context_inputs=None)` returns an immutable
 `FormationTask`, or `None` when there are no unprocessed positions. Event/source
-limits and fixed attempt limit are integers from 1 through 1000. Source count
-includes distinct identities in the scanned continuous segment, including ones
-that cannot form. The first event beyond either limit remains for the next batch.
+limits and fixed attempt limit are integers from 1 through 1000. The existing
+event scan still counts distinct identities, including ones that cannot form;
+the first event beyond either limit remains for the next batch. `max_sources`
+also bounds the final deduplicated task read set, including auxiliary context.
+Overflow fails before task creation or cursor advancement; no context is dropped.
 
 Multiple updates to one source in the segment collapse to its last state in that
 segment. An already newer current state makes an old event skippable; the newer
@@ -129,6 +131,44 @@ eligible unless forgotten. Any retired span overlaps a whole-record input.
 Revocation followed by reauthorization changes state version and cannot validate
 an analysis from before revocation. Removing one stale read-set member cannot
 make that old analysis acceptable.
+
+### Fixed auxiliary context
+
+`formation_input(access, SourceSpan) -> SourceInput` pins a current whole-record
+formation snapshot without reading text or requiring raw lookup. The returned
+`SourceInput(source, state_version, policy_revision, recorded_at_ms)` remains
+role-free. `prepare` accepts at most 1000 explicitly supplied snapshots in a
+list/tuple. All fields are shape-validated before equality comparisons; bool or
+float revisions/state versions/clocks cannot alias integers.
+
+Context may come from earlier sessions or other streams. Each source scope must
+contain the task stream's output scope. Known Host-output parents must also be
+current, available and contain that scope before any body read or candidate
+commit. This does not turn parent lookup/ordinary purposes into formation
+permission: Host `formation_allowed` remains independent, and publication
+checks adopted uses separately. Exclusions, retirement and policy ABA still apply.
+
+`task.inputs` is the complete frozen read set. `task.input_roles` aligns by
+ordinal with `incremental`/`context`. Deltas keep their existing event order;
+extra context follows in identity order. Exact snapshots read once, and overlap
+keeps the incremental role. Conflicting versions/snapshots fail. Only incremental
+members update this stream/pipeline's processed-source facts; context does not
+consume another stream's events. No eligible delta means no context-only work;
+legal empty event segments still advance normally.
+
+For a current active task, omission reuses its frozen inputs; an explicit set,
+after exact delta-overlap removal, must match or raises `context_inputs_conflict`.
+An invalid task may be replanned with an explicit new set or `()` to clear context.
+Omission carries the same frozen context from the latest unfinished task at the
+same stream/pipeline/cursor, including stale or explicitly released unattempted
+work. If those references are no longer valid, `context_snapshot_stale` requires
+Host reselection; it never substitutes a new version or silently removes context.
+Completed batches, advanced cursors and other pipelines do not inherit a set.
+Old attempts, charges and fixed quotas remain intact.
+
+Schema8 adds only `formation_inputs.input_role`, defaulting historical rows to
+`incremental`; roles cannot be reconstructed from changing processed-source state
+or repeated feed notifications. See [design/v1-formation-context.md](design/v1-formation-context.md).
 
 ## Reservations and shared budgets
 

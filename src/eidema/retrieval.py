@@ -207,7 +207,7 @@ class Retrieval:
 
     def _document(self, access, ref):
         self._validate_reference(ref)
-        where, parameters = self._store._where(access, "s")
+        where, parameters = ("1=1", ()) if access is None else self._store._where(access, "s")
         row = self._db.execute("SELECT d.*,s.scope_kind,s.user_id,s.character_id,s.project_id FROM retrieval_documents d JOIN source_streams s ON s.stream_id=d.stream_id WHERE "
                                + where + " AND d.document_key=? AND d.target_kind=? AND d.target_version=?", (*parameters, ref.document_key, ref.target_kind, ref.target_version)).fetchone()
         if row is None:
@@ -219,7 +219,13 @@ class Retrieval:
             if current["state_version"] != row["target_version"]:
                 raise MemoryNotFound("retrieval_document_not_found")
             return RetrievalItem(ref, scope, row["body"], None, "original", source=source)
-        candidate = self._candidates.detail(access, row["candidate_id"])
+        if access is None:
+            authority = self._db.execute("SELECT c.*,s.scope_kind,s.user_id,s.character_id,s.project_id FROM candidates c JOIN formation_tasks t ON t.task_id=c.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE c.candidate_id=? AND t.stream_id=?", (row["candidate_id"], row["stream_id"])).fetchone()
+            if authority is None:
+                raise MemoryNotFound("retrieval_document_not_found")
+            candidate = self._candidates._read_candidate(authority)
+        else:
+            candidate = self._candidates.detail(access, row["candidate_id"])
         if candidate.state != "pending" or candidate.row_version != ref.target_version:
             raise MemoryNotFound("retrieval_document_not_found")
         # Body/condition always come from authority, including final assembly.
@@ -286,30 +292,51 @@ class Retrieval:
                     return RetrievalIndexResult(0, 0, 0, 0)
                 version, dimensions = embedder.version, embedder.dimensions
                 states = "('pending','failed')" if retry_failed else "('pending')"
+                unavailable = 0
+                validation_access = access if references is not None else None
                 if references is None:
                     total = self._db.execute(f"SELECT count(*) FROM retrieval_documents WHERE index_state IN {states}").fetchone()[0]
-                    rows = self._db.execute(f"SELECT * FROM retrieval_documents WHERE index_state IN {states} ORDER BY document_id LIMIT ?", (limit,)).fetchall()
+                    rows = []
+                    for row in self._db.execute(f"SELECT * FROM retrieval_documents WHERE index_state IN {states} ORDER BY document_id"):
+                        try:
+                            self._document(None, self._reference(row))
+                        except MemoryNotFound:
+                            unavailable += 1
+                            continue
+                        rows.append(row)
+                        if len(rows) == limit:
+                            break
+                    total -= unavailable
                 else:
                     rows = []
                     for ref in dict.fromkeys(references):
                         try:
                             self._document(access, ref)
                         except MemoryNotFound:
+                            unavailable += 1
                             continue
                         row = self._db.execute("SELECT * FROM retrieval_documents WHERE document_key=? AND target_version=? AND target_kind=?", (ref.document_key, ref.target_version, ref.target_kind)).fetchone()
                         if row is not None and row["index_state"] in (("pending", "failed") if retry_failed else ("pending",)):
                             rows.append(row)
                     total = len(rows)
                     rows = sorted(rows, key=lambda row: row["document_id"])[:limit]
-            attempted = indexed = failed = stale = chunks_used = 0
+            attempted = indexed = failed = chunks_used = 0
+            stale = unavailable
             chunk_limited = False
             for row in rows:
                 attempted += 1
-                text = row["body"] + ("\n" + row["condition_text"] if row["condition_text"] else "")
                 try:
                     with self._store._embedding_lock:
                         if not self._model_current(self._store, embedder, version, dimensions):
                             return RetrievalIndexResult(attempted, indexed, failed, stale+1, documents_omitted=total-attempted)
+                        with self._store._lock:
+                            self._store._check()
+                            try:
+                                item = self._document(validation_access, self._reference(row))
+                            except MemoryNotFound:
+                                stale += 1
+                                continue
+                        text = item.text + ("\n" + item.condition if item.condition else "")
                         chunks = list(embedder.split_passage(text))
                     if not chunks or any(not isinstance(c, str) or not c for c in chunks) or "".join(chunks) != text:
                         raise ValueError("incomplete_chunks")
@@ -329,7 +356,9 @@ class Retrieval:
                                 break
                             with self._store._lock:
                                 self._store._check()
-                                if not self._db.execute("SELECT 1 FROM retrieval_documents WHERE document_id=? AND target_version=?", (row["document_id"], row["target_version"])).fetchone():
+                                try:
+                                    self._document(validation_access, self._reference(row))
+                                except MemoryNotFound:
                                     break
                             unit = list(embedder.embed_passages([chunk]))
                             if len(unit) != 1:
@@ -344,6 +373,11 @@ class Retrieval:
                     continue
                 with self._store._lock, self._store._transaction():
                     self._store._check()
+                    try:
+                        self._document(validation_access, self._reference(row))
+                    except MemoryNotFound:
+                        stale += 1
+                        continue
                     if (not self._model_current(self._store, embedder, version, dimensions) or len(vectors) != len(chunks)
                             or not self._db.execute("SELECT 1 FROM retrieval_documents WHERE document_id=? AND target_version=?", (row["document_id"], row["target_version"])).fetchone()):
                         stale += 1

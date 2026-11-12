@@ -428,12 +428,12 @@ SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
 
-## Schema 7 (local unreleased) and read-only Host bootstrap
+## Schema 8 (local unreleased) and read-only Host bootstrap
 
-The local unreleased source tree, still package version 0.1.3, creates schema 7.
-Opening schema 1, 2, 3, 4, 5 or 6 with `MemoryStore` transactionally adds the required
+The local unreleased source tree, still package version 0.1.3, creates schema 8.
+Opening schema 1, 2, 3, 4, 5, 6 or 7 with `MemoryStore` transactionally adds the required
 committed-source/maintenance and pending-candidate tables and (for schema 1)
-`recall_uses`, then updates `store_state.schema_version` to 7. Schema3's attempt
+`recall_uses`, then updates `store_state.schema_version` to 8. Schema3's attempt
 outcome CHECK is widened without changing old outcomes or accounting.
 Memory text, receipts, existing origin coordinates,
 operation outcomes, exclusions and vectors are preserved. M1 API semantics
@@ -453,7 +453,14 @@ candidate `published` state. Every previous memory becomes explicit. Its CHECK
 rebuilds preserve existing evidence, UUIDs, FTS/vectors, accounting and operations;
 DDL/copy failures roll back together and FK enforcement is restored. It does not
 change production ranking thresholds, fusion, windows or chat switches.
-Earlier local 0.1.3 schema-2/3/4/5/6 implementations do not support schema 7. Unsupported
+Schema8 adds only the task-local `formation_inputs.input_role`, with historical
+rows defaulting to `incremental`. Auxiliary context shares the fixed read set and
+budgets, but never updates another source stream's processed cursor. Pending,
+reserved, done and unknown schema7 tasks keep their existing IDs, quotas and
+accounting; ordinary owner recovery still changes reserved eligibility to unknown.
+Migration failures roll back the role column and version together. See
+[formation context](design/v1-formation-context.md).
+Earlier local 0.1.3 schema-2/3/4/5/6/7 implementations do not support schema 8. Unsupported
 versions are rejected with `unsupported_schema` before applying schema SQL.
 Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
 the version marker to force an older reader. Preserve an offline backup before

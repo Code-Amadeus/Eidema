@@ -296,12 +296,13 @@ class Candidates:
         for item in task.inputs:
             source = item.source
             row = self._db.execute("SELECT * FROM source_states WHERE namespace=? AND record_key=?", (source.namespace, source.record_key)).fetchone()
-            if (row is None or row["stream_id"] != task.stream_id or row["state_version"] != item.state_version
+            if (row is None or row["state_version"] != item.state_version
                     or row["revision"] != source.revision or row["policy_revision"] != item.policy_revision
                     or row["recorded_at_ms"] != item.recorded_at_ms or row["action"] != "upsert"
                     or not row["formation_allowed"] or row["derived_use_mask"] & use_mask != use_mask
                     or not self._maintenance._policy_allows(access, source, retirements)):
                 raise MemoryConflict("stale_derived_input")
+            self._maintenance._source_scope(access, row, candidate.scope)
             # A Host output's surface source flags cannot wash away the current
             # purposes or scope of its known versioned memory dependencies.
             # Ordinary sources without recall_uses contribute no parent edges.
@@ -520,17 +521,21 @@ class Candidates:
         """
         inputs = self._db.execute("SELECT i.*,q.stream_id,q.action,q.formation_allowed,q.policy_revision current_policy,q.revision current_revision,q.recorded_at_ms current_recorded FROM formation_inputs i LEFT JOIN source_states q ON q.namespace=i.namespace AND q.record_key=i.record_key WHERE i.task_id=?", (candidate.task_id,)).fetchall()
         necessary = {(edge.source.namespace, edge.source.record_key) for edge in candidate.evidence}
-        stream = self._db.execute("SELECT stream_id FROM formation_tasks WHERE task_id=?", (candidate.task_id,)).fetchone()[0]
         for item in inputs:
             source = SourceSpan(item["namespace"], item["record_key"], item["revision"])
-            self._store._check_origin(access, source)
-            if (item["stream_id"] != stream or item["action"] != "upsert" or not item["formation_allowed"]
+            self._store._check_origin(candidate.scope, source)
+            if (item["action"] != "upsert" or not item["formation_allowed"]
                     or item["current_policy"] != item["policy_revision"]):
                 raise MemoryConflict("stale_candidate_reference")
+            # Unreferenced ordinary edits may leave this independent proposal
+            # reviewable. Immutable parent scope still applies; privacy is
+            # checked over the entire read-set by lifecycle/exclusions above.
+            self._maintenance._source_scope(access, item, candidate.scope,
+                current_parents=(source.namespace, source.record_key) in necessary)
             if (source.namespace, source.record_key) in necessary and (
                     item["current_revision"] != source.revision or item["current_recorded"] != item["recorded_at_ms"]):
                 raise MemoryConflict("stale_candidate_reference")
-        for retirement in self._store.source_retirements(access):
+        for retirement in self._store._source_retirements(candidate.scope.user_id):
             retired = retirement.source
             for edge in candidate.evidence:
                 source = edge.source
@@ -596,6 +601,15 @@ class Candidates:
         where, parameters = self._store._where(access, "s")
         return ("SELECT c.*,s.scope_kind,s.user_id,s.character_id,s.project_id FROM candidates c JOIN formation_tasks t ON t.task_id=c.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE " + where), parameters
 
+    def _read_candidate(self, row, access=None):
+        candidate = self._candidate(row)
+        if candidate.state == "pending" and candidate.text is not None:
+            try:
+                self._review_eligible(access, candidate)
+            except (MemoryConflict, MemoryValidationError, MemoryNotFound):
+                raise MemoryNotFound("candidate_not_found") from None
+        return candidate
+
     def detail(self, access: AccessScope, candidate_id: str) -> Candidate:
         _identity(candidate_id)
         with self._store._lock:
@@ -604,21 +618,38 @@ class Candidates:
             row = self._db.execute(sql + " AND c.candidate_id=?", (*parameters, candidate_id)).fetchone()
             if row is None:
                 raise MemoryNotFound("candidate_not_found")
-            return self._candidate(row)
+            return self._read_candidate(row, access)
 
     def list(self, access: AccessScope, *, limit: int = 100) -> tuple[Candidate, ...]:
         _integer(limit, "limit", 1, 1000)
         with self._store._lock:
             self._store._check()
             sql, parameters = self._read_query(access)
-            return tuple(self._candidate(row) for row in self._db.execute(sql + " AND c.state='pending' ORDER BY c.created_at_ms,c.candidate_id LIMIT ?", (*parameters, limit)))
+            result = []
+            for row in self._db.execute(sql + " AND c.state='pending' ORDER BY c.created_at_ms,c.candidate_id", parameters):
+                try:
+                    result.append(self._read_candidate(row, access))
+                except MemoryNotFound:
+                    continue
+                if len(result) == limit:
+                    break
+            return tuple(result)
 
     def pending_index(self, access: AccessScope, *, limit: int = 100) -> tuple[CandidateReference, ...]:
         _integer(limit, "limit", 1, 1000)
         with self._store._lock:
             self._store._check()
             sql, parameters = self._read_query(access)
-            return tuple(CandidateReference(row["candidate_id"], row["row_version"]) for row in self._db.execute(sql + " AND c.state='pending' AND c.index_state='pending' ORDER BY c.created_at_ms,c.candidate_id LIMIT ?", (*parameters, limit)))
+            result = []
+            for row in self._db.execute(sql + " AND c.state='pending' AND c.index_state='pending' ORDER BY c.created_at_ms,c.candidate_id", parameters):
+                try:
+                    candidate = self._read_candidate(row, access)
+                except MemoryNotFound:
+                    continue
+                result.append(CandidateReference(candidate.candidate_id, candidate.row_version))
+                if len(result) == limit:
+                    break
+            return tuple(result)
 
     def exclude_sources(self, access: AccessScope, stream_id: str, sources: Sequence[SourceSpan]) -> bool:
         """Host-confirmed irreversible source exclusion; not M1 memory deletion.

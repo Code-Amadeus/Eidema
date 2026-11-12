@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import json
-from typing import Mapping
+from typing import Literal, Mapping, Sequence
 
 from .candidates import Candidates, CandidateDraft, CandidateReference, EvidenceQuote, _KINDS
 from .maintenance import Maintenance, SourceInput, Usage, Attempt, BudgetStatus, _integer, _usage
@@ -32,6 +32,7 @@ class FormationSource:
     speaker_role: str
     speaker_ref: str | None
     recorded_at_ms: int | None
+    input_role: Literal["incremental", "context"] = "incremental"
 
 
 @dataclass(frozen=True)
@@ -200,18 +201,19 @@ class FormationExecutor:
     def step(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
              window_id: str, reservation_key: str = "initial",
              max_events: int = 100, max_sources: int = 100, max_attempts: int = 1,
-             materialize_raw: bool = False, retry: bool = False) -> StepReport:
+             materialize_raw: bool = False, retry: bool = False,
+             context_inputs: Sequence[SourceInput] | None = None) -> StepReport:
         if not self.store._formation_lock.acquire(blocking=False):
             return StepReport("busy", "formation_busy")
         try:
             return self._step(access, stream_id, pipeline_version, window_id=window_id,
                 reservation_key=reservation_key, max_events=max_events, max_sources=max_sources,
-                max_attempts=max_attempts, materialize_raw=materialize_raw, retry=retry)
+                max_attempts=max_attempts, materialize_raw=materialize_raw, retry=retry, context_inputs=context_inputs)
         finally:
             self.store._formation_lock.release()
 
     def _step(self, access, stream_id, pipeline_version, *, window_id, reservation_key,
-              max_events, max_sources, max_attempts, materialize_raw, retry):
+              max_events, max_sources, max_attempts, materialize_raw, retry, context_inputs):
         report = StepReport("pending")
         sent = False
         owns_reservation = False
@@ -223,7 +225,7 @@ class FormationExecutor:
             self._allowed()
             self._resource()
             now_ms = self._now()
-            task = self.maintenance.prepare(access, stream_id, pipeline_version, max_events=max_events, max_sources=max_sources, max_attempts=max_attempts)
+            task = self.maintenance.prepare(access, stream_id, pipeline_version, max_events=max_events, max_sources=max_sources, max_attempts=max_attempts, context_inputs=context_inputs)
             if task is None:
                 return StepReport("idle", "no_events")
             report = replace(report, task_id=task.task_id)
@@ -280,13 +282,11 @@ class FormationExecutor:
                 alias = "s" + str(index)
                 aliases[alias] = item.source
                 texts[item.source] = content.text
-                visible.append(FormationSource(alias, content.text, content.speaker_role, content.speaker_ref, item.recorded_at_ms))
+                visible.append(FormationSource(alias, content.text, content.speaker_role, content.speaker_ref, item.recorded_at_ms, task.input_roles[index]))
                 if materialize_raw:
                     try:
-                        pinned = self.maintenance.lookup_input(access, stream_id, item.source)
-                        if pinned == item:
-                            raw.append(self.retrieval.materialize_source(access, item, content.text))
-                            report = replace(report, raw=tuple(raw))
+                        raw.append(self.retrieval.materialize_source(access, item, content.text))
+                        report = replace(report, raw=tuple(raw))
                     except MemoryNotFound:
                         pass
             report = replace(report, raw=tuple(raw))
@@ -372,7 +372,8 @@ class FormationExecutor:
         except (MemoryConflict, MemoryValidationError, MemoryNotFound) as error:
             code = str(error)
             known = {"budget_exhausted", "outside_budget_window", "task_attempts_exhausted", "task_not_reservable", "attempt_not_dispatchable", "clock_rollback", "store_closed", "stream_task_active"}
-            report = replace(report, stage="blocked" if code in known else "failed", code=code if code in known else "store_or_contract_failed")
+            known.update({"source_limit_exceeded", "context_snapshot_conflict", "context_inputs_conflict", "context_snapshot_stale"})
+            report = replace(report, stage="stale" if code == "context_snapshot_stale" else "blocked" if code in known else "failed", code=code if code in known or code == "invalid_context_inputs" else "store_or_contract_failed")
         except Exception:
             report = replace(report, stage="failed", code="store_closed" if self.store._closed else "store_or_contract_failed")
         finally:
@@ -432,10 +433,21 @@ class FormationExecutor:
             report = replace(report, raw=self.retrieval.source_references(access, task.inputs))
             published, review = [], []
             pending = False
-            for ref in selected[:self.limits.post_limit]:
+            processed = 0
+            for ref in selected:
+                if processed >= self.limits.post_limit:
+                    break
                 self._allowed()
                 self._resource()
-                candidate = self.candidates.detail(access, ref.candidate_id)
+                try:
+                    candidate = self.candidates.detail(access, ref.candidate_id)
+                except MemoryNotFound:
+                    report = replace(report, remaining=tuple(r for r in report.remaining if r != ref))
+                    continue
+                if candidate.state not in ("pending", "published", "accepted"):
+                    report = replace(report, remaining=tuple(r for r in report.remaining if r != ref))
+                    continue
+                processed += 1
                 deferred_decision = False
                 if candidate.state == "pending" and self.selector is not None:
                     try:
@@ -453,9 +465,13 @@ class FormationExecutor:
                                 operation_id="formation-adoption:" + attempt.attempt_id, item_id=candidate.candidate_id,
                                 memory_kind=decision.memory_kind, uses=decision.uses, now_ms=self._now())
                         except (MemoryConflict, MemoryNotFound, MemoryValidationError):
-                            pending = True
                             deferred_decision = True
-                        candidate = self.candidates.detail(access, candidate.candidate_id)
+                        try:
+                            candidate = self.candidates.detail(access, candidate.candidate_id)
+                        except MemoryNotFound:
+                            report = replace(report, remaining=tuple(r for r in report.remaining if r != ref))
+                            continue
+                pending = pending or deferred_decision
                 if candidate.state == "pending":
                     review.append(CandidateReference(candidate.candidate_id, candidate.row_version))
                 elif candidate.state in ("published", "accepted") and candidate.memory_id:

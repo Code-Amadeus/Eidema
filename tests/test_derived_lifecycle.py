@@ -371,13 +371,15 @@ def test_known_output_automatic_scope_must_be_within_every_parent_scope(h, paren
     h.store.register_recall_use(A, [RecallReference(parent.memory_id, 1)], source=output, now_ms=101)
     h.stream("child", scope(child_kind))
     h.feed(output, stream="child")
-    candidate = h.form({output: "output"}, stream="child")
-    auth = h.authorize(stream="child")
-    if allowed:
-        assert h.publish(candidate, auth, op="child").status == "published"
+    if not allowed:
+        with pytest.raises(MemoryConflict, match="derived_output_scope_expansion"):
+            h.m.prepare(A, "child", "p")
+        assert h.m.progress(A, "child", "p").processed_position == 0
+        assert not h.store._db.execute("SELECT 1 FROM candidates c JOIN formation_tasks t ON t.task_id=c.task_id WHERE t.stream_id='child'").fetchone()
     else:
-        with pytest.raises(MemoryConflict, match="scope_expansion"):
-            h.publish(candidate, auth, op="child")
+        candidate = h.form({output: "output"}, stream="child")
+        auth = h.authorize(stream="child")
+        assert h.publish(candidate, auth, op="child").status == "published"
     # A genuine user-controlled independent save retains the old scope contract.
     explicit = h.store.remember(A, scope("shared"), operation_id="explicit", item_id="one", text="explicit shared", source=output, now_ms=102)
     assert h.store.detail(replace(A, character_id="role-b"), explicit.memory_id).memory.text == "explicit shared"
@@ -751,7 +753,8 @@ def test_real_schema6_migration_preserves_every_authority_cache_and_rolls_back(t
             expected = rows
             if table == "memories": expected = [(*r, "explicit", None, 3, None, None) for r in rows]
             if table in ("source_states", "source_changes"): expected = [(*r, 0) for r in rows]
-            if table == "store_state": expected = [(r[0], 7, *r[2:]) for r in rows]
+            if table == "store_state": expected = [(r[0], 8, *r[2:]) for r in rows]
+            if table == "formation_inputs": expected = [(*r, "incremental") for r in rows]
             assert [tuple(r) for r in store._db.execute("SELECT * FROM " + table)] == expected
         assert not store._db.execute("SELECT 1 FROM derived_authorizations").fetchone()
         assert store._db.execute("SELECT count(*) FROM retrieval_fts WHERE retrieval_fts MATCH 'unicode'").fetchone()[0] == 1

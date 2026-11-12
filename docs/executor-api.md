@@ -1,8 +1,9 @@
-# Bounded formation executor (local unreleased schema 7)
+# Bounded formation executor (local unreleased schema 8)
 
 `FormationExecutor` connects the existing committed-source, budget/attempt,
-candidate, dependent publication and retrieval contracts. It creates no schema,
-run ledger, scheduler, HTTP client or model SDK. Host code explicitly invokes
+candidate, dependent publication and retrieval contracts. It uses Maintenance's
+fixed task inputs, including schema8 input roles, with no additional run ledger,
+scheduler, HTTP client or model SDK. Host code explicitly invokes
 one bounded step. Construction only retains objects; it reads no sources,
 credentials or model resources and creates no thread or task.
 
@@ -42,9 +43,26 @@ in a new Host source version; same-revision text/metadata cannot be swapped.
 
 Provider `prepare(tuple[FormationSource], *, max_output_tokens, timeout_ms)` is
 pure local preparation. `FormationSource` contains only the batch alias (`s0`,
-`s1`, ...), text, Host speaker role/reference and known source record clock.
+`s1`, ...), text, Host speaker role/reference, known source record clock and
+`input_role` (`incremental` or `context`, default `incremental`).
 It contains no SQL record key/revision, AccessScope or permission authority.
 The executor exclusively maps aliases back to the fixed `SourceInput` objects.
+
+`step(..., context_inputs=None)` forwards explicitly pinned auxiliary inputs to
+Maintenance. They share `max_sources`, total character/byte limits, the counted
+request and one generation budget with deltas. No semantic relation is inferred
+from loading context. Frozen roles and aliases survive task replay; context alone
+cannot trigger a model call. `None` preserves an unfinished plan's context even
+when it needs replanning; stale references return `context_snapshot_stale` without
+body reads or generation. Explicit replacement/empty sets follow the
+[Maintenance contract](maintenance-api.md#fixed-auxiliary-context).
+
+Every source and registered output parent must fit the task scope before reading
+or committing pending material. Scope validation applies to both roles, while
+Host formation permission and later adopted uses remain separate. Cross-stream
+raw caches still require their own lookup permission; formation-only context
+produces no raw cache. Recovery uses the same persisted full read set, without
+another source read or generation.
 
 Preparation returns frozen `PreparedCall(pipeline_version, payload: bytes,
 reserved: Usage)`. The reservation must include the complete prompt/metadata

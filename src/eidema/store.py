@@ -196,7 +196,7 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
@@ -233,6 +233,8 @@ class MemoryStore:
             if version in (3, 4, 5, 6):
                 before += ("ALTER TABLE source_states ADD COLUMN derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3);\n"
                            "ALTER TABLE source_changes ADD COLUMN derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3);\n")
+            if version in (3, 4, 5, 6, 7):
+                before += "ALTER TABLE formation_inputs ADD COLUMN input_role TEXT NOT NULL DEFAULT 'incremental' CHECK(input_role IN ('incremental','context'));\n"
             # Legacy rename is deliberately bounded to initialization. With FK
             # enforcement temporarily disabled, SQLite won't rewrite stable
             # child references to the temporary authority table's name.
@@ -241,8 +243,8 @@ class MemoryStore:
                 self._db.execute("PRAGMA foreign_keys=OFF")
                 self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=7 WHERE singleton=1;")
-                if version != 7 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=8 WHERE singleton=1;")
+                if version != 8 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise MemoryValidationError("migration_foreign_key_failure")
                 self._db.execute("COMMIT")
             except BaseException:
@@ -741,8 +743,12 @@ class MemoryStore:
         self._access(access)
         with self._lock:
             self._check()
-            rows = self._db.execute("SELECT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM memory_sources o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.retention='explicit' AND m.state IN ('superseded','retracted') UNION SELECT u.namespace,u.record_key,u.revision,NULL,NULL,COALESCE(m.invalid_reason,m.status_reason) FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=? AND (m.state IN ('superseded','retracted') OR m.invalid_reason IS NOT NULL) ORDER BY 1,2,3,4,5,6", (access.user_id, access.user_id)).fetchall()
-            return tuple(SourceRetirement(SourceSpan(*row[:5]), row[5]) for row in rows)
+            return self._source_retirements(access.user_id)
+
+    def _source_retirements(self, user_id):
+        # Internal callers obtain this owner from an authoritative task scope.
+        rows = self._db.execute("SELECT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM memory_sources o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.retention='explicit' AND m.state IN ('superseded','retracted') UNION SELECT u.namespace,u.record_key,u.revision,NULL,NULL,COALESCE(m.invalid_reason,m.status_reason) FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=? AND (m.state IN ('superseded','retracted') OR m.invalid_reason IS NOT NULL) ORDER BY 1,2,3,4,5,6", (user_id, user_id)).fetchall()
+        return tuple(SourceRetirement(SourceSpan(*row[:5]), row[5]) for row in rows)
 
     def source_policy(self, access: AccessScope) -> SourcePolicySnapshot:
         """One owner-lock snapshot for the Host's content-free policy projection."""
@@ -1019,11 +1025,22 @@ class MemoryStore:
         return (parent["scope_kind"] == "character"
                 or (child.kind == "project" and parent["project_id"] == child.project_id))
 
-    def _validate_recall_references(self, access, references, purpose, *, derived_scope=None):
-        where, params = self._where(access)
+    def _validate_recall_references(self, access, references, purpose, *, derived_scope=None, require_current=True):
+        if access is None:
+            # Global maintenance has no fabricated Host identity. Its existing
+            # source/task scope supplies the owner and containment boundary.
+            if derived_scope is None:
+                raise MemoryValidationError("missing_internal_scope")
+            where, params = "m.user_id=?", (derived_scope.user_id,)
+        else:
+            where, params = self._where(access)
         for mid, version in references.items():
             row = self._db.execute(f"SELECT m.row_version,m.state,m.invalid_reason,m.retention,m.use_mask,m.user_id,m.scope_kind,m.character_id,m.project_id FROM memories m WHERE m.memory_id=? AND {where}", (mid, *params)).fetchone()
-            if row is None or not self._eligible_row(row, purpose) or row["row_version"] != version:
+            if row is None:
+                raise MemoryConflict("stale_memory_version")
+            if require_current and (row["state"] != "active" or row["invalid_reason"] is not None or row["row_version"] != version):
+                raise MemoryConflict("stale_memory_version")
+            if purpose is not None and not self._eligible_row(row, purpose):
                 raise MemoryConflict("stale_memory_version")
             if derived_scope is not None and not self._scope_contains(row, derived_scope):
                 raise MemoryConflict("derived_output_scope_expansion")
