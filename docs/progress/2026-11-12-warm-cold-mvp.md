@@ -1,6 +1,6 @@
 # 温冷路径 MVP：实际状态与下一道交付线
 
-2026-11-12（Pacific/Auckland）。检查本地 Eidema `e804b0a61d27edf10e2111f8f49114f95cbf7494`，开发 schema7、package 0.1.3；代码尚未作为新运行包部署或接入 Amadeus。
+2026-11-12（Pacific/Auckland）。检查本地 Eidema `2f3475cb9ab4b0606852245469f8b7c795f0cd7c`，开发 schema8、package 0.1.3；代码尚未作为新运行包部署或接入 Amadeus。
 本文是状态核对和交付定义，不是新实验结果。自动采用的 scope 与验收见[规格草案](../design/v1-automatic-adoption.md)。
 
 ## 1. 直接结论
@@ -16,6 +16,7 @@
 | 显式采纳 | Host确认用户选择的 accept/reject，多来源沿M1更正/遗忘传播 | 后台已获准自动采用，或自动项应该独立于来源删除存活 |
 | 派生保留与失效 | dependent/explicit 分开、获准策略发布、支持/读集失效、撤权/遗忘和已知输出传播 | 已有通过语义资格的自动采用配置，或自动项获得独立用户保存凭据 |
 | 温形成执行 | 有界执行器、严格完整批次、最多一次 generate、可选策略派生、定向索引与账本恢复；假提供方闭环已通过 | 真实提供方、语义策略、Host 后台投递调度及真实前台争用已验收 |
+| 固定辅助读集 | 可显式固定跨会话/跨流 context、任务 input_roles、只推进增量、共同范围与权限核验 | 读入 context 已证明同一对象/事件关系，或局部变化视图已经形成 |
 | 温局部整理 | 共用规格、32次旧契约形成诊断、v2离线解析/依赖验证 | 有目标版本的指代/变化关系视图已实现或通过语义验收 |
 | 温备料/推荐 | W1、W1-P、W1-B开发对照，明确预告提供了有用线索 | 换对象时可靠复用、节省真实等待、普通聊天无打扰已经通过 |
 | 冷反思 | 低频职责与授权/预算原则，共用依赖基础可复用 | 每日反思、跨时间归纳、待审发现或稳定行为采用已实际运行 |
@@ -32,14 +33,19 @@
 | `2ed5e2b` | 用户显式接受/拒绝、多来源正式生命周期 | 329 |
 | `6f28d35` | schema7 派生发布、dependent/explicit 保留与失效生命周期 | 415 |
 | `e804b0a` | 有界形成执行器、可选派生、定向索引与恢复机械闭环 | 506 |
+| `2f3475c` | schema8 固定 context 读集、输入角色与共同 scope 资格 | 615 |
 
-506项为最新一次完整套件，不把各行相加。父代理对 `e804b0a` 安装源码独立复跑506项全过，0失败、0跳过，70.59秒；用的是合成库、假提供方、合成 selector 和 embedding，不认证真实形成/采用准确率、recall 或200ms前台延迟。旧里程碑的数字只表示当时工程证据，后文 W1/形成实验数字保持原口径。
+615项为最新一次完整套件，不把各行相加。父代理对 `2f3475c` 安装源码独立复跑615项全过，0失败、0跳过，74.21秒；此前对 `e804b0a` 的独立完整复跑为506项全过，0失败、0跳过，70.59秒。使用合成库、假提供方、合成 selector 和 embedding，不认证真实形成/采用准确率、recall 或200ms前台延迟。旧里程碑的数字只表示当时工程证据，后文 W1/形成实验数字保持原口径。
 
 对应现有接口：[维护](../maintenance-api.md)、[候选与显式采纳](../candidate-api.md)、[派生发布与失效](../derived-api.md)、[有界执行器](../executor-api.md)、[原文与候选检索](../retrieval-api.md)。Maintenance 与执行器仍由 Host 显式驱动，每步最多一次 generate；resume 从已有账本恢复后处理，不再生成。定向检索/索引已接入该有界流程，尚缺实际 Host outbox/对账、后台调度及真实提供方适配；已提交账本不代表未投递消息已经入库。
 
+新增[固定辅助来源设计](../design/v1-formation-context.md)与[context API](../maintenance-api.md#fixed-auxiliary-context)：Host 可显式固定跨会话/跨流的 SourceInput，但产物 scope 只能相同或收窄。任务 input_roles 随固定读集恢复，只有 incremental 推进所属 stream/pipeline 的处理进度；省略参数沿用旧 context，失效时要求重选，不能静默丢弃或偷换新版。来源读取、pending 候选、原文投影及索引共用资格核验，含已登记 Host output 父项的版本、存活和范围；形成与 raw lookup 用途仍独立。这补齐“本次确实看过前文”，不等于已理解同一事件、指代或变化关系。
+
 默认未配置 selector 时候选保留 pending，不会自动发布；这不等于所有候选必须人工确认。后续取得语义资格并获 Host 授权的策略应自动处理可采用报告；未知、冲突或依据不足项留待补证/有界温整理，不能靠全部待审提高精确率。当前合成 selector 只验证机械发布契约，不是已验收或启用的产品语义策略。
 
-本地证据目录为 [`../../../amadeus-public-dev/build/memory-formation-executor-20261112/`](../../../amadeus-public-dev/build/memory-formation-executor-20261112/)。[PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-formation-executor-20261112/PARENT-REVIEW.json) 记录最终提交、测试、探针哈希及无关改动保留核验；完整复跑见 [parent-junit.xml](../../../amadeus-public-dev/build/memory-formation-executor-20261112/parent-junit.xml) 和 [parent-pytest-final.log](../../../amadeus-public-dev/build/memory-formation-executor-20261112/parent-pytest-final.log)。父代理还针对最终源码哈希运行了三项独立探针：
+本次 context 工程证据目录为 [`../../../amadeus-public-dev/build/memory-formation-context-20261112/`](../../../amadeus-public-dev/build/memory-formation-context-20261112/)：[parent-junit.xml](../../../amadeus-public-dev/build/memory-formation-context-20261112/parent-junit.xml) 为独立完整复跑；[parent-context-final.json](../../../amadeus-public-dev/build/memory-formation-context-20261112/parent-context-final.json) 核对联合前文、增量/辅助标记、跨流游标及范围边界；[parent-replan-final.json](../../../amadeus-public-dev/build/memory-formation-context-20261112/parent-replan-final.json) 核对冻结 context、显式重规划和旧费用保留；[PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-formation-context-20261112/PARENT-REVIEW.json) 汇总提交、证据哈希与边界。这些是假提供方/合成 embedding 的工程验证，不是 semantic 成绩。
+
+此前执行器的历史证据目录为 [`../../../amadeus-public-dev/build/memory-formation-executor-20261112/`](../../../amadeus-public-dev/build/memory-formation-executor-20261112/)。[PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-formation-executor-20261112/PARENT-REVIEW.json) 记录最终提交、测试、探针哈希及无关改动保留核验；完整复跑见 [parent-junit.xml](../../../amadeus-public-dev/build/memory-formation-executor-20261112/parent-junit.xml) 和 [parent-pytest-final.log](../../../amadeus-public-dev/build/memory-formation-executor-20261112/parent-pytest-final.log)。父代理还针对最终源码哈希运行了三项独立探针：
 
 | 探针 | 证据与覆盖 | 局限 |
 |---|---|---|
@@ -75,8 +81,8 @@
 | 交付层 | 必须证明 | 当前 |
 |---|---|---|
 | 库级基础 | 来源→有界任务→候选→检索/显式采纳→更正与遗忘可恢复 | 已有合成工程验证，Host投递未集成 |
-| 温形成MVP | 已提交增量自动、有界地形成；合格报告按策略发布，待审不会全部转人工；失败/重启不丢进度；下一次查询能找到有效结果 | 库级机械闭环与派生生命周期已做；缺真实 provider/Host 集成、语义资格及实际准确率/recall/延迟验收 |
-| 温局部整理MVP | 用当时可见来源处理一个有目标版本的指代/变更关系；未知不硬合并；独立事实不误失效 | 尚未形成可用实现与验收 |
+| 温形成MVP | 已提交增量自动、有界地形成；合格报告按策略发布，待审不会全部转人工；失败/重启不丢进度；下一次查询能找到有效结果 | 库级机械闭环、派生生命周期与固定辅助读集已做；缺真实 provider/Host 集成、语义资格及实际准确率/recall/延迟验收 |
+| 温局部整理MVP | 用当时可见来源处理一个有目标版本的指代/变更关系；未知不硬合并；独立事实不误失效 | 已能固定辅助上下文；关系理解/目标版本变化视图尚未实现与验收 |
 | 温备料MVP | 明确预告时提前找到有用依据，换对象时正确放下旧依据；与终稿后查对照有实际收益 | 有候选方向，复用选择未过线 |
 | 冷反思MVP | 一类有用、可追溯且可撤回的系统性产物；低频启动、预算和恢复真实生效 | 规格阶段 |
 | 整体温冷MVP | 前述形成/局部整理及一种冷产物可运行；来源失效贯穿全链；质量覆盖不过度牺牲；前台争用和实际等待满足基准 | 尚未达到，不应进入生产接入 |

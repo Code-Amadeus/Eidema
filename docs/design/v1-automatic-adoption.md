@@ -2,7 +2,9 @@
 
 ## 当前实现注记（2026-11-12）
 
-当前本地开发基线已到 `e804b0a61d27edf10e2111f8f49114f95cbf7494`，schema7、package 0.1.3，尚未部署或接入 Amadeus。`6f28d35` 已交付 dependent/explicit 保留、获准策略发布及来源/读集失效生命周期；`e804b0a` 已交付有界假提供方形成→候选→可选自动派生→定向检索/索引→账本恢复的机械闭环。接口见[派生发布与失效](../derived-api.md)、[有界执行器](../executor-api.md)及[派生生命周期设计](v1-dependent-memory-lifecycle.md)。最新父代理独立完整复跑506项全过，0失败、0跳过；当前工程证据、三个独立探针及局限见[实际状态](../progress/2026-11-12-warm-cold-mvp.md#2-已实现的里程碑与证据)。
+当前本地开发基线已到 `2f3475cb9ab4b0606852245469f8b7c795f0cd7c`，schema8、package 0.1.3，尚未部署或接入 Amadeus。`6f28d35` 已交付 dependent/explicit 保留、获准策略发布及来源/读集失效生命周期；`e804b0a` 已交付有界假提供方形成→候选→可选自动派生→定向检索/索引→账本恢复的机械闭环；`2f3475c` 已交付固定辅助 context 与共同 scope 资格。接口见[派生发布与失效](../derived-api.md)、[有界执行器](../executor-api.md)、[派生生命周期设计](v1-dependent-memory-lifecycle.md)、[context API](../maintenance-api.md#fixed-auxiliary-context)及[固定辅助来源设计](v1-formation-context.md)。最新父代理独立完整复跑615项全过，0失败、0跳过，74.21秒；当前及历史工程证据与局限见[实际状态](../progress/2026-11-12-warm-cold-mvp.md#2-已实现的里程碑与证据)。
+
+Context 可跨会话/流，但产物 scope 只能相同或收窄；任务 input_roles 固定，只有增量推进处理进度，旧 context 不可静默丢弃或换新版。来源读取、候选、原文投影和索引共用权限核验，同时保持 formation/raw lookup 用途独立。这只说明相关前文实际进入固定读集，不证明模型已理解关系，也没有实现局部关系/目标版本变化视图。
 
 **生命周期和执行器已实现，形成/采用语义策略仍未取得资格或启用。** 未配置 selector 默认保留 pending，不会自动发布；这不要求所有候选人工确认。后续合格且获授权的策略应自动采用有完整依据的报告，未知/冲突留待补证或温整理。假提供方/selector/向量只证明工程契约，不认证真实模型准确率、recall、延迟或实际 Host 后台调度；真实提供方集成、局部关系/变化视图、冷产物及滚动次数控制仍未完成。
 
