@@ -196,7 +196,7 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
@@ -243,8 +243,8 @@ class MemoryStore:
                 self._db.execute("PRAGMA foreign_keys=OFF")
                 self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=8 WHERE singleton=1;")
-                if version != 8 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=9 WHERE singleton=1;")
+                if version != 9 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise MemoryValidationError("migration_foreign_key_failure")
                 self._db.execute("COMMIT")
             except BaseException:
@@ -396,7 +396,7 @@ class MemoryStore:
             raise MemoryConflict("operation_key_reused")
         # Candidate-review fingerprints contain only IDs, version and kind;
         # unlike M1 payload fingerprints they survive erasure for exact replay.
-        if kind in ("candidate_accept", "candidate_reject", "candidate_publish") and row["fingerprint"] != fingerprint:
+        if kind in ("candidate_accept", "candidate_reject", "candidate_publish", "comparison_discard") and row["fingerprint"] != fingerprint:
             raise MemoryConflict("operation_key_reused")
         if row["outcome"] == "retired" or row["operation_kind"] == "forget":
             return result
@@ -418,6 +418,11 @@ class MemoryStore:
         if row["outcome"] == "retired":
             return OperationResult("retired", row["memory_id"], None, True, None, self._cleanup_pending())
         current = self._get(access, row["memory_id"])
+        if row["operation_kind"] == "comparison_discard":
+            # The method reconstructs its original post-version from the
+            # fingerprint-validated request. Status alone cannot recover that
+            # request from its hash and must not substitute a later version.
+            return OperationResult("discarded", row["memory_id"], None, True, None, self._cleanup_pending())
         # Every write creates a new ID at version 1. This is the original write
         # receipt version; current lifecycle version comes from detail().
         return OperationResult(row["outcome"], row["memory_id"], 1, True,
@@ -558,7 +563,7 @@ class MemoryStore:
                 scope = old_memory.scope
                 retired_sources = self._use_sources(access, target_id)
                 if old["retention"] == "explicit":
-                    retired_sources += self._origin_sources(target_id)
+                    retired_sources += self._retirement_origins(target_id)
                 mid = self._insert(scope, text, old["kind"], condition, source, now_ms, old["root_id"])
                 self._db.execute("UPDATE memories SET state=?,status_reason=?,replaced_by=?,row_version=row_version+1,updated_at_ms=? WHERE memory_id=?",
                                  ("superseded" if mode == "change" else "retracted", "preference_changed" if mode == "change" else "corrected_by_user", mid, now_ms, target_id))
@@ -678,7 +683,7 @@ class MemoryStore:
                 raise MemoryConflict("stale_memory_version")
             spans = set(self._use_sources(access, target_id))
             if old["retention"] == "explicit":
-                spans.update(self._origin_sources(target_id))
+                spans.update(self._retirement_origins(target_id))
             return MutationPreview(self._sort_sources(spans), (target_id,))
 
     def forget(self, access: AccessScope, target_id: str, expected_version: int, *,
@@ -708,7 +713,7 @@ class MemoryStore:
                 for member in family:
                     mid = member[0]
                     self._db.execute("INSERT OR IGNORE INTO forgotten VALUES(?,?)", (mid, access.user_id))
-                    self._db.execute("UPDATE operations SET outcome='retired',fingerprint=CASE WHEN operation_kind IN ('candidate_accept','candidate_publish') THEN fingerprint ELSE NULL END WHERE user_id=? AND memory_id=?", (access.user_id, mid))
+                    self._db.execute("UPDATE operations SET outcome='retired',fingerprint=CASE WHEN operation_kind IN ('candidate_accept','candidate_publish','comparison_discard') THEN fingerprint ELSE NULL END WHERE user_id=? AND memory_id=?", (access.user_id, mid))
                 self._db.execute(f"DELETE FROM memories WHERE root_id IN ({placeholders})", tuple(roots))
                 self._record(access, operation_id, item_id, "forget", target_id, "forgotten", None)
                 self._db.execute("UPDATE store_state SET cleanup_pending=1")
@@ -747,7 +752,7 @@ class MemoryStore:
 
     def _source_retirements(self, user_id):
         # Internal callers obtain this owner from an authoritative task scope.
-        rows = self._db.execute("SELECT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM memory_sources o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.retention='explicit' AND m.state IN ('superseded','retracted') UNION SELECT u.namespace,u.record_key,u.revision,NULL,NULL,COALESCE(m.invalid_reason,m.status_reason) FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=? AND (m.state IN ('superseded','retracted') OR m.invalid_reason IS NOT NULL) ORDER BY 1,2,3,4,5,6", (user_id, user_id)).fetchall()
+        rows = self._db.execute("SELECT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM memory_retirement_sources o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.retention='explicit' AND m.state IN ('superseded','retracted') UNION SELECT u.namespace,u.record_key,u.revision,NULL,NULL,COALESCE(m.invalid_reason,m.status_reason) FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=? AND (m.state IN ('superseded','retracted') OR m.invalid_reason IS NOT NULL) ORDER BY 1,2,3,4,5,6", (user_id, user_id)).fetchall()
         return tuple(SourceRetirement(SourceSpan(*row[:5]), row[5]) for row in rows)
 
     def source_policy(self, access: AccessScope) -> SourcePolicySnapshot:
@@ -1013,6 +1018,10 @@ class MemoryStore:
     def _origin_sources(self, memory_id):
         return tuple(SourceSpan(*row) for row in self._db.execute(
             "SELECT namespace,record_key,revision,start_cp,end_cp FROM memory_sources WHERE memory_id=?", (memory_id,)))
+
+    def _retirement_origins(self, memory_id):
+        return tuple(SourceSpan(*row) for row in self._db.execute(
+            "SELECT namespace,record_key,revision,start_cp,end_cp FROM memory_retirement_sources WHERE memory_id=?", (memory_id,)))
 
     @staticmethod
     def _scope_contains(parent, child):

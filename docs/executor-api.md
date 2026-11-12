@@ -1,4 +1,4 @@
-# Bounded formation executor (local unreleased schema 8)
+# Bounded formation executor (local unreleased schema 9)
 
 `FormationExecutor` connects the existing committed-source, budget/attempt,
 candidate, dependent publication and retrieval contracts. It uses Maintenance's
@@ -28,6 +28,28 @@ JSON grant neither execution, transfer nor adoption permission. Host identity,
 recipient/material transfer, actual model configuration and semantic policy
 qualification remain Host responsibilities. All examples/tests in this slice
 use synthetic adapters and enable no real automatic-adoption policy.
+
+## Fixed comparison output contract
+
+`ComparisonExecutor` uses this exact bounded step/reservation/usage/commit/resume
+implementation with one fixed comparison-v1 codec. `FormationExecutor` continues
+to use strict formation-v2; neither format falls back to the other. There is no
+public arbitrary-codec argument, additional execution loop or relation-review
+model call. The codec and provider instance are captured for a step. Host pipeline
+versions must bind the prompt, provider configuration and chosen output contract.
+
+Comparison-v1 emits a complete batch of statement/comparison_kind/left/right and
+optional extra support. Endpoints use only current batch source aliases and exact
+quotes, never Memory IDs, coordinates, revisions or commands. The codec creates
+`proposal` candidates; labels are comparison data, not semantic qualification or
+permission to publish. Source/context versions, full-read-set privacy, scope,
+purposes, budgets and late-result rules remain unchanged.
+
+The separate [comparison API](comparison-api.md) reads qualified adopted Memory
+bodies and can discard a dependent view. Resume may read existing qualified
+candidate/cache bodies for adoption/indexing, but never rereads Host originals or
+generates a replacement comparison. No scheduler or cold-reflection quota is
+implemented by this entry point.
 
 ## Reader, model input and immutable request
 

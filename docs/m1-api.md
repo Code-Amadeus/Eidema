@@ -22,8 +22,10 @@ support and transition coordinate. For these memories `Memory.source=None`:
 there is no fabricated primary source. Old direct single-source memories keep
 their existing `source` and default `source_candidate_id=None`. A correction
 only carries a new source explicitly supplied by the Host; the old history entry
-retains its own candidate link. One expanded origin relation supplies correction
-previews/retirements, original lookup eligibility and complete family forget.
+retains its own candidate link. `memory_sources` supplies complete provenance for
+family forget. Its derived `memory_retirement_sources` projection supplies normal
+correction previews/retirements and original lookup eligibility: comparison inputs
+are citations, while ordinary assertion origins keep their previous semantics.
 Overlap confirmation, directed output dependencies and hidden-scope failure
 rules continue to apply to all actual evidence, never the unrelated task read set.
 
@@ -58,8 +60,9 @@ Dependency resolution reads metadata only. No production ranking/chat switch or
 ordinary window changes accompany this API.
 
 Correcting a dependent conclusion creates an independent explicit successor and
-retires its registered outputs, not its still-valid raw inputs. Existing explicit
-correction semantics remain unchanged. Later source withdrawal can clear the old
+retires its registered outputs, not its still-valid raw inputs. Correcting an
+explicit comparison likewise leaves cited inputs intact; ordinary explicit fact
+correction keeps its previous semantics. Later source withdrawal can clear the old
 dependent history without deleting the new explicit successor.
 
 `ForgetPreview.memories` remains the complete linked closure. `targets` lists the
@@ -182,7 +185,10 @@ The operations are:
   current user across character/project changes. Host applies them to all later
   model projections, including sources that are no longer currently visible.
 - `source_retirements(access)` returns frozen `SourceRetirement(source,reason)`
-  entries derived from origins and registered output uses of superseded/retracted memories. The `source` is
+  entries derived from owned assertion origins and registered output uses of
+  superseded/retracted memories. Comparison input citations are excluded by
+  `memory_retirement_sources`; their complete provenance remains available to
+  forget. The `source` is
   a `SourceSpan`; `reason` is `preference_changed` or `corrected_by_user`. These
   content-free coordinates apply across the current user's character/project
   switches, just like known source policy. Host suppresses or clearly qualifies
@@ -199,7 +205,7 @@ The operations are:
   accepts `kind='correct'` or `'forget'` and returns
   `MutationPreview(source_spans,memory_ids,replay)`. Existing operation outcomes
   are resolved before looking up a possibly deleted target. A fresh correction
-  previews the exact active target's origin, registered output-use sources and
+  previews the exact active target's owned assertion origins, registered output-use sources and
   ID; a fresh forget previews all affected origins/output uses and active heads, with the same confirmation checks as
   `forget`. This read is not a reservation. Host durably records these exact
   content-free coordinates/IDs before calling the mutator, which rechecks its
@@ -428,12 +434,12 @@ SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
 
-## Schema 8 (local unreleased) and read-only Host bootstrap
+## Schema 9 (local unreleased) and read-only Host bootstrap
 
-The local unreleased source tree, still package version 0.1.3, creates schema 8.
-Opening schema 1, 2, 3, 4, 5, 6 or 7 with `MemoryStore` transactionally adds the required
+The local unreleased source tree, still package version 0.1.3, creates schema 9.
+Opening schema 1, 2, 3, 4, 5, 6, 7 or 8 with `MemoryStore` transactionally adds the required
 committed-source/maintenance and pending-candidate tables and (for schema 1)
-`recall_uses`, then updates `store_state.schema_version` to 8. Schema3's attempt
+`recall_uses`, then updates `store_state.schema_version` to 9. Schema3's attempt
 outcome CHECK is widened without changing old outcomes or accounting.
 Memory text, receipts, existing origin coordinates,
 operation outcomes, exclusions and vectors are preserved. M1 API semantics
@@ -460,7 +466,22 @@ reserved, done and unknown schema7 tasks keep their existing IDs, quotas and
 accounting; ordinary owner recovery still changes reserved eligibility to unknown.
 Migration failures roll back the role column and version together. See
 [formation context](design/v1-formation-context.md).
-Earlier local 0.1.3 schema-2/3/4/5/6/7 implementations do not support schema 8. Unsupported
+Schema9 adds only `candidate_comparisons`, with a candidate primary key, finite
+comparison kind and two ordinal foreign keys into existing `candidate_evidence`.
+No Memory body, evidence coordinate, source role or execution ledger is copied.
+The derived SQL view `memory_retirement_sources` separates owned assertion
+origins from comparison input citations. Explicit comparison correction/its
+mutation preview and policy/lookup retirement use this view, leaving cited
+originals intact while retiring the comparison's registered outputs. Full
+`memory_sources` provenance and forget/privacy use remain unchanged; ordinary
+facts retain their previous correction semantics. The view adds no fact state.
+Old candidates have no comparison binding. Ordinary submission fingerprints,
+identities, content, fees, source roles and search state remain compatible;
+failure rolls back the new table/version atomically. Adopted comparison notes
+use the existing Memory retention/purpose/availability contract. A corrected
+new head without a comparison origin never inherits the old binding; see
+[comparison-api.md](comparison-api.md).
+Earlier local 0.1.3 schema-2/3/4/5/6/7/8 implementations do not support schema 9. Unsupported
 versions are rejected with `unsupported_schema` before applying schema SQL.
 Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
 the version marker to force an older reader. Preserve an offline backup before

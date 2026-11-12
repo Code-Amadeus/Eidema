@@ -24,12 +24,27 @@ _MAX_BODY_CHARS = 131072
 _MAX_QUOTE_CHARS = 131072
 _MAX_CANONICAL_CHARS = 1_000_000
 _KINDS = ("fact", "preference", "instruction", "event", "proposal", "hypothesis")
+_COMPARISON_KINDS = ("reported_change", "reported_correction", "coexisting", "unresolved")
 
 
 @dataclass(frozen=True)
 class EvidenceQuote:
     source: SourceSpan
     quote: str
+
+
+@dataclass(frozen=True)
+class ComparisonDraft:
+    kind: str
+    left: EvidenceQuote
+    right: EvidenceQuote
+
+
+@dataclass(frozen=True)
+class Comparison:
+    kind: str
+    left: SourceSpan
+    right: SourceSpan
 
 
 @dataclass(frozen=True)
@@ -40,6 +55,7 @@ class CandidateDraft:
     supports: tuple[EvidenceQuote, ...]
     condition: str | None = None
     transitions: tuple[EvidenceQuote, ...] = ()
+    comparison: ComparisonDraft | None = None
 
 
 @dataclass(frozen=True)
@@ -74,6 +90,7 @@ class Candidate:
     review_state: Literal["pending", "accepted", "rejected"] = "pending"
     reviewed_at_ms: int | None = None
     memory_id: str | None = None
+    comparison: Comparison | None = None
 
 
 @dataclass(frozen=True)
@@ -398,6 +415,23 @@ class Candidates:
         compiled = []
         keys = set()
         bodies = quotes = evidence_count = 0
+        def locate(quotation):
+            nonlocal quotes, evidence_count
+            if not isinstance(quotation, EvidenceQuote):
+                raise MemoryValidationError("invalid_candidate_evidence")
+            source = quotation.source
+            _validate_source(source)
+            if source not in fixed:
+                raise MemoryValidationError("candidate_source_not_in_task")
+            if source not in canonical_texts:
+                raise MemoryValidationError("candidate_source_text_missing")
+            if not isinstance(quotation.quote, str):
+                raise MemoryValidationError("invalid_quote")
+            evidence_count += 1
+            quotes += len(quotation.quote)
+            if evidence_count > _MAX_EVIDENCE or quotes > _MAX_QUOTE_CHARS:
+                raise MemoryValidationError("candidate_evidence_limit")
+            return locate_source_quote(source, canonical_texts[source], quotation.quote)
         for draft in frozen:
             _identity(draft.item_key)
             if draft.item_key in keys:
@@ -410,35 +444,39 @@ class Candidates:
             bodies += len(draft.text) + len(draft.condition or "")
             if bodies > _MAX_BODY_CHARS:
                 raise MemoryValidationError("candidate_body_limit")
-            if not draft.supports:
+            if not draft.supports and draft.comparison is None:
                 raise MemoryValidationError("candidate_support_required")
             evidence = []
+            comparison = None
+            if draft.comparison is not None:
+                proposed = draft.comparison
+                if not isinstance(proposed, ComparisonDraft) or proposed.kind not in _COMPARISON_KINDS:
+                    raise MemoryValidationError("invalid_comparison")
+                comparison = Comparison(proposed.kind, locate(proposed.left), locate(proposed.right))
+                if comparison.left == comparison.right:
+                    raise MemoryValidationError("comparison_distinct_targets_required")
+                evidence.extend(CandidateEvidence("support", 0, source) for source in (comparison.left, comparison.right))
             for role, group in (("support", draft.supports), ("transition", draft.transitions)):
                 for quotation in group:
-                    if not isinstance(quotation, EvidenceQuote):
-                        raise MemoryValidationError("invalid_candidate_evidence")
-                    source = quotation.source
-                    _validate_source(source)
-                    if source not in fixed:
-                        raise MemoryValidationError("candidate_source_not_in_task")
-                    if source not in canonical_texts:
-                        raise MemoryValidationError("candidate_source_text_missing")
-                    if not isinstance(quotation.quote, str):
-                        raise MemoryValidationError("invalid_quote")
-                    evidence_count += 1
-                    quotes += len(quotation.quote)
-                    if evidence_count > _MAX_EVIDENCE or quotes > _MAX_QUOTE_CHARS:
-                        raise MemoryValidationError("candidate_evidence_limit")
-                    span = locate_source_quote(source, canonical_texts[source], quotation.quote)
+                    span = locate(quotation)
                     evidence.append(CandidateEvidence(role, 0, span))
-            compiled.append((draft, tuple(evidence)))
+            if comparison is not None:
+                supports = sorted({e for e in evidence if e.role == "support"},
+                    key=lambda e: (e.source.namespace, e.source.record_key, e.source.revision, e.source.start_cp, e.source.end_cp))
+                evidence = [*supports, *(e for e in evidence if e.role == "transition")]
+            compiled.append((draft, tuple(evidence), comparison))
         # Item/edge ordering carries no semantics; stable item keys and compiled
         # coordinates define replay. Never hash canonical text or raw quotes.
-        fingerprint = self._store._fingerprint([
-            [draft.item_key, draft.text, draft.kind, draft.condition,
+        payload = []
+        for draft, edges, comparison in sorted(compiled, key=lambda item: item[0].item_key):
+            item = [draft.item_key, draft.text, draft.kind, draft.condition,
              sorted([edge.role, edge.group, edge.source.namespace, edge.source.record_key,
                      edge.source.revision, edge.source.start_cp, edge.source.end_cp] for edge in edges)]
-            for draft, edges in sorted(compiled, key=lambda item: item[0].item_key)])
+            if comparison is not None:
+                item.append([comparison.kind, *[[s.namespace, s.record_key, s.revision, s.start_cp, s.end_cp]
+                             for s in (comparison.left, comparison.right)]])
+            payload.append(item)
+        fingerprint = self._store._fingerprint(payload)
         return tuple(compiled), fingerprint
 
     def commit(self, access: AccessScope, attempt_id: str, drafts: Sequence[CandidateDraft], *,
@@ -491,16 +529,25 @@ class Candidates:
                             self._db.execute("UPDATE formation_tasks SET state='stale' WHERE task_id=?", (task.task_id,))
                     return self._receipt(access, attempt_id, "stale", False)
                 self._db.execute("INSERT INTO candidate_submissions(attempt_id,fingerprint) VALUES(?,?)", (attempt_id, fingerprint))
-                for draft, edges in compiled:
+                for draft, edges, comparison in compiled:
                     candidate_id = uuid4().hex
                     self._db.execute("INSERT INTO candidates(candidate_id,task_id,attempt_id,item_key,text,kind,condition_text,created_at_ms) VALUES(?,?,?,?,?,?,?,?)", (candidate_id, task.task_id, attempt_id, draft.item_key, draft.text, draft.kind, draft.condition, now_ms))
                     for ordinal, edge in enumerate(edges):
                         source = edge.source
                         self._db.execute("INSERT INTO candidate_evidence(candidate_id,ordinal,role,group_no,namespace,record_key,revision,start_cp,end_cp) VALUES(?,?,?,?,?,?,?,?,?)", (candidate_id, ordinal, edge.role, edge.group, source.namespace, source.record_key, source.revision, source.start_cp, source.end_cp))
+                    if comparison is not None:
+                        left = edges.index(CandidateEvidence("support", 0, comparison.left))
+                        right = edges.index(CandidateEvidence("support", 0, comparison.right))
+                        self._db.execute("INSERT INTO candidate_comparisons VALUES(?,?,?,?)", (candidate_id, comparison.kind, left, right))
                 self._db.execute("UPDATE formation_attempts SET outcome='candidates' WHERE attempt_id=?", (attempt_id,))
                 self._maintenance._advance(task)
                 self._store._change()
                 return self._receipt(access, attempt_id, "committed", False)
+
+    def _comparison(self, candidate_id):
+        row = self._db.execute("SELECT c.comparison_kind,l.namespace ln,l.record_key lk,l.revision lr,l.start_cp ls,l.end_cp le,r.namespace rn,r.record_key rk,r.revision rr,r.start_cp rs,r.end_cp re FROM candidate_comparisons c JOIN candidate_evidence l ON l.candidate_id=c.candidate_id AND l.ordinal=c.left_ordinal JOIN candidate_evidence r ON r.candidate_id=c.candidate_id AND r.ordinal=c.right_ordinal WHERE c.candidate_id=?", (candidate_id,)).fetchone()
+        return Comparison(row["comparison_kind"], SourceSpan(row["ln"], row["lk"], row["lr"], row["ls"], row["le"]),
+                          SourceSpan(row["rn"], row["rk"], row["rr"], row["rs"], row["re"])) if row else None
 
     def _candidate(self, row):
         edges = tuple(CandidateEvidence(edge["role"], edge["group_no"], SourceSpan(edge["namespace"], edge["record_key"], edge["revision"], edge["start_cp"], edge["end_cp"]))
@@ -511,7 +558,8 @@ class Candidates:
                          row["text"], row["kind"], row["condition_text"], row["created_at_ms"], row["row_version"],
                          row["state"], row["invalid_reason"], row["index_state"], edges,
                          row["state"] if row["state"] in ("accepted", "rejected") else "pending",
-                         review["reviewed_at_ms"] if review else None, review["memory_id"] if review else None)
+                         review["reviewed_at_ms"] if review else None, review["memory_id"] if review else None,
+                         self._comparison(row["candidate_id"]) if row["state"] == "pending" and row["text"] is not None else None)
 
     def _review_eligible(self, access, candidate):
         """Recheck privacy read-set and necessary evidence, never task cursor.

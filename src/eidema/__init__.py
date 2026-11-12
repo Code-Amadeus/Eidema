@@ -13,7 +13,7 @@ from .maintenance import (
     Usage, BudgetWindow, BudgetStatus, Attempt, AttemptReservation, AttemptResult,
 )
 from .candidates import (
-    Candidates, CandidateDraft, EvidenceQuote, CandidateEvidence,
+    Candidates, CandidateDraft, EvidenceQuote, CandidateEvidence, ComparisonDraft, Comparison,
     Candidate, CandidateReference, CandidateCommitResult, DerivedAuthorization,
 )
 from .retrieval import (
@@ -23,8 +23,10 @@ from .executor import (
     FormationExecutor, ExecutorLimits, SourceContent, FormationSource, PreparedCall,
     ProviderResult, AdoptionDecision, StepReport, parse_formation_v2,
 )
+from .comparisons import Comparisons, ComparisonView, ComparisonResult, ComparisonExecutor, parse_comparison_v1
 
 __all__ = [
+    "Comparisons", "ComparisonDraft", "Comparison", "ComparisonView", "ComparisonResult", "ComparisonExecutor", "parse_comparison_v1",
     "FormationExecutor", "ExecutorLimits", "SourceContent", "FormationSource", "PreparedCall",
     "ProviderResult", "AdoptionDecision", "StepReport", "parse_formation_v2",
     "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",

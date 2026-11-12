@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,8);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,9);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -274,6 +274,16 @@ CREATE TABLE IF NOT EXISTS candidate_evidence (
 );
 CREATE INDEX IF NOT EXISTS candidate_evidence_source ON candidate_evidence(namespace,record_key,revision,candidate_id);
 
+CREATE TABLE IF NOT EXISTS candidate_comparisons (
+    candidate_id TEXT PRIMARY KEY REFERENCES candidates(candidate_id) ON DELETE CASCADE,
+    comparison_kind TEXT NOT NULL CHECK(comparison_kind IN ('reported_change','reported_correction','coexisting','unresolved')),
+    left_ordinal INTEGER NOT NULL,
+    right_ordinal INTEGER NOT NULL,
+    CHECK(left_ordinal<>right_ordinal),
+    FOREIGN KEY(candidate_id,left_ordinal) REFERENCES candidate_evidence(candidate_id,ordinal),
+    FOREIGN KEY(candidate_id,right_ordinal) REFERENCES candidate_evidence(candidate_id,ordinal)
+);
+
 -- Schema 6: a reviewed memory references the candidate's one evidence graph.
 -- This is provenance, never a second copy of memory content or lifecycle state.
 CREATE UNIQUE INDEX IF NOT EXISTS operations_candidate ON operations(candidate_id) WHERE candidate_id IS NOT NULL;
@@ -282,6 +292,15 @@ CREATE VIEW IF NOT EXISTS memory_sources AS
     UNION
     SELECT o.memory_id,e.namespace,e.record_key,e.revision,e.start_cp,e.end_cp
     FROM origins o JOIN candidate_evidence e ON e.candidate_id=o.candidate_id;
+
+-- Comparison inputs are provenance, not assertions owned by that comparison.
+-- Ordinary retirement and full-provenance privacy/forget remain distinct.
+CREATE VIEW IF NOT EXISTS memory_retirement_sources AS
+    SELECT s.* FROM memory_sources s
+    WHERE NOT EXISTS (
+        SELECT 1 FROM origins o JOIN candidate_comparisons c ON c.candidate_id=o.candidate_id
+        WHERE o.memory_id=s.memory_id
+    );
 
 -- Schema 5: deletable, purpose-separated caches. Source/candidate authority
 -- remains in the ledger above. IDs are never reused, even after privacy purge.

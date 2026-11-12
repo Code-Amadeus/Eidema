@@ -85,8 +85,7 @@ class StepReport:
     post_pending: bool = False
 
 
-def parse_formation_v2(content: str, sources: Mapping[str, SourceSpan]) -> tuple[CandidateDraft, ...]:
-    """Strict complete-batch codec. Structural acceptance proves no semantics."""
+def _strict_json(content):
     def unique(pairs):
         body = {}
         for key, value in pairs:
@@ -96,8 +95,13 @@ def parse_formation_v2(content: str, sources: Mapping[str, SourceSpan]) -> tuple
         return body
     def constant(_):
         raise ValueError()
+    return json.loads(content, object_pairs_hook=unique, parse_constant=constant)
+
+
+def parse_formation_v2(content: str, sources: Mapping[str, SourceSpan]) -> tuple[CandidateDraft, ...]:
+    """Strict complete-batch codec. Structural acceptance proves no semantics."""
     try:
-        body = json.loads(content, object_pairs_hook=unique, parse_constant=constant)
+        body = _strict_json(content)
     except (ValueError, TypeError, RecursionError):
         raise MemoryValidationError("invalid_formation_json") from None
     if (not isinstance(body, dict) or set(body) != {"complete", "items"}
@@ -137,6 +141,7 @@ class _Stop(Exception):
 
 class FormationExecutor:
     """One bounded step; construction only retains Host-supplied objects."""
+    _codec = staticmethod(parse_formation_v2)
     def __init__(self, store, reader, provider, *, authorized=None, ready=None,
                  clock=None, selector=None, limits=ExecutorLimits()):
         self.store, self.reader, self.provider = store, reader, provider
@@ -218,6 +223,7 @@ class FormationExecutor:
         sent = False
         owns_reservation = False
         provider = self.provider
+        codec = self._codec
         try:
             self._limits()
             if not isinstance(materialize_raw, bool) or not isinstance(retry, bool):
@@ -351,7 +357,7 @@ class FormationExecutor:
             if not isinstance(result.content, str) or len(result.content) > self.limits.response_chars:
                 raise _Stop("truncated", "response_limit_exceeded")
             try:
-                drafts = parse_formation_v2(result.content, aliases)
+                drafts = codec(result.content, aliases)
                 # Candidate compilation/quote location occurs outside its write
                 # transaction and commit rechecks the fixed task afterwards.
                 self._allowed()

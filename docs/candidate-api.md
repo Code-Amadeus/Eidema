@@ -1,4 +1,4 @@
-# Candidate commit, review and dependent publication (local unreleased schema 8)
+# Candidate commit, review and dependent publication (local unreleased schema 9)
 
 `Candidates(store)` stores unreviewed proposals separately from explicit M1
 memories. It shares the existing owner, connection, RLock, transactions, source
@@ -9,7 +9,7 @@ decision; see [derived-api.md](derived-api.md). The bounded
 [executor](executor-api.md) is available with synthetic adapters; semantic
 adoption qualification, merging, M1 replacement, model clients and production
 integration remain deferred. The old Host bootstrap still supports only schemas
-1/2 and must not be connected to schema 8.
+1/2 and must not be connected to schema 9.
 Explicit pending review projections live in the separate
 [Retrieval facade](retrieval-api.md); they never enter ordinary M1 recall.
 
@@ -35,6 +35,45 @@ the scope guard existed. Unavailable pending bodies are not delivered; invalidat
 or other cleared states remain observable as metadata for recovery. List limits
 apply after qualification, so an unreachable earlier item cannot hide a later
 legal item. This does not grant semantic qualification or change explicit saves.
+
+## Source-targeted comparison proposals
+
+Schema9 adds optional `CandidateDraft.comparison`, defaulting to `None` for every
+existing caller. `ComparisonDraft(kind, left: EvidenceQuote, right: EvidenceQuote)`
+supports `reported_change`, `reported_correction`, `coexisting`, or `unresolved`.
+The draft's explicit ordinary `kind` is preserved; the separate comparison codec
+uses `proposal` as an organization category, not a truth/adoption decision.
+
+Both endpoints compile through the same exact Unicode quote locator into jointly
+necessary support, together with any extra supports for antecedents/conditions.
+They need not be repeated in `supports`. Same-source distinct fragments are
+valid; the exact same fragment on both sides fails. Existing total evidence,
+quote/body/canonical-text bounds still apply, counting supplied endpoints and
+extras before deduplication. Comparison supports canonicalize by coordinates;
+ordinary candidate compilation/fingerprint semantics remain unchanged.
+
+The only new persisted relation is
+`candidate_comparisons(candidate_id, comparison_kind, left_ordinal, right_ordinal)`.
+Each endpoint uses a composite foreign key into that candidate's existing
+evidence graph. There is no copied quote, body, coordinate set or relation state.
+Fingerprints bind the directed coordinates and comparison kind, so support
+reordering replays while swapping endpoints or kind conflicts on a live submission.
+Retired submission fingerprints retain their existing no-resurrection behavior.
+
+`Candidate.comparison` returns compiled `Comparison(kind,left:SourceSpan,
+right:SourceSpan)` only while a pending body is deliverable. Accepted/published
+and cleared candidates retain recovery/adoption metadata, not another comparison
+delivery path. Adopted comparison content comes from current Memory through
+[Comparisons](comparison-api.md), including the true explicit/dependent retention.
+No comparison label invokes `MemoryStore.correct`, merges entities, suppresses
+old sources or changes retrieval ranking. Semantic policy qualification is still
+required before automatic publication.
+
+When the user explicitly corrects an adopted comparison's interpretation, its
+input quotes remain provenance rather than owned assertions to retire. The
+derived retirement-source view excludes those inputs while retaining registered
+output retirement. Ordinary candidate facts preserve the existing correction
+contract; forget continues to use every necessary evidence/read-set relationship.
 
 ## Complete nonempty submission
 
