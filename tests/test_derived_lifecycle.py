@@ -753,9 +753,9 @@ def test_real_schema6_migration_preserves_every_authority_cache_and_rolls_back(t
             expected = rows
             if table == "memories": expected = [(*r, "explicit", None, 3, None, None) for r in rows]
             if table in ("source_states", "source_changes"): expected = [(*r, 0) for r in rows]
-            if table == "store_state": expected = [(r[0], 10, *r[2:]) for r in rows]
+            if table == "store_state": expected = [(r[0], 11, *r[2:]) for r in rows]
             if table == "formation_inputs": expected = [(*r, "incremental") for r in rows]
-            if table == "formation_tasks": expected = [(*r, "warm") for r in rows]
+            if table == "formation_tasks": expected = [(*r, "warm", 0) for r in rows]
             if table == "formation_attempts": expected = [(*r, None) for r in rows]
             assert [tuple(r) for r in store._db.execute("SELECT * FROM " + table)] == expected
         assert not store._db.execute("SELECT 1 FROM derived_authorizations").fetchone()

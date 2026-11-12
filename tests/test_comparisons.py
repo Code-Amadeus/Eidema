@@ -634,11 +634,12 @@ def test_schema8_migration_preserves_ordinary_fp_roles_content_fees_fts_and_roll
             if state=="unknown": h.m.finish_attempt(A,attempt.attempt_id,outcome="unknown")
     h.store.close()
     with sqlite3.connect(path) as db:
-        # Remove schema9/10 additions to preserve the historical schema8 layout.
+        # Remove schema9/10/11 additions to preserve the historical schema8 layout.
         assert db.execute("SELECT count(*) FROM candidate_comparisons").fetchone()[0] == 0
         db.execute("DROP VIEW memory_retirement_sources")
         db.execute("DROP TABLE candidate_comparisons")
         db.execute("DROP INDEX formation_one_active")
+        db.execute("ALTER TABLE formation_tasks DROP COLUMN target_use_mask")
         db.execute("ALTER TABLE formation_tasks DROP COLUMN work_class")
         db.execute("CREATE UNIQUE INDEX formation_one_active ON formation_tasks(stream_id) WHERE state NOT IN ('done','stale')")
         db.execute("ALTER TABLE formation_attempts DROP COLUMN cold_dispatched_at_ms")
@@ -663,10 +664,10 @@ def test_schema8_migration_preserves_ordinary_fp_roles_content_fees_fts_and_roll
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=="store_state":data[columns[name].index("schema_version")]=10
+                    if name=="store_state":data[columns[name].index("schema_version")]=11
                     if name=="formation_tasks" and data[columns[name].index("state")]=="reserved":data[columns[name].index("state")]="unknown"
                     if name=="formation_attempts" and data[columns[name].index("outcome")]=="reserved":data[columns[name].index("outcome")]="unknown"
-                    if name=="formation_tasks":data.append("warm")
+                    if name=="formation_tasks":data.extend(("warm",0))
                     if name=="formation_attempts":data.append(None)
                     expected.append(tuple(data))
                 assert [tuple(r) for r in store._db.execute("SELECT * FROM "+name)] == expected

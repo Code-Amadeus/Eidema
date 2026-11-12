@@ -1,4 +1,4 @@
-# Bounded formation executor (local unreleased schema 10)
+# Bounded formation executor (local unreleased schema 11)
 
 `FormationExecutor` connects the existing committed-source, budget/attempt,
 candidate, dependent publication and retrieval contracts. It uses Maintenance's
@@ -18,6 +18,7 @@ executor = FormationExecutor(
 report = executor.step(
     access, "committed-stream", "qualified-pipeline-version",
     window_id="host-budget-window",
+    target_uses=["ordinary"],
 )
 ```
 
@@ -28,6 +29,28 @@ JSON grant neither execution, transfer nor adoption permission. Host identity,
 recipient/material transfer, actual model configuration and semantic policy
 qualification remain Host responsibilities. All examples/tests in this slice
 use synthetic adapters and enable no real automatic-adoption policy.
+
+`step(..., target_uses=None)` shares Maintenance's prospective-use contract.
+Only list/tuple `lookup`/`ordinary` values are accepted; the optional target is
+normalized before Host callbacks/body work. `None` remains inheritance, while
+explicit `[]`/`()` requests unconstrained planning and can conflict with an old
+binding. It applies equally to warm formation/comparisons and cold reflection.
+Purpose-ineligible delta originals never reach Reader/Provider.prepare or raw
+materialization/indexing in that step; independent lookup is still available where
+separately permitted. No eligible delta completes metadata-only without generation,
+attempt or cold slot. Current incompatible fixed context returns
+`context_target_uses_not_allowed`; invalid shape/binding returns
+`invalid_target_uses`/`task_target_uses_conflict`. Existing scope/staleness errors
+retain their owning behavior. See [maintenance planning](maintenance-api.md#prospective-target-uses-schema11).
+
+The target is not forwarded as model authority metadata. Host prompt/provider/
+pipeline configuration owns the intended task, and changing target needs a new
+pipeline version. A filtered read set does not promise complete conversation or
+current-world context; no Host inference fills omitted antecedents or private
+counterexamples. Default unconstrained formation remains supported. Publication
+and explicit user acceptance retain their separate, unchanged authority gates.
+An idle call that creates no task does not persist intent; Host configuration
+must keep supplying the target until a task binding exists.
 
 ## Fixed comparison output contract
 
@@ -264,7 +287,8 @@ projection/configuration and is never silently truncated or skipped. Exhausted
 failed tasks remain visible with original backlog/lookup paths. Broader manual
 unblocking/pipeline migration is deferred.
 
-Local schema10 adds the two cold task/attempt controls and per-class active index;
+Schema10 introduced the two cold task/attempt controls and per-class active index.
+Current schema11 adds only the frozen prospective task-use mask;
 package0.1.3/dependencies, production chat switches and paused experiments remain
 unchanged. Synthetic transport/selector/vector tests prove
 mechanical routing, not model quality, accuracy/recall or complete warm/cold MVP.

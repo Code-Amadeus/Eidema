@@ -10,7 +10,7 @@ import json
 from typing import Literal, Mapping, Sequence
 
 from .candidates import Candidates, CandidateDraft, CandidateReference, EvidenceQuote, _KINDS
-from .maintenance import Maintenance, SourceInput, Usage, Attempt, BudgetStatus, _integer, _usage
+from .maintenance import Maintenance, SourceInput, Usage, Attempt, BudgetStatus, _integer, _usage, _target_use_mask
 from .models import AccessScope, SourceSpan, RecallReference, MemoryConflict, MemoryNotFound, MemoryValidationError
 from .retrieval import Retrieval, RetrievalReference
 from .sources import _validate_source
@@ -208,18 +208,19 @@ class FormationExecutor:
              window_id: str, reservation_key: str = "initial",
              max_events: int = 100, max_sources: int = 100, max_attempts: int = 1,
              materialize_raw: bool = False, retry: bool = False,
-             context_inputs: Sequence[SourceInput] | None = None) -> StepReport:
+             context_inputs: Sequence[SourceInput] | None = None,
+             target_uses: Sequence[str] | None = None) -> StepReport:
         if not self.store._formation_lock.acquire(blocking=False):
             return StepReport("busy", "formation_busy")
         try:
             return self._step(access, stream_id, pipeline_version, window_id=window_id,
                 reservation_key=reservation_key, max_events=max_events, max_sources=max_sources,
-                max_attempts=max_attempts, materialize_raw=materialize_raw, retry=retry, context_inputs=context_inputs)
+                max_attempts=max_attempts, materialize_raw=materialize_raw, retry=retry, context_inputs=context_inputs, target_uses=target_uses)
         finally:
             self.store._formation_lock.release()
 
     def _step(self, access, stream_id, pipeline_version, *, window_id, reservation_key,
-              max_events, max_sources, max_attempts, materialize_raw, retry, context_inputs):
+              max_events, max_sources, max_attempts, materialize_raw, retry, context_inputs, target_uses):
         report = StepReport("pending")
         sent = False
         owns_reservation = False
@@ -230,12 +231,14 @@ class FormationExecutor:
         try:
             self._limits()
             _integer(cold_max_runs, "cold_max_runs", 1, 2)
+            requested_mask = _target_use_mask(target_uses)
+            target_uses = None if requested_mask is None else tuple(p for p, bit in (("lookup", 1), ("ordinary", 2)) if requested_mask & bit)
             if not isinstance(materialize_raw, bool) or not isinstance(retry, bool):
                 raise MemoryValidationError("invalid_executor_options")
             self._allowed()
             self._resource()
             now_ms = self._now()
-            task = self.maintenance.prepare(access, stream_id, pipeline_version, max_events=max_events, max_sources=max_sources, max_attempts=max_attempts, context_inputs=context_inputs, work_class=work_class)
+            task = self.maintenance.prepare(access, stream_id, pipeline_version, max_events=max_events, max_sources=max_sources, max_attempts=max_attempts, context_inputs=context_inputs, work_class=work_class, target_uses=target_uses)
             if task is None:
                 return StepReport("idle", "no_events")
             report = replace(report, task_id=task.task_id)
@@ -386,6 +389,7 @@ class FormationExecutor:
             known = {"budget_exhausted", "outside_budget_window", "task_attempts_exhausted", "task_not_reservable", "attempt_not_dispatchable", "clock_rollback", "store_closed", "stream_task_active"}
             known.update({"source_limit_exceeded", "context_snapshot_conflict", "context_inputs_conflict", "context_snapshot_stale"})
             known.update({"cold_quota_exhausted", "task_work_class_conflict", "invalid_work_class", "invalid_cold_max_runs", "cold_attempt_already_dispatched"})
+            known.update({"invalid_target_uses", "task_target_uses_conflict", "context_target_uses_not_allowed"})
             report = replace(report, stage="stale" if code == "context_snapshot_stale" else "blocked" if code in known else "failed", code=code if code in known or code == "invalid_context_inputs" else "store_or_contract_failed")
         except Exception:
             report = replace(report, stage="failed", code="store_closed" if self.store._closed else "store_or_contract_failed")

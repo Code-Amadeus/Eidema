@@ -420,7 +420,8 @@ def test_schema9_migration_preserves_comparison_content_indexes_fees_and_warm_de
     import test_comparisons as legacy
     from eidema import store as module
     schema=files("eidema").joinpath("schema.sql").read_text(encoding="utf-8")
-    schema9=schema.replace("VALUES(1,10);","VALUES(1,9);")
+    schema9=schema.replace("VALUES(1,11);","VALUES(1,9);")
+    schema9=schema9.replace("    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold')),\n    target_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(target_use_mask BETWEEN 0 AND 3)\n","    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold'))\n")
     schema9=schema9.replace("    current_attempt_id TEXT,\n    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold'))\n","    current_attempt_id TEXT\n")
     schema9=schema9.replace("formation_tasks(stream_id,work_class)","formation_tasks(stream_id)").replace("    cold_dispatched_at_ms INTEGER,\n","")
     # Hash the exact historical read_text representation (universal newlines).
@@ -441,9 +442,10 @@ def test_schema9_migration_preserves_comparison_content_indexes_fees_and_warm_de
             if state=="unknown": old.m.finish_attempt(legacy.A,attempt.attempt_id,outcome="unknown")
     old.store.close()
     with sqlite3.connect(path) as db:
-        # These are ordinary warm rows. Strip only schema10's controls to retain
+        # These are ordinary warm rows. Strip schema10/11 controls to retain
         # actual historical schema9 columns/index, with the frozen SQL above.
         db.execute("DROP INDEX formation_one_active")
+        db.execute("ALTER TABLE formation_tasks DROP COLUMN target_use_mask")
         db.execute("ALTER TABLE formation_tasks DROP COLUMN work_class")
         db.execute("CREATE UNIQUE INDEX formation_one_active ON formation_tasks(stream_id) WHERE state NOT IN ('done','stale')")
         db.execute("ALTER TABLE formation_attempts DROP COLUMN cold_dispatched_at_ms")
@@ -477,10 +479,11 @@ def test_schema9_migration_preserves_comparison_content_indexes_fees_and_warm_de
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=="store_state": data[1]=10
+                    if name=="store_state": data[1]=11
                     if name=="formation_tasks":
                         if data[5]=="reserved": data[5]="unknown"
                         data.append("warm")
+                        data.append(0)
                     if name=="formation_attempts":
                         if data[10]=="reserved": data[10]="unknown"
                         data.append(None)

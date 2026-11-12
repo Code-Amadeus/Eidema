@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,10);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,11);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -176,7 +176,8 @@ CREATE TABLE IF NOT EXISTS formation_tasks (
     state TEXT NOT NULL CHECK(state IN ('pending','reserved','failed','truncated','unknown','stale','done')),
     max_attempts INTEGER NOT NULL,
     current_attempt_id TEXT,
-    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold'))
+    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold')),
+    target_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(target_use_mask BETWEEN 0 AND 3)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS formation_one_active ON formation_tasks(stream_id,work_class) WHERE state NOT IN ('done','stale');
 CREATE TABLE IF NOT EXISTS formation_inputs (

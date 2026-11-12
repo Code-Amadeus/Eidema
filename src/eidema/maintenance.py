@@ -23,6 +23,17 @@ def _integer(value, name, minimum=0, maximum=_MAX_INTEGER):
         raise MemoryValidationError("invalid_" + name)
 
 
+def _target_use_mask(uses):
+    if uses is None:
+        return None
+    if not isinstance(uses, (list, tuple)):
+        raise MemoryValidationError("invalid_target_uses")
+    uses = tuple(uses)
+    if any(not isinstance(p, str) or p not in ("lookup", "ordinary") for p in uses):
+        raise MemoryValidationError("invalid_target_uses")
+    return sum({1 if p == "lookup" else 2 for p in uses})
+
+
 @dataclass(frozen=True)
 class SourceChange:
     position: int
@@ -92,6 +103,7 @@ class FormationTask:
     attempts: int
     input_roles: tuple[Literal["incremental", "context"], ...] = ()
     work_class: Literal["warm", "cold"] = "warm"
+    target_uses: tuple[Literal["lookup", "ordinary"], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -338,6 +350,24 @@ class Maintenance:
             raise MemoryNotFound("stream_not_found")
         return row
 
+    def _planning_allows(self, access, row, scope, target_mask):
+        self._source_scope(access, row, scope)
+        if row["derived_use_mask"] & target_mask != target_mask:
+            return False
+        for purpose, bit in (("lookup", 1), ("ordinary", 2)):
+            if target_mask & bit:
+                try:
+                    self._source_scope(access, row, scope, purpose=purpose)
+                except MemoryConflict as error:
+                    # The identical current/version/scope check already passed
+                    # above, under the same Store lock/transaction ownership.
+                    # No callback intervenes: only this added purpose gate can
+                    # now report stale_memory_version. Other errors stay errors.
+                    if str(error) != "stale_memory_version":
+                        raise
+                    return False
+        return True
+
     def _formation_row(self, access, source, retirements=None):
         _validate_source(source)
         if source is None or source.start_cp is not None:
@@ -392,7 +422,8 @@ class Maintenance:
         count = self._db.execute("SELECT count(*) FROM formation_attempts WHERE task_id=?", (row["task_id"],)).fetchone()[0]
         return FormationTask(row["task_id"], row["stream_id"], row["pipeline_version"], row["cursor_before"], row["cursor_after"],
                              tuple(SourceInput(SourceSpan(r["namespace"], r["record_key"], r["revision"]), r["state_version"], r["policy_revision"], r["recorded_at_ms"]) for r in inputs),
-                             row["state"], row["max_attempts"], count, tuple(r["input_role"] for r in inputs), row["work_class"])
+                             row["state"], row["max_attempts"], count, tuple(r["input_role"] for r in inputs), row["work_class"],
+                             tuple(p for p, bit in (("lookup", 1), ("ordinary", 2)) if row["target_use_mask"] & bit))
 
     def task(self, access: AccessScope, task_id: str) -> FormationTask:
         with self._store._lock:
@@ -443,10 +474,12 @@ class Maintenance:
         stream = self._stream(access, task.stream_id)
         scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
         retirements = self._store.source_retirements(access)
+        target_mask = _target_use_mask(task.target_uses)
         for item, role in zip(task.inputs, task.input_roles):
             try:
                 row = self._formation_row(access, item.source, retirements)
-                self._source_scope(access, row, scope)
+                if not self._planning_allows(access, row, scope, target_mask):
+                    return False
             except (MemoryValidationError, MemoryNotFound, MemoryConflict):
                 return False
             if ((role == "incremental" and row["stream_id"] != task.stream_id)
@@ -472,10 +505,12 @@ class Maintenance:
     def prepare(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
                 max_events: int = 100, max_sources: int = 100, max_attempts: int = 1,
                 context_inputs: Sequence[SourceInput] | None = None,
-                work_class: Literal["warm", "cold"] = "warm") -> FormationTask | None:
+                work_class: Literal["warm", "cold"] = "warm",
+                target_uses: Sequence[str] | None = None) -> FormationTask | None:
         _identity(pipeline_version)
         if not isinstance(work_class, str) or work_class not in ("warm", "cold"):
             raise MemoryValidationError("invalid_work_class")
+        requested_mask = _target_use_mask(target_uses)
         _integer(max_events, "max_events", 1, _MAX_BATCH)
         _integer(max_sources, "max_sources", 1, _MAX_BATCH)
         _integer(max_attempts, "max_attempts", 1, _MAX_BATCH)
@@ -485,9 +520,12 @@ class Maintenance:
             with self._store._transaction():
                 stream = self._stream(access, stream_id)
                 scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
-                bound = self._db.execute("SELECT work_class FROM formation_tasks WHERE stream_id=? AND pipeline_version=? LIMIT 1", (stream_id, pipeline_version)).fetchone()
+                bound = self._db.execute("SELECT work_class,target_use_mask FROM formation_tasks WHERE stream_id=? AND pipeline_version=? LIMIT 1", (stream_id, pipeline_version)).fetchone()
                 if bound is not None and bound[0] != work_class:
                     raise MemoryConflict("task_work_class_conflict")
+                if bound is not None and requested_mask is not None and bound["target_use_mask"] != requested_mask:
+                    raise MemoryConflict("task_target_uses_conflict")
+                target_mask = bound["target_use_mask"] if bound is not None else (requested_mask or 0)
                 old = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND work_class=? AND state NOT IN ('done','stale')", (stream_id, work_class)).fetchone()
                 if old is not None:
                     task = self._task(old)
@@ -531,7 +569,8 @@ class Maintenance:
                     if (current["state_version"] == row["state_version"] and row["action"] == "upsert" and row["formation_allowed"]
                             and (seen is None or seen[0] < row["state_version"])
                             and self._policy_allows(access, source, retirements)):
-                        self._source_scope(access, current, scope)
+                        if not self._planning_allows(access, current, scope, target_mask):
+                            continue
                         inputs.append(SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"]))
                 roles = ["incremental"] * len(inputs)
                 if inputs:
@@ -546,17 +585,19 @@ class Maintenance:
                             current = self._formation_row(access, item.source, retirements)
                             if (current["state_version"], current["policy_revision"], current["recorded_at_ms"]) != (item.state_version, item.policy_revision, item.recorded_at_ms):
                                 raise MemoryConflict("stale_source_input")
-                            self._source_scope(access, current, scope)
+                            target_allowed = self._planning_allows(access, current, scope, target_mask)
                         except (MemoryValidationError, MemoryNotFound, MemoryConflict):
                             if inherited:
                                 raise MemoryConflict("context_snapshot_stale") from None
                             raise
+                        if not target_allowed:
+                            raise MemoryConflict("context_target_uses_not_allowed")
                         inputs.append(item)
                         roles.append("context")
                     if len(inputs) > max_sources:
                         raise MemoryValidationError("source_limit_exceeded")
                 task_id = uuid4().hex
-                self._db.execute("INSERT INTO formation_tasks(task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,max_attempts,work_class) VALUES(?,?,?,?,?,?,?,?)", (task_id, stream_id, pipeline_version, before, after, "pending" if inputs else "done", max_attempts, work_class))
+                self._db.execute("INSERT INTO formation_tasks(task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,max_attempts,work_class,target_use_mask) VALUES(?,?,?,?,?,?,?,?,?)", (task_id, stream_id, pipeline_version, before, after, "pending" if inputs else "done", max_attempts, work_class, target_mask))
                 for ordinal, (item, role) in enumerate(zip(inputs, roles)):
                     self._db.execute("INSERT INTO formation_inputs(task_id,ordinal,namespace,record_key,revision,state_version,policy_revision,recorded_at_ms,input_role) VALUES(?,?,?,?,?,?,?,?,?)", (task_id, ordinal, item.source.namespace, item.source.record_key, item.source.revision, item.state_version, item.policy_revision, item.recorded_at_ms, role))
                 row = self._task_row(access, task_id)

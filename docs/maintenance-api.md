@@ -1,4 +1,4 @@
-# Committed-source maintenance (local schema 10)
+# Committed-source maintenance (local schema 11)
 
 This unreleased foundation adds a content-free source ledger and manually driven
 formation tasks to the same SQLite database as M1. Package version remains
@@ -96,7 +96,7 @@ create a permanent cross-revision forget exclusion.
 positions separately. Processed cursors are independent per stream and pipeline
 contract; changing the pipeline does not overwrite an older pipeline's cursor.
 
-`prepare(..., max_events=100, max_sources=100, max_attempts=1, context_inputs=None, work_class="warm")` returns an immutable
+`prepare(..., max_events=100, max_sources=100, max_attempts=1, context_inputs=None, work_class="warm", target_uses=None)` returns an immutable
 `FormationTask`, or `None` when there are no unprocessed positions. Event/source
 limits and fixed attempt limit are integers from 1 through 1000. The existing
 event scan still counts distinct identities, including ones that cannot form;
@@ -113,7 +113,8 @@ source-state version. An unrelated new source does not invalidate it.
 
 Each `(stream,work_class)` has at most one active task across its pipelines.
 `FormationTask.work_class` is `warm` by default or explicitly `cold`. A historical
-`(stream,pipeline_version)` binding cannot switch class, including after completion.
+`(stream,pipeline_version)` binding cannot switch class or prospective target use,
+including after completion, release, stale replan or restart.
 Warm and cold retain separate existing pipeline cursors; a quota-waiting cold
 task does not occupy the warm active-task slot. Repeated prepare
 returns that task, including failed/truncated/unknown tasks and their fixed
@@ -125,6 +126,50 @@ reservation. Failures never silently skip input.
 
 `task(...)` returns a historical fixed descriptor, not a fresh validity grant.
 Only a new reservation followed by completion validation permits processing.
+
+### Prospective target uses (schema11)
+
+`target_uses` accepts `None`, or a list/tuple containing only `lookup`/`ordinary`.
+Values are deduplicated and ordered lookup then ordinary in immutable
+`FormationTask.target_uses`. Invalid strings, booleans, aliases or other iterables
+raise `invalid_target_uses` before task/progress/attempt creation or body reads.
+`None` inherits an existing stream/pipeline's frozen target, defaulting to
+unconstrained for a new binding. Explicit `[]`/`()` requests unconstrained planning;
+it conflicts with an existing nonempty target (`task_target_uses_conflict`). A new
+Host pipeline version is required to change the historical target. No-event
+calls create no task/binding; the Host must keep passing its intended constraint
+until a task exists. Empty eligible segments still create a done task
+with their bound target and advance only that pipeline's fixed segment.
+
+For a nonempty target, every selected source's `derived_use_mask` and each known
+registered output parent's current purposes must include all requested uses.
+Existing source/parent scope, version, availability, formation and exclusion
+checks remain authoritative. Default unconstrained planning adds no derived-use
+requirement: formation-only sources and lookup-only parents can still be analyzed
+where existing formation rules allow. Target0 is a planning default, not a grant.
+
+The event/source scan bounds count all original identities before purpose
+filtering. Ineligible delta records are skipped without reading/caching/indexing
+their bodies, deleting them, or marking them processed. The fixed segment cursor
+can pass them; no eligible-source refill scans ahead. A real later grant/revision
+produces another event eligible for that same bound pipeline. Other pipeline
+cursors and independently authorized original lookup remain unchanged.
+
+Fixed context obeys the same target. Fresh compatible pins may be reused/deduped;
+incompatible current pins fail `context_target_uses_not_allowed`, including when
+they overlap a skipped delta. Changed source snapshots retain existing
+`context_snapshot_stale`/conflict behavior. With no eligible delta, valid-shape
+unused context does not create context-only work or consume a cold slot.
+`task_current`, reservation, dispatch and candidate commit reuse the same live
+checks; a later change blocks old results while retaining attempt/actual costs.
+
+This is prospective input selection. Publication still validates the entire
+actual read set, requested uses and current Host policy generation separately;
+a narrower target neither grants publication nor caps a separately lawful use.
+The chosen inputs are not guaranteed to be the complete conversation/current
+world. Omitted antecedents/private changes require semantic validation and may
+leave a model unknown; Host rules cannot infer them. See
+[purpose-bound design](design/v1-purpose-bound-formation.md).
 
 Before each fresh reservation and before completion, the facade rechecks the
 fixed source state, scope, current attempt and `cursor_before`. It reuses M1

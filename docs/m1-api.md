@@ -1,4 +1,4 @@
-# M1 Python contract
+# M1 Python contract (local unreleased schema11)
 
 M1 implements independent explicit memories. Local schema7 additionally
 provides dependent publication of a trusted Host's already approved policy
@@ -434,12 +434,12 @@ SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
 
-## Schema 9 (local unreleased) and read-only Host bootstrap
+## Schema 11 (local unreleased) and read-only Host bootstrap
 
-The local unreleased source tree, still package version 0.1.3, creates schema 9.
-Opening schema 1, 2, 3, 4, 5, 6, 7 or 8 with `MemoryStore` transactionally adds the required
+The local unreleased source tree, still package version 0.1.3, creates schema11.
+Opening schema1 through10 with `MemoryStore` transactionally adds the required
 committed-source/maintenance and pending-candidate tables and (for schema 1)
-`recall_uses`, then updates `store_state.schema_version` to 9. Schema3's attempt
+`recall_uses`, then updates `store_state.schema_version` to11. Schema3's attempt
 outcome CHECK is widened without changing old outcomes or accounting.
 Memory text, receipts, existing origin coordinates,
 operation outcomes, exclusions and vectors are preserved. M1 API semantics
@@ -481,7 +481,24 @@ failure rolls back the new table/version atomically. Adopted comparison notes
 use the existing Memory retention/purpose/availability contract. A corrected
 new head without a comparison origin never inherits the old binding; see
 [comparison-api.md](comparison-api.md).
-Earlier local 0.1.3 schema-2/3/4/5/6/7/8 implementations do not support schema 9. Unsupported
+Schema10 adds task `work_class` (old tasks warm), nullable attempt
+`cold_dispatched_at_ms` and the per-stream/work-class active index. The existing
+attempt ledger provides a single-Store rolling24h cold gate, default1/optional2;
+reserved attempts keep their slots, terminal expiry uses dispatch or reservation,
+and late accounting cannot refresh/refund the slot. No new cost/summary ledger;
+see [cold-reflection-api.md](cold-reflection-api.md).
+Schema11 adds only `formation_tasks.target_use_mask`, default0 for historical
+tasks, for prospective formation planning. `target_uses=None` inherits a frozen
+stream/pipeline target; explicit empty requests unconstrained planning and cannot
+broaden a historical binding. Source and known-parent purposes filter selected
+deltas and constrain fixed context before body access; default unconstrained
+formation remains unchanged. The target grants no publication permission and
+does not change explicit accept/correct/forget. All actual-read-set, requested-use
+and Host-policy publication checks remain unchanged. The single field/version
+migrate atomically while preserving prior controls, content, roles, fingerprints,
+cold timestamps, costs, FTS and embedding rows. See
+[purpose-bound formation](design/v1-purpose-bound-formation.md).
+Earlier local 0.1.3 schema2 through10 implementations do not support schema11. Unsupported
 versions are rejected with `unsupported_schema` before applying schema SQL.
 Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
 the version marker to force an older reader. Preserve an offline backup before
@@ -504,8 +521,8 @@ CREATE INDEX recall_uses_memory ON recall_uses(memory_id);
 
 Each row represents a whole output source revision, with implicit NULL start/end
 coordinates. The existing Host read-only bootstrap/recovery supports only schemas
-1 and 2; it must not migrate or be silently connected to schema 3/4/5/6/7. Host schema-7
-support/deployment is outside this local foundation slice. The existing
+1 and2; it must not migrate or be silently connected to schema3 or later. Host
+support/deployment for newer schemas requires a separate reviewed integration. The existing
 `exclusions` table remains authoritative for forgotten source policy. For schema
 2 through 6, the historical retirement projection unions the obsolete-origin query
 (the `memory_sources` relation in schema6) with:
@@ -557,4 +574,6 @@ cannot restore stale vectors. Indexing does not grant recall/delivery purpose.
 The [bounded formation executor](executor-api.md) passes only its batch's memory
 references and shares a per-Store nonblocking formation lock. Host resource
 coordination still owns device/provider contention; no scheduler, downloader,
-production policy or model SDK is installed. Schema remains 7.
+production policy or model SDK is installed. Current local schema11 includes
+cold execution controls and optional prospective task uses; neither opens a
+production chat path or changes M1 publication/explicit-save authority.

@@ -196,7 +196,7 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
@@ -240,6 +240,8 @@ class MemoryStore:
                            "DROP INDEX IF EXISTS formation_one_active;\n")
             if version in (4, 5, 6, 7, 8, 9):
                 before += "ALTER TABLE formation_attempts ADD COLUMN cold_dispatched_at_ms INTEGER;\n"
+            if version in (3, 4, 5, 6, 7, 8, 9, 10):
+                before += "ALTER TABLE formation_tasks ADD COLUMN target_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(target_use_mask BETWEEN 0 AND 3);\n"
             # Legacy rename is deliberately bounded to initialization. With FK
             # enforcement temporarily disabled, SQLite won't rewrite stable
             # child references to the temporary authority table's name.
@@ -248,8 +250,8 @@ class MemoryStore:
                 self._db.execute("PRAGMA foreign_keys=OFF")
                 self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=10 WHERE singleton=1;")
-                if version != 10 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=11 WHERE singleton=1;")
+                if version != 11 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise MemoryValidationError("migration_foreign_key_failure")
                 self._db.execute("COMMIT")
             except BaseException:

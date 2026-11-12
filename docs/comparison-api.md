@@ -1,4 +1,4 @@
-# Source-targeted comparison notes (schema10, local unreleased)
+# Source-targeted comparison notes (schema11, local unreleased)
 
 Comparisons are statements about two current authorized source fragments. They
 do not establish a shared entity, global current value, completed correction or
@@ -14,6 +14,15 @@ Schema10's [ColdReflectionExecutor](cold-reflection-api.md) uses this same fixed
 comparison-v1 representation and lifecycle for one bounded cross-time batch. The
 ordinary ComparisonExecutor remains warm. The new work class and rolling gate
 add no relation kinds, second summary store, inference authority or fact mutation.
+
+Both comparison executors share `step(..., target_uses=None)` from the
+[formation executor](executor-api.md). Opted-in target uses filter delta inputs
+and jointly constrain fixed context before original body access. Omission
+inherits the stream/pipeline's historical target; explicit empty means
+unconstrained and cannot silently broaden a binding. This does not change quote
+compilation, publication's complete-read-set checks, comparison reads/discard,
+explicit acceptance or true-forget privacy. Selected inputs may omit an
+antecedent/private correction; the Host does not infer a comparison from them.
 
 ## Draft and strict output
 

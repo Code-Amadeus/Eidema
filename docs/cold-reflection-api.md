@@ -1,4 +1,4 @@
-# Bounded sourced cold comparisons (schema10, local unreleased)
+# Bounded sourced cold comparisons (schema11, local unreleased)
 
 `ColdReflectionExecutor` produces one finite batch of the existing comparison
 records from Host-selected cross-time inputs. It reuses ComparisonExecutor's
@@ -20,6 +20,7 @@ executor = ColdReflectionExecutor(
 report = executor.step(
     access, "committed-stream", "host-cold-comparison-pipeline",
     window_id="host-budget-window", context_inputs=chosen_cross_time_inputs,
+    target_uses=["ordinary"],
 )
 status = Maintenance(store).cold_status(host_now_ms, max_runs=1)
 ```
@@ -30,6 +31,16 @@ resource opportunity and optional adoption policy. Context alone does not create
 work. Startup/idle are wake opportunities and grant no additional allowance.
 The pipeline version must bind provider, prompt, codec and work class. A task and
 its `(stream,pipeline_version)` cannot be silently moved between warm and cold.
+
+Schema11's optional `target_uses` uses the same
+[prospective formation planning](maintenance-api.md#prospective-target-uses-schema11)
+as warm work: `None` inherits the historical target, explicit list/tuple values
+bind uses, and explicit empty requests unconstrained planning. Delta filtering
+and fixed-context qualification occur before body/provider work. Empty eligible
+segments advance only their bounded pipeline metadata and cost no cold attempt
+or slot. A later purpose/source/known-parent change rejects stale work with the
+original fees/slot intact. This adds no cold lane, allowance or publication grant;
+the existing rolling capacity and all actual-read-set publication checks remain.
 
 The model interprets attributed relationships; four existing labels do not prove
 same-object identity, current truth or authority to overwrite an original fact.
