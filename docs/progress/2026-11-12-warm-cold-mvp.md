@@ -1,11 +1,11 @@
 # 温冷路径 MVP：实际状态与下一道交付线
 
-2026-11-12（Pacific/Auckland）。检查本地 Eidema `b5a7170dc564aee5a1a7d24e1b9bc1562720e864`，开发 schema10、package 0.1.3；代码尚未作为新运行包部署或接入 Amadeus。
+2026-11-12（Pacific/Auckland）。检查本地 Eidema `2322303b47a24aecfc14769fcc4b0af556cda2c9`，开发 schema11、package 0.1.3；代码尚未作为新运行包部署或接入 Amadeus。
 本文是状态核对和交付定义，不是新实验结果。自动采用的 scope 与验收见[规格草案](../design/v1-automatic-adoption.md)。
 
 ## 1. 直接结论
 
-**温路径和冷路径还没有可交付的完整 MVP。** 库级温形成、派生与比较生命周期已走通机械闭环；C0 已加入有界有来源冷比较批次、单 Store 滚动24小时默认一次/最多两次控制及 warm/cold 独立任务。真实提供方、语义精度与覆盖、输入选择、自动 Host 投递/调度、持续有用冷产物和实际检索/回答收益仍未验收，前台争用与延迟也无真实证明，不能用合成测试通过代替完整温冷验收。
+**温路径和冷路径还没有可交付的完整 MVP。** 库级温形成、派生与比较生命周期已走通机械闭环；C0 已加入有界有来源冷比较批次、单 Store 滚动24小时默认一次/最多两次控制及 warm/cold 独立任务；P1 已在读取正文前按目标用途组织形成输入，并保存用途绑定和恢复约束。真实提供方、语义精度与覆盖、语义输入选择、自动 Host 投递/调度、持续有用冷产物和实际检索/回答收益仍未验收，前台争用与延迟也无真实证明，不能用合成测试通过代替完整温冷验收。
 
 用户已经要求先把温冷形成初版、取得足够准确性和召回，再考虑生产接入。因此下一道目标是隔离环境内可持续运行和验证的温冷 MVP；并不先把普通聊天开关打开来收集失败。
 
@@ -16,6 +16,7 @@
 | 显式采纳 | Host确认用户选择的 accept/reject，多来源沿M1更正/遗忘传播 | 后台已获准自动采用，或自动项应该独立于来源删除存活 |
 | 派生保留与失效 | dependent/explicit 分开、获准策略发布、支持/读集失效、撤权/遗忘和已知输出传播 | 已有通过语义资格的自动采用配置，或自动项获得独立用户保存凭据 |
 | 温形成执行 | 有界执行器、严格完整批次、最多一次 generate、可选策略派生、定向索引与账本恢复；假提供方闭环已通过 | 真实提供方、语义策略、Host 后台投递调度及真实前台争用已验收 |
+| 按用途规划形成 | 增量在读取正文前筛选，固定辅助来源共同核验，目标用途绑定随完成/重启保留；原话查找保持独立 | 已选对必要前文、剩余输入足以解释语义，或规划目标本身授予发布权 |
 | 固定辅助读集 | 可显式固定跨会话/跨流 context、任务 input_roles、只推进增量、共同范围与权限核验 | 读入 context 已证明同一对象/事件关系，或已自动选对比较输入 |
 | 温局部整理 | 有来源比较记录、左右版本片段，以及读取/撤下/更正/失效机械闭环；共用规格、32次旧契约形成诊断、v2离线解析/依赖验证保留 | 模型关系理解、输入选择和实际回答收益已验收，或完整温整理 MVP 已完成 |
 | 温备料/推荐 | W1、W1-P、W1-B开发对照，明确预告提供了有用线索 | 换对象时可靠复用、节省真实等待、普通聊天无打扰已经通过 |
@@ -36,18 +37,23 @@
 | `2f3475c` | schema8 固定 context 读集、输入角色与共同 scope 资格 | 615 |
 | `54a07a9` | schema9 有来源比较、左右版本片段与读取/更正/撤下/隐私生命周期 | 703 |
 | `b5a7170` | schema10 C0 有界冷比较、单 Store 滚动控制及 warm/cold 独立任务 | 739 |
+| `2322303` | schema11 P1 按目标用途规划形成输入、固定绑定与统一有效性复核 | 796 |
 
-739项为最新一次完整套件，不把各行相加。父代理对 `b5a7170` 对应安装源码独立复跑739项全过，0失败、0错误、0跳过，87.84秒；此前对 `54a07a9` 为703项/80.06秒，对 `2f3475c` 为615项/74.21秒，对 `e804b0a` 为506项/70.59秒，均0失败、0跳过。使用合成库、假提供方、合成 selector 和 embedding，不认证真实形成/采用准确率、recall 或200ms前台延迟。旧里程碑的数字只表示当时工程证据，后文 W1/形成实验数字保持原口径。
+796项为最新一次完整套件，不把各行相加。父代理对 `2322303` 对应安装源码独立复跑796项全过，0失败、0错误、0跳过，93.49秒；此前对 `b5a7170` 为739项/87.84秒，对 `54a07a9` 为703项/80.06秒，对 `2f3475c` 为615项/74.21秒，对 `e804b0a` 为506项/70.59秒，均0失败、0跳过。使用合成库、假提供方、合成 selector 和 embedding，不认证真实形成/采用准确率、recall 或200ms前台延迟。旧里程碑的数字只表示当时工程证据，后文 W1/形成实验数字保持原口径。
 
 对应现有接口：[维护](../maintenance-api.md)、[候选与显式采纳](../candidate-api.md)、[派生发布与失效](../derived-api.md)、[有界执行器](../executor-api.md)、[原文与候选检索](../retrieval-api.md)、[有来源比较](../comparison-api.md)、[C0 冷反思](../cold-reflection-api.md)。Maintenance 与执行器仍由 Host 显式驱动，每步最多一次 generate；resume 从已有账本恢复后处理，不再生成。定向检索/索引已接入该有界流程，尚缺实际 Host outbox/对账、后台调度及真实提供方适配；已提交账本不代表未投递消息已经入库。
 
 新增[固定辅助来源设计](../design/v1-formation-context.md)与[context API](../maintenance-api.md#fixed-auxiliary-context)：Host 可显式固定跨会话/跨流的 SourceInput，但产物 scope 只能相同或收窄。任务 input_roles 随固定读集恢复，只有 incremental 推进所属 stream/pipeline 的处理进度；省略参数沿用旧 context，失效时要求重选，不能静默丢弃或偷换新版。来源读取、pending 候选、原文投影及索引共用资格核验，含已登记 Host output 父项的版本、存活和范围；形成与 raw lookup 用途仍独立。这补齐“本次确实看过前文”，不等于已理解同一事件、指代或变化关系。
 
+新增[P1 按用途规划形成](../design/v1-purpose-bound-formation.md)：Host 可以为批次指定 `lookup`、`ordinary` 或两者，增量在读取正文前按来源与已登记父输出的现行用途筛选；固定 context 必须共同合格，不能静默丢弃。省略参数继承已有 stream/pipeline 绑定，显式空值也不能把历史批次放宽。跳过的原话没有被删除或标成已形成，独立获准查找与其他 pipeline 进度保留；后续实际授权/修订事件可重新进入处理。来源/父项在读前或生成中变化会阻止旧结果提交，实际费用与冷额度保留。无合格增量只推进有界元数据，不调用提供方。这是输入规划，不是发布授权；完整实际读集的发布检查未改，也不保证过滤后语境完整。
+
 默认未配置 selector 时候选保留 pending，不会自动发布；这不等于所有候选必须人工确认。后续取得语义资格并获 Host 授权的策略应自动处理可采用报告；未知、冲突或依据不足项留待补证/有界温整理，不能靠全部待审提高精确率。当前合成 selector 只验证机械发布契约，不是已验收或启用的产品语义策略。
 
 新增[局部比较设计](../design/v1-local-comparisons.md)：比较正文复用候选/Memory，左右绑定到准确 source revision/片段，共同必要依据与额外条件沿既有生命周期生效。`reported_change`、`reported_correction`、`coexisting`、`unresolved` 四标签只是报告类型，不自动改原始事实、合并对象或抑制旧检索。比较输入是 provenance；普通更正比较只退役旧比较及已登记输出，原始事实和独立断言保留，新更正 head 不继承旧绑定。discard 只撤下可用 dependent 视图及受影响输出，不是 forget；真正 forget 的完整依据、读集隐私和防重放语义保留。这些机械契约未验收模型关系理解、输入选择或实际回答收益。
 
-本次 C0 工程证据目录为 [`../../../amadeus-public-dev/build/memory-cold-reflection-20261112/`](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/)：[PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/PARENT-REVIEW.json) 汇总提交、22项冻结证据哈希与边界；[parent-junit.xml](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-junit.xml) 为父代理739项独立完整复跑；[parent-staged-probe.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-staged-probe.json) 覆盖额度、温冷独立任务、延迟 dispatch、未知恢复及合成产物；[parent-installed-probe-verification.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-installed-probe-verification.json) 核对安装的6份运行时哈希与独立探针一致。这是工程证据，不是模型语义或实际收益成绩。
+本次 P1 工程证据目录为 [`../../../amadeus-public-dev/build/memory-purpose-planning-20261112/`](../../../amadeus-public-dev/build/memory-purpose-planning-20261112/)：[PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-purpose-planning-20261112/PARENT-REVIEW.json) 汇总冻结清单、提交和边界；[parent-junit.xml](../../../amadeus-public-dev/build/memory-purpose-planning-20261112/parent-junit.xml) 为父代理796项独立完整复跑；[parent-staged-probe.json](../../../amadeus-public-dev/build/memory-purpose-planning-20261112/parent-staged-probe.json) 与 [parent-installed-probe-verification.json](../../../amadeus-public-dev/build/memory-purpose-planning-20261112/parent-installed-probe-verification.json) 核对用途筛选、原话独立可查、父输出限制、绑定恢复、后续授权与生成中撤权，以及安装源码与独立探针一致。合成迁移测试覆盖旧版本、事务失败和两次重启；无真实模型/生产库调用。
+
+此前 C0 工程证据目录为 [`../../../amadeus-public-dev/build/memory-cold-reflection-20261112/`](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/)：[PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/PARENT-REVIEW.json) 汇总提交、22项冻结证据哈希与边界；[parent-junit.xml](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-junit.xml) 为父代理739项独立完整复跑；[parent-staged-probe.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-staged-probe.json) 覆盖额度、温冷独立任务、延迟 dispatch、未知恢复及合成产物；[parent-installed-probe-verification.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-installed-probe-verification.json) 核对安装的6份运行时哈希与独立探针一致。这是工程证据，不是模型语义或实际收益成绩。
 
 此前比较工程证据目录为 [`../../../amadeus-public-dev/build/memory-local-comparisons-20261112/`](../../../amadeus-public-dev/build/memory-local-comparisons-20261112/)：[parent-junit.xml](../../../amadeus-public-dev/build/memory-local-comparisons-20261112/parent-junit.xml) 为父代理703项独立完整复跑；[parent-comparison-final.json](../../../amadeus-public-dev/build/memory-local-comparisons-20261112/parent-comparison-final.json) 记录最终源码上的合成比较/更正/撤下及隐私边界探针；[PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-local-comparisons-20261112/PARENT-REVIEW.json) 汇总提交、证据哈希与边界。旧 context/执行器证据作为历史保留，不与最新套件相加。
 
@@ -100,7 +106,7 @@ C0 已实现[有来源冷比较批次](../cold-reflection-api.md)，设计见 [v
 
 温备料是整体设计中的独立增益支线，不强行把“能预测任意下一轮”设为温形成的门槛；如果整体版本暂不提供备料，须公开列为延期，不能把延期写成完成。冷反思也不能被分拆成大量温任务绕过每日限制。
 
-下一步先按[S1](../experiments/source-grounded-replay-results-20261112.md)单独验证按用途组织形成输入，再收敛[形成/采用语义资格](../design/v1-automatic-adoption.md)、比较输入选择与关系理解的质量判线及独立验收，并验证实际读取/回答收益；复用已做的比较入口、派生生命周期与执行器，不新增独立审核调用，也不按当前题目关键词修补。冷侧复用 C0 有界批次和已实现的滚动控制，验证持续有用的有来源产物，并补齐真实 Host 调度与前台争用证据。真实提供方集成及模型验证需要新的明确范围和授权；暂缓的 Flash A/B 不发送，保留八家族不动，不接入生产或修改真实记忆数据。
+P1 已完成按用途组织形成输入的工程验证；下一步须用真实用途相容的新形成输出检查[S1](../experiments/source-grounded-replay-results-20261112.md)提出的表示收益，不能复用旧混合响应冒充新结果，同时收敛[形成/采用语义资格](../design/v1-automatic-adoption.md)、比较输入选择与关系理解的质量判线及独立验收，并验证实际读取/回答收益；复用已做的比较入口、派生生命周期与执行器，不新增独立审核调用，也不按当前题目关键词修补。冷侧复用 C0 有界批次和已实现的滚动控制，验证持续有用的有来源产物，并补齐真实 Host 调度与前台争用证据。真实提供方集成及模型验证需要新的明确范围和授权；暂缓的 Flash A/B 不发送，保留八家族不动，不接入生产或修改真实记忆数据。
 
 ## 6. 后续尝试什么，而不是继续只修当前题目
 

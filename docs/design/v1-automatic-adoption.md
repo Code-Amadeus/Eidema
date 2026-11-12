@@ -2,21 +2,19 @@
 
 ## 当前实现注记（2026-11-12）
 
-当前本地开发基线已到 `b5a7170dc564aee5a1a7d24e1b9bc1562720e864`，schema10、package 0.1.3，尚未部署或接入 Amadeus。`6f28d35` 已交付 dependent/explicit 保留、获准策略发布及来源/读集失效生命周期；`e804b0a` 已交付有界假提供方形成→候选→可选自动派生→定向检索/索引→账本恢复的机械闭环；`2f3475c` 已交付固定辅助 context 与共同 scope 资格；`54a07a9` 已交付有来源比较记录及读取/更正/撤下/隐私生命周期；`b5a7170` 已交付 C0 有界冷比较、单 Store 滚动控制与 warm/cold 独立任务。接口见[派生发布与失效](../derived-api.md)、[有界执行器](../executor-api.md)、[派生生命周期设计](v1-dependent-memory-lifecycle.md)、[context API](../maintenance-api.md#fixed-auxiliary-context)、[固定辅助来源设计](v1-formation-context.md)、[比较 API](../comparison-api.md)、[局部比较设计](v1-local-comparisons.md)、[冷反思 API](../cold-reflection-api.md)及[冷反思设计](v1-cold-reflection.md)。最新父代理独立完整复跑739项全过，0失败、0错误、0跳过，87.84秒；此前703项/80.06秒、615项/74.21秒证据作为历史保留，不与最新套件相加。当前及历史工程证据与局限见[实际状态](../progress/2026-11-12-warm-cold-mvp.md#2-已实现的里程碑与证据)。
+当前本地开发基线为 `2322303b47a24aecfc14769fcc4b0af556cda2c9`，schema11、package 0.1.3，尚未部署或接入 Amadeus。派生与显式保留、获准策略发布、固定辅助读集、有来源比较、温/冷共用有界执行和滚动冷额度已形成库级机械闭环。P1 本次增加[按用途规划形成](v1-purpose-bound-formation.md)，在读取正文前筛选增量并约束固定 context，不改变发布或显式保存权限。里程碑、接口与历史证据见[实际状态](../progress/2026-11-12-warm-cold-mvp.md)。
 
-Context 可跨会话/流，但产物 scope 只能相同或收窄；任务 input_roles 固定，只有增量推进处理进度，旧 context 不可静默丢弃或换新版。来源读取、候选、原文投影和索引共用权限核验，同时保持 formation/raw lookup 用途独立。schema9 比较入口已能保存准确 source revision/左右片段并读取、撤下、更正和失效；这不证明模型已理解关系、选对输入或改善实际回答。
+`target_uses=None` 继承已有 stream/pipeline 的目标用途；显式空值不能放宽已有绑定。默认无约束形成仍可分析获准但未授权派生用途的来源。跳过的原话没有被删除，独立获准查找保持可用；后续真实授权/修订事件可重新处理。已登记父输出的更窄用途不能被来源表面标记扩大。来源或父项失效时禁止旧结果提交，实际费用与冷额度仍保留。**规划目标不授予发布权，也不保证剩余输入是完整语境。** Candidates 的完整实际读集、现行来源用途与 Host 策略代次检查保持不变。
 
-比较输入是 provenance；普通更正比较只退役旧比较及已登记输出，原始事实和独立断言保留，新更正 head 不继承旧绑定。discard 仅撤下 dependent 视图及受影响输出，不能当作 forget；真正 forget 的完整依据与读集隐私契约仍保留。`reported_change`、`reported_correction`、`coexisting`、`unresolved` 四标签不自动改原始事实、合并对象或抑制旧检索。
+Context 可跨会话/流，但产物 scope 只能相同或收窄；只有增量推进对应进度，旧 context 不可静默丢弃或替换。比较的左右版本/片段是 provenance，不自动证明同一对象、变化或真伪。更正比较只退役旧比较及已登记输出，独立原始事实保留；discard 不是 forget，真正遗忘仍按完整依据与读集传播。四种比较标签不自动改事实或抑制旧检索。
 
-C0 一批最多一次 generate，复用比较正文/依据与既有 attempt 费用账本，不另建摘要或成本真源。单个权威 Store 的滚动24小时默认1/可选且最多2已按全用户/角色/流/pipeline/预算窗口实现；预留占位、dispatch 新时间、unknown/失败/零用量计数和恢复均有合成验证，多个 Store 仍需 Host 协调。cold 等待不占 warm active 任务名额；恢复/索引和即时更正/隐私清理不消耗新冷名额。
+冷批次每次最多一次 generate，复用比较与费用账本。单 Store 滚动24小时默认一次、最多两次；预留、实际 dispatch、失败与未知恢复均计数，多个 Store 需 Host 协调。cold 等待不占 warm active 名额，恢复/索引和即时更正/隐私清理不消耗新冷名额。P1 无合格增量时只处理有界元数据，既不调用模型也不占冷额度。
 
-**生命周期、执行器、比较与 C0 冷控制机械闭环已实现，形成/采用语义策略仍未取得资格或启用，完整温冷 MVP 尚未交付。** 未配置 selector 默认保留 pending，不会自动发布；这不要求所有候选人工确认。后续合格且获授权的策略应自动采用有完整依据的报告，未知/冲突留待补证或温整理。假提供方/selector/向量只证明工程契约；自动 Host 调度/来源投递、真实 provider/语义资格、输入选择、持续有用冷产物、真实检索/回答收益以及前台争用/延迟仍未验收。
+最新父代理在已安装源码上独立完整复跑 **796项全过，0失败、0错误、0跳过，93.49秒**，含57项新增用途/迁移契约；独立探针与安装哈希一致。此前739项/87.84秒等结果保留为历史，不累加。证据见 [`../../../amadeus-public-dev/build/memory-purpose-planning-20261112/`](../../../amadeus-public-dev/build/memory-purpose-planning-20261112/) 的 [PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-purpose-planning-20261112/PARENT-REVIEW.json) 与 [parent-junit.xml](../../../amadeus-public-dev/build/memory-purpose-planning-20261112/parent-junit.xml)。这些使用合成来源、假提供方/selector/embedding，不是语义成绩。
 
-本次 C0 工程证据见 [`../../../amadeus-public-dev/build/memory-cold-reflection-20261112/`](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/) 下的 [PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/PARENT-REVIEW.json)、[parent-junit.xml](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-junit.xml)、[parent-staged-probe.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-staged-probe.json) 和 [parent-installed-probe-verification.json](../../../amadeus-public-dev/build/memory-cold-reflection-20261112/parent-installed-probe-verification.json)；它们核对合成工程契约及安装源码与探针一致，不是模型语义成绩。
+**温冷工程原型已有可执行的共同基础，完整 MVP 尚未交付，真实形成/自动采用策略尚未取得质量资格。** 未配置 selector 默认 pending，不等于所有候选必须人工确认；合格且获授权的策略应自动采用有完整依据的报告，未知/冲突项留待补证或有界整理。还须验收真实提供方、语义精度与覆盖、语义输入选择、持续有用的冷产物、实际检索/回答收益，以及隔离 Host 投递/调度和前台争用/延迟。
 
-此前比较工程证据见 [`../../../amadeus-public-dev/build/memory-local-comparisons-20261112/`](../../../amadeus-public-dev/build/memory-local-comparisons-20261112/) 下的 [parent-junit.xml](../../../amadeus-public-dev/build/memory-local-comparisons-20261112/parent-junit.xml)、[parent-comparison-final.json](../../../amadeus-public-dev/build/memory-local-comparisons-20261112/parent-comparison-final.json) 和 [PARENT-REVIEW.json](../../../amadeus-public-dev/build/memory-local-comparisons-20261112/PARENT-REVIEW.json)；旧 context/执行器证据继续保留。
-
-以下保留原始规格、质量门槛、历史 schema6 检查基线和当时的实施顺序，不将其改写成当时已经实现；其中“尚需实现”须结合本注记与实际状态阅读。下一步先收敛形成/采用语义资格、比较输入选择与关系理解的质量判线及实际回答收益验收，不新增独立审核调用或当前题关键词补丁；冷侧复用 C0 批次与已实现的滚动控制，验证持续有用的有来源产物，并补齐实际 Host 调度与前台争用证据。真实模型验证须另有明确范围/授权；暂缓 Flash A/B 不发送，保留八家族不动。
+以下保留原始规格、质量门槛、历史 schema6 基线和当时实施顺序，不改写为当时已实现。下一步在用途相容的新输入上检验形成/采用语义与比较质量；不能拿旧混合响应代表新批次，不增加独立审核调用或题目关键词补丁。真实模型验证须有新的明确范围/授权；暂缓 Flash A/B 不发送，保留八家族不动，不接入生产或修改现有记忆数据。
 
 ## 原始规格与历史检查基线
 
