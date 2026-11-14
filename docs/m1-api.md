@@ -1,4 +1,4 @@
-# M1 Python contract (local unreleased schema11)
+# M1 Python contract (local unreleased schema12)
 
 M1 implements independent explicit memories. Local schema7 additionally
 provides dependent publication of a trusted Host's already approved policy
@@ -228,6 +228,9 @@ The operations are:
   must also compare its actual history projection and recheck context/pending
   policy before use and delivery; no memory text is automatically added to the
   model by this API.
+  For outputs inheriting actual raw-source reads, this Memory-only interface
+  raises `unified_read_set_required`; use the [unified read-set API](evidence-api.md)
+  instead. Output tombstones can also report `output_unavailable`.
 - `register_recall_use(access,candidates,*,source,now_ms)` atomically validates
   every candidate's active ID, row version and current access, then records the
   whole generated output's dependency set. `source` must be a whole-record
@@ -434,12 +437,15 @@ SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
 
-## Schema 11 (local unreleased) and read-only Host bootstrap
+## Schema 12 (local unreleased) and read-only Host bootstrap
 
-The local unreleased source tree, still package version 0.1.3, creates schema11.
-Opening schema1 through10 with `MemoryStore` transactionally adds the required
+The local unreleased source tree, still package version 0.1.3, creates schema12.
+Opening schema1 through11 with `MemoryStore` transactionally adds the required
 committed-source/maintenance and pending-candidate tables and (for schema 1)
-`recall_uses`, then updates `store_state.schema_version` to11. Schema3's attempt
+`recall_uses`, then updates `store_state.schema_version` to12. Schema12 adds
+content-free sealed output bindings, exact raw source snapshots and direct
+history-output edges; existing facts are not inferred or rewritten. See
+[evidence-api.md](evidence-api.md). Schema3's attempt
 outcome CHECK is widened without changing old outcomes or accounting.
 Memory text, receipts, existing origin coordinates,
 operation outcomes, exclusions and vectors are preserved. M1 API semantics
@@ -498,7 +504,7 @@ and Host-policy publication checks remain unchanged. The single field/version
 migrate atomically while preserving prior controls, content, roles, fingerprints,
 cold timestamps, costs, FTS and embedding rows. See
 [purpose-bound formation](design/v1-purpose-bound-formation.md).
-Earlier local 0.1.3 schema2 through10 implementations do not support schema11. Unsupported
+Earlier local 0.1.3 schema2 through11 implementations do not support schema12. Unsupported
 versions are rejected with `unsupported_schema` before applying schema SQL.
 Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
 the version marker to force an older reader. Preserve an offline backup before
@@ -574,6 +580,6 @@ cannot restore stale vectors. Indexing does not grant recall/delivery purpose.
 The [bounded formation executor](executor-api.md) passes only its batch's memory
 references and shares a per-Store nonblocking formation lock. Host resource
 coordination still owns device/provider contention; no scheduler, downloader,
-production policy or model SDK is installed. Current local schema11 includes
+production policy or model SDK is installed. Current local schema12 includes
 cold execution controls and optional prospective task uses; neither opens a
 production chat path or changes M1 publication/explicit-save authority.

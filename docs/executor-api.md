@@ -1,4 +1,7 @@
-# Bounded formation executor (local unreleased schema 11)
+# Bounded formation executor (local unreleased schema 12)
+
+Schema12's [evidence delivery API](evidence-api.md) is an explicitly selected Host
+consumer. It does not change this executor's wire, prompts or model behavior.
 
 `FormationExecutor` connects the existing committed-source, budget/attempt,
 candidate, dependent publication and retrieval contracts. It uses Maintenance's
@@ -288,7 +291,8 @@ failed tasks remain visible with original backlog/lookup paths. Broader manual
 unblocking/pipeline migration is deferred.
 
 Schema10 introduced the two cold task/attempt controls and per-class active index.
-Current schema11 adds only the frozen prospective task-use mask;
+Schema11 added only the frozen prospective task-use mask; schema12 adds the
+separate complete-evidence and output-read lifecycle seam described above;
 package0.1.3/dependencies, production chat switches and paused experiments remain
 unchanged. Synthetic transport/selector/vector tests prove
 mechanical routing, not model quality, accuracy/recall or complete warm/cold MVP.

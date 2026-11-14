@@ -143,6 +143,15 @@ it never turns co-used independent memories into deletion targets. Host-facing
 `source_retirements` exposes exact output revision metadata, not output content
 and not a claim that already displayed or spoken output was recalled.
 
+The [unified output-read API](evidence-api.md) also records actual complete raw
+records and direct history-output reads. These use the same ancestor checks and
+directed lifecycle walker. Raw-bearing history is lookup-only in this version;
+ordinary derived permission does not grant original-text delivery. Raw lookup
+revocation invalidates its real raw-reading outputs while preserving independent
+derived Memory and its Memory-only outputs. Mutation previews and source policy
+include new known output descendants. Legacy Memory-only resolution explicitly
+rejects a raw-bearing dependency instead of dropping it.
+
 A user `correct` supplies a complete new independent explicit save. Correcting
 a dependent conclusion retires its registered outputs, not its raw inputs: a
 friend's story can remain valid after correcting a misattributed inference.

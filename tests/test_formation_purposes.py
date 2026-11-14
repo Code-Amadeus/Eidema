@@ -435,7 +435,7 @@ def test_two_date_unknown_pronoun_artifact_omits_private_counterexample_without_
 def test_schema10_migration_preserves_cold_dispatch_content_indexes_and_default_unconstrained(tmp_path,monkeypatch,fault):
     import test_comparisons as legacy
     from eidema import store as module
-    schema=files('eidema').joinpath('schema.sql').read_text(encoding='utf-8')
+    schema=(__import__('pathlib').Path(__file__).parent / 'fixtures/schema-11.sql').read_text(encoding='utf-8')
     schema10=schema.replace('VALUES(1,11);','VALUES(1,10);').replace(
         "    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold')),\n    target_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(target_use_mask BETWEEN 0 AND 3)\n",
         "    work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold'))\n")
@@ -488,7 +488,7 @@ def test_schema10_migration_preserves_cold_dispatch_content_indexes_and_default_
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=='store_state':data[1]=11
+                    if name=='store_state':data[1]=12
                     if name=='formation_tasks':
                         if data[5]=='reserved':data[5]='unknown'
                         data.append(0)

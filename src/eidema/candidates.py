@@ -123,51 +123,97 @@ def _uses_mask(uses):
     return sum({1 if p == "lookup" else 2 for p in uses})
 
 
-def _invalidate_memories(store, access, memory_ids, reason, *, privacy):
-    """Follow directed memory -> registered output -> candidate edges once.
+def _invalidate_memories(store, access, memory_ids, reason, *, privacy, permanent=False):
+    _invalidate_graph(store, access, memory_ids, (), reason, privacy=privacy, permanent=permanent)
 
-    Never turn an unavailable item's independent inputs into retired sources.
-    The same evidence/read-set relation is retained at every propagation depth.
-    Caller owns the transaction, including source mutation and cache deletion.
+
+def _invalidate_outputs(store, access, outputs, reason, *, privacy, permanent=False):
+    _invalidate_graph(store, access, (), outputs, reason, privacy=privacy, permanent=permanent)
+
+
+def _invalidate_graph(store, access, memory_ids, outputs, reason, *, privacy, permanent=False):
+    """One directed walker: Memory -> output -> output/candidate -> Memory.
+
+    A separate call for privacy traverses ordinary tombstones. Every call is
+    bounded and transactional; hitting the limit rolls back the owning mutation.
+    Independent inputs never become reverse edges.
     """
     db = store._db
-    queue = deque(dict.fromkeys(memory_ids))
+    from .store import _MAX_OUTPUT_GRAPH
+    queue = deque(dict.fromkeys([*(('memory', mid) for mid in memory_ids), *(('output', s) for s in outputs)]))
     queued = set(queue)
+    def enqueue(nodes):
+        for node in nodes:
+            if node not in queued:
+                queued.add(node)
+                if len(queued) > _MAX_OUTPUT_GRAPH:
+                    raise MemoryConflict("output_invalidation_limit")
+                queue.append(node)
     visited = set()
     while queue:
-        mid = queue.popleft()
-        if mid in visited:
+        node = queue.popleft()
+        if node in visited:
             continue
-        visited.add(mid)
-        row = db.execute("SELECT * FROM memories WHERE memory_id=? AND user_id=? AND retention='dependent'", (mid, access.user_id)).fetchone()
-        if row is None:
+        visited.add(node)
+        if len(visited) > _MAX_OUTPUT_GRAPH:
+            raise MemoryConflict("output_invalidation_limit")
+        kind, value = node
+        if kind == 'memory':
+            mid = value
+            row = db.execute("SELECT * FROM memories WHERE memory_id=? AND user_id=? AND retention='dependent'", (mid, access.user_id)).fetchone()
+            if row is None:
+                continue
+            if row["invalid_reason"] is None:
+                db.execute("DELETE FROM search_documents WHERE memory_id=?", (mid,))
+                db.execute("DELETE FROM embeddings WHERE memory_id=?", (mid,))
+                db.execute("UPDATE memories SET text=NULL,condition_text=NULL,invalid_reason=?,row_version=row_version+1,index_state='pending',index_version=NULL,index_error=NULL WHERE memory_id=?", (reason, mid))
+                db.execute("UPDATE store_state SET cleanup_pending=1")
+                store._change()
+            elif not privacy:
+                continue
+            enqueue(('output', s) for s in store._memory_use_sources(access, mid))
             continue
-        if row["invalid_reason"] is None:
-            db.execute("DELETE FROM search_documents WHERE memory_id=?", (mid,))
-            db.execute("DELETE FROM embeddings WHERE memory_id=?", (mid,))
-            db.execute("UPDATE memories SET text=NULL,condition_text=NULL,invalid_reason=?,row_version=row_version+1,index_state='pending',index_version=NULL,index_error=NULL WHERE memory_id=?", (reason, mid))
-            db.execute("UPDATE store_state SET cleanup_pending=1")
+        output = value
+        args = access.user_id, output.namespace, output.record_key, output.revision
+        if permanent:
+            # Only an explicit forget/exclude operation creates irreversible
+            # exclusions. Permission loss uses full-read-set cleanup without
+            # forbidding an independent new revision of the Host record.
+            excluded = db.execute("INSERT INTO exclusions(user_id,namespace,record_key,revision,start_cp,end_cp) SELECT ?,?,?,?,NULL,NULL WHERE NOT EXISTS (SELECT 1 FROM exclusions WHERE user_id=? AND namespace=? AND record_key=? AND revision=? AND start_cp IS NULL)", (*args, *args)).rowcount
+            if excluded:
+                store._change()
+        db.execute("INSERT OR IGNORE INTO output_bindings(user_id,namespace,record_key,revision) VALUES(?,?,?,?)", args)
+        changed = db.execute("UPDATE output_bindings SET invalid_reason=COALESCE(invalid_reason,?),privacy_invalidated=MAX(privacy_invalidated,?) WHERE user_id=? AND namespace=? AND record_key=? AND revision=? AND (invalid_reason IS NULL OR privacy_invalidated<?)", (reason, int(privacy), *args, int(privacy))).rowcount
+        if changed:
             store._change()
         elif not privacy:
             continue
-        # Privacy traverses an already unavailable node as well: an earlier
-        # normal retirement can have preserved independent read-set siblings.
-        for output in store._use_sources(access, mid):
-            db.execute("DELETE FROM retrieval_documents WHERE target_kind='source' AND namespace=? AND record_key=? AND revision=? AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=?)", (output.namespace, output.record_key, output.revision, access.user_id))
-            # Even an independently supported pending result cannot publish a
-            # stale full analysis snapshot. In-flight completion also fails.
-            db.execute("UPDATE formation_tasks SET state='stale' WHERE state NOT IN ('done','stale') AND task_id IN (SELECT i.task_id FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE i.namespace=? AND i.record_key=? AND i.revision=? AND s.user_id=?)", (output.namespace, output.record_key, output.revision, access.user_id))
-            db.execute("UPDATE formation_attempts SET outcome='stale' WHERE outcome='reserved' AND task_id IN (SELECT i.task_id FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE i.namespace=? AND i.record_key=? AND i.revision=? AND s.user_id=?)", (output.namespace, output.record_key, output.revision, access.user_id))
-            relation = ("FROM formation_inputs i JOIN candidates target ON target.task_id=i.task_id " if privacy else
-                        "FROM candidate_evidence i JOIN candidates target ON target.candidate_id=i.candidate_id ")
-            relation += "JOIN formation_tasks t ON t.task_id=target.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE i.namespace=? AND i.record_key=? AND i.revision=? AND s.user_id=?"
-            for successor in _purge_targets(store, access, relation, (output.namespace, output.record_key, output.revision, access.user_id), reason, privacy=privacy, propagate=False):
-                if successor not in queued:
-                    queued.add(successor)
-                    queue.append(successor)
+        enqueue(('output', s) for s in store._direct_output_children(access.user_id, output, cross_revision=permanent))
+        # Explicit exclusions cross revisions; permission/privacy cleanup keeps
+        # the exact output version while still following its full read set.
+        source_filter = "namespace=? AND record_key=?" + ("" if permanent else " AND revision=?")
+        source_args = (output.namespace, output.record_key) + (() if permanent else (output.revision,))
+        db.execute("DELETE FROM retrieval_documents WHERE target_kind='source' AND " + source_filter + " AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=?)", (*source_args, access.user_id))
+        input_filter = "i.namespace=? AND i.record_key=?" + ("" if permanent else " AND i.revision=?")
+        task_selection = "SELECT i.task_id FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE " + input_filter + " AND s.user_id=?"
+        db.execute("UPDATE formation_tasks SET state='stale' WHERE state NOT IN ('done','stale') AND task_id IN (" + task_selection + ")", (*source_args, access.user_id))
+        db.execute("UPDATE formation_attempts SET outcome='stale' WHERE outcome='reserved' AND task_id IN (" + task_selection + ")", (*source_args, access.user_id))
+        relation = ("FROM formation_inputs i JOIN candidates target ON target.task_id=i.task_id " if privacy else
+                    "FROM candidate_evidence i JOIN candidates target ON target.candidate_id=i.candidate_id ")
+        relation += "JOIN formation_tasks t ON t.task_id=target.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE " + input_filter + " AND s.user_id=?"
+        enqueue(('memory', mid) for mid in _purge_targets(store, access, relation, (*source_args, access.user_id), reason, privacy=privacy, propagate=False))
 
 
-def _purge_targets(store, access, source_targets, parameters, reason, *, privacy=False, use_mask=None, propagate=True):
+def _invalidate_raw_sources(store, access, sources, reason, *, privacy, permanent=False):
+    outputs = set()
+    for source in sources:
+        outputs.update(store._raw_reader_outputs(access.user_id, source, cross_revision=privacy))
+        if store._known_output(access.user_id, source):
+            outputs.add(SourceSpan(source.namespace, source.record_key, source.revision))
+    _invalidate_outputs(store, access, outputs, reason, privacy=privacy, permanent=permanent)
+
+
+def _purge_targets(store, access, source_targets, parameters, reason, *, privacy=False, use_mask=None, propagate=True, permanent=False):
     """Private fixed-SQL hook: caller already owns the store transaction."""
     db = store._db
     # Clearing one item's body also clears its batch's content-derived replay
@@ -186,11 +232,11 @@ def _purge_targets(store, access, source_targets, parameters, reason, *, privacy
         args = (*parameters, use_mask)
     memory_ids = tuple(row[0] for row in db.execute(selected, args))
     if propagate:
-        _invalidate_memories(store, access, memory_ids, reason, privacy=privacy)
+        _invalidate_memories(store, access, memory_ids, reason, privacy=privacy, permanent=permanent)
     return memory_ids
 
 
-def _invalidate_exclusions(store, access, sources, reason="source_excluded", *, use_mask=None):
+def _invalidate_exclusions(store, access, sources, reason="source_excluded", *, use_mask=None, permanent=False):
     # Every formation input is whole-record. Existing _check_origin excludes a
     # whole input on any matching record exclusion, conservatively across
     # revisions without a Host-authorized position mapping. Do not add exclusions
@@ -199,10 +245,12 @@ def _invalidate_exclusions(store, access, sources, reason="source_excluded", *, 
         # CROSS JOIN keeps candidate lookup behind the indexed source read set;
         # otherwise a pending-state index can pull unrelated work into the scan.
         _purge_targets(store, access, "FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id CROSS JOIN candidates target WHERE target.task_id=i.task_id AND i.namespace=? AND i.record_key=? AND s.user_id=?",
-                     (source.namespace, source.record_key, access.user_id), reason, privacy=True, use_mask=use_mask)
+                     (source.namespace, source.record_key, access.user_id), reason, privacy=True, use_mask=use_mask, permanent=permanent)
+    if use_mask is None:
+        _invalidate_raw_sources(store, access, sources, reason, privacy=True, permanent=permanent)
 
 
-def _invalidate_retirements(store, access, sources):
+def _invalidate_retirements(store, access, sources, *, reason="source_retired"):
     # This is the exact revision/half-open overlap relation of store._overlap.
     # Unlike privacy exclusions, lifecycle retirement follows each item's own
     # support/transition coordinates and never the rest of its formation read set.
@@ -212,7 +260,8 @@ def _invalidate_retirements(store, access, sources):
         store._db.execute("DELETE FROM retrieval_documents WHERE target_kind='source' AND namespace=? AND record_key=? AND revision=? AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=?)",
                           (source.namespace, source.record_key, source.revision, access.user_id))
         _purge_targets(store, access, "FROM candidate_evidence e JOIN candidates target ON target.candidate_id=e.candidate_id JOIN formation_tasks t ON t.task_id=target.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE e.namespace=? AND e.record_key=? AND e.revision=? AND (? IS NULL OR e.start_cp IS NULL OR (e.start_cp<? AND e.end_cp>?)) AND s.user_id=?",
-                     (source.namespace, source.record_key, source.revision, source.start_cp, source.end_cp, source.start_cp, access.user_id), "source_retired")
+                     (source.namespace, source.record_key, source.revision, source.start_cp, source.end_cp, source.start_cp, access.user_id), reason)
+    _invalidate_raw_sources(store, access, sources, reason, privacy=False)
 
 
 def _invalidate_source_change(store, access, old, change):
@@ -221,11 +270,20 @@ def _invalidate_source_change(store, access, old, change):
     privacy = (change.action == "withdraw" or (old is not None and (
         old["formation_allowed"] != int(change.formation_allowed)
         or old["policy_revision"] != change.policy_revision)))
+    ordinary_retired = False
     if privacy:
         _invalidate_exclusions(store, access, (change.source,), "source_withdrawn" if change.action == "withdraw" else "source_policy_changed")
     elif old is not None and (old["revision"] != change.source.revision or old["recorded_at_ms"] != change.recorded_at_ms):
         _invalidate_retirements(store, access, (SourceSpan(change.source.namespace, change.source.record_key, old["revision"]),))
+        ordinary_retired = True
     if old is not None:
+        # Any changed snapshot retires already delivered whole-record reads.
+        # Lookup revocation is privacy for raw readers only, not independent
+        # derived memories formed under a different permission.
+        lookup_revoked = bool(old["lookup_allowed"] and not change.lookup_allowed)
+        if not privacy and (not ordinary_retired or lookup_revoked):
+            _invalidate_raw_sources(store, access, (SourceSpan(change.source.namespace, change.source.record_key, old["revision"]),),
+                "source_lookup_revoked" if lookup_revoked else "source_snapshot_changed", privacy=lookup_revoked)
         removed = old["derived_use_mask"] & ~change.derived_use_mask
         if removed:
             _invalidate_exclusions(store, access, (change.source,), "derived_permission_revoked", use_mask=removed)
@@ -325,8 +383,7 @@ class Candidates:
             # Ordinary sources without recall_uses contribute no parent edges.
             for purpose, bit in (("lookup", 1), ("ordinary", 2)):
                 if use_mask & bit:
-                    parents = self._store.recall_use_dependencies(access, (source,), now_ms=candidate.created_at_ms, purpose=purpose)
-                    self._store._validate_recall_references(access, {ref.memory_id: ref.row_version for ref in parents}, purpose, derived_scope=candidate.scope)
+                    self._maintenance._source_scope(access, row, candidate.scope, purpose=purpose)
 
     def publish_derived(self, access: AccessScope, candidate_id: str, expected_version: int, *,
                         authorization_id: str, expected_generation: int, operation_id: str,
@@ -730,5 +787,5 @@ class Candidates:
                         self._db.execute("INSERT INTO exclusions(user_id,namespace,record_key,revision,start_cp,end_cp) VALUES(?,?,?,?,?,?)", (access.user_id, source.namespace, source.record_key, source.revision, source.start_cp, source.end_cp))
                         self._db.execute("UPDATE store_state SET cleanup_pending=1")
                         self._store._change()
-                _invalidate_exclusions(self._store, access, sources)
+                _invalidate_exclusions(self._store, access, sources, permanent=True)
             return self._store.cleanup()

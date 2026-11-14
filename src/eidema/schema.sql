@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,11);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,12);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -120,6 +120,45 @@ CREATE TABLE IF NOT EXISTS recall_uses (
 );
 CREATE INDEX IF NOT EXISTS recall_uses_memory ON recall_uses(memory_id);
 CREATE INDEX IF NOT EXISTS recall_uses_source ON recall_uses(user_id,namespace,record_key,revision,memory_id);
+
+-- Schema12: a sealed complete output read set. No content or permission copy.
+-- A tombstone survives permission ABA and removal of Memory edges by forget.
+CREATE TABLE IF NOT EXISTS output_bindings (
+    user_id TEXT NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    invalid_reason TEXT,
+    privacy_invalidated INTEGER NOT NULL DEFAULT 0 CHECK(privacy_invalidated IN (0,1)),
+    PRIMARY KEY(user_id,namespace,record_key,revision)
+);
+CREATE TABLE IF NOT EXISTS output_source_reads (
+    user_id TEXT NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    source_namespace TEXT NOT NULL,
+    source_record_key TEXT NOT NULL,
+    source_revision INTEGER NOT NULL,
+    state_version INTEGER NOT NULL,
+    policy_revision TEXT NOT NULL,
+    recorded_at_ms INTEGER,
+    PRIMARY KEY(user_id,namespace,record_key,revision,source_namespace,source_record_key),
+    FOREIGN KEY(user_id,namespace,record_key,revision) REFERENCES output_bindings(user_id,namespace,record_key,revision)
+);
+CREATE INDEX IF NOT EXISTS output_source_reads_source ON output_source_reads(user_id,source_namespace,source_record_key,source_revision);
+CREATE TABLE IF NOT EXISTS output_parent_reads (
+    user_id TEXT NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    parent_namespace TEXT NOT NULL,
+    parent_record_key TEXT NOT NULL,
+    parent_revision INTEGER NOT NULL,
+    PRIMARY KEY(user_id,namespace,record_key,revision,parent_namespace,parent_record_key,parent_revision),
+    FOREIGN KEY(user_id,namespace,record_key,revision) REFERENCES output_bindings(user_id,namespace,record_key,revision)
+);
+CREATE INDEX IF NOT EXISTS output_parent_reads_parent ON output_parent_reads(user_id,parent_namespace,parent_record_key,parent_revision);
 
 -- Schema 3: Host metadata only. Canonical text and candidate bodies never enter
 -- this ledger. Identities belong permanently to one registered source stream.

@@ -1,4 +1,8 @@
-# Committed-source maintenance (local schema 11)
+# Committed-source maintenance (local schema 12)
+
+Schema12 adds [complete declared evidence and actual output reads](evidence-api.md)
+on the same source lifecycle. Historical schema11 planning controls below retain
+their meaning; no production Host integration or model call is added.
 
 This unreleased foundation adds a content-free source ledger and manually driven
 formation tasks to the same SQLite database as M1. Package version remains

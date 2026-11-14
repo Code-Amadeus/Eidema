@@ -1,4 +1,7 @@
-# Source-targeted comparison notes (schema11, local unreleased)
+# Source-targeted comparison notes (schema12, local unreleased)
+
+Schema12's [evidence delivery API](evidence-api.md) expands declared sources and
+tracks actual output reads without changing comparison generation or schema.
 
 Comparisons are statements about two current authorized source fragments. They
 do not establish a shared entity, global current value, completed correction or

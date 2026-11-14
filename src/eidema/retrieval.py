@@ -100,16 +100,7 @@ class Retrieval:
         return RetrievalReference(row["document_key"], row["target_kind"], row["target_version"])
 
     def _source_input(self, access, item):
-        if not isinstance(item, SourceInput):
-            raise MemoryValidationError("invalid_source_input")
-        _integer(item.state_version, "state_version", 1)
-        _identity(item.policy_revision)
-        if item.recorded_at_ms is not None:
-            _integer(item.recorded_at_ms, "recorded_at_ms")
-        row = self._maintenance._lookup_row(access, item.source)
-        if (row["state_version"], row["policy_revision"], row["recorded_at_ms"]) != (item.state_version, item.policy_revision, item.recorded_at_ms):
-            raise MemoryConflict("stale_source_input")
-        return row
+        return self._maintenance._lookup_input(access, item)
 
     def materialize_source(self, access: AccessScope, item: SourceInput, text: str) -> RetrievalReference:
         """Cache one complete Host original; exact fixed-version replay is free."""

@@ -44,6 +44,15 @@ class SourceSpan:
 
 
 @dataclass(frozen=True)
+class SourceContent:
+    """A complete canonical record returned by the trusted Host Reader."""
+    source: SourceSpan
+    text: str
+    speaker_role: str = "unknown"
+    speaker_ref: str | None = None
+
+
+@dataclass(frozen=True)
 class SourceRetirement:
     source: SourceSpan
     reason: str

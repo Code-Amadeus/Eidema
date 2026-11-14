@@ -1,4 +1,7 @@
-# Bounded sourced cold comparisons (schema11, local unreleased)
+# Bounded sourced cold comparisons (schema12, local unreleased)
+
+Schema12 adds [complete evidence delivery and output reads](evidence-api.md);
+the cold executor's wire and scheduling/formation behavior stay unchanged.
 
 `ColdReflectionExecutor` produces one finite batch of the existing comparison
 records from Host-selected cross-time inputs. It reuses ComparisonExecutor's

@@ -20,12 +20,19 @@ missing or loading local embeddings are reported as degraded coverage.
 
 The first version focuses on **memory**. Host applications continue to use their existing persona settings and response models. Relationship modeling, learned interaction habits, and automatic persona evolution are future work.
 
+**Local evidence-delivery foundation (schema12, not deployed).** Complete source
+records, Host-rendered UTC record time and atomic raw-source/Memory/output read
+sets now share the existing lifecycle. Parent verification passed 872 tests;
+this is mechanical qualification, not semantic adoption or reply accuracy.
+See the [Evidence API](docs/evidence-api.md) and [implementation review (中文)](docs/progress/2026-11-14-evidence-delivery.md).
+
 ## V1 scope
 
 - Cross-session recall with identifiable sources and explicit access scope.
 - User-directed remembering, inspection, correction, and forgetting.
 - Bounded, restartable background embedding indexing; automatic memory formation
-  and consolidation remain deferred.
+  and consolidation remain disabled in production; isolated formation and lifecycle
+  foundations are documented separately from semantic qualification.
 - Invalidation of changed or forgotten memory versions, their indexes and known output dependencies, with Host checks on in-flight work.
 - Integration with host-owned identity, permissions, and authoritative state.
 
@@ -37,6 +44,7 @@ Deleting a chat retains explicitly saved memories through minimal save receipts,
 
 ## Design documents
 
+- [Evidence delivery and time ownership (中文, 2026-11-14)](docs/design/v1-evidence-delivery-and-time.md) — exact quote anchors versus complete authorized evidence, Host clocks versus reported event time, and worked P4 successes/failures. Local mechanical implementation is verified; neither P4 arm qualified for automatic adoption.
 - [V1 memory responsibilities and boundaries (中文)](docs/design/v1-memory-boundaries.md) — agreed product scope, ownership, lifecycle, acceptance journeys, and open design questions.
 - [Persistent-agent scheduling boundaries (中文)](docs/design/persistent-agent-scheduling.md) — future host-owned scheduling, durable work, and its separation from memory maintenance.
 - [V1 data and runtime proposal (中文)](docs/design/v1-data-runtime-proposal.md) — local Amadeus deployment, retrieval baseline, background costs, and the reasoning for Python + SQLite.

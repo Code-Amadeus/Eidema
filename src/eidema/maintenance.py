@@ -295,9 +295,12 @@ class Maintenance:
                 AND m.user_id=s.user_id AND m.retention='explicit' AND m.state IN ('superseded','retracted'))
             AND NOT EXISTS (SELECT 1 FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id
                 WHERE u.user_id=s.user_id AND u.namespace=q.namespace AND u.record_key=q.record_key
-                AND u.revision=q.revision AND (m.state IN ('superseded','retracted') OR m.invalid_reason IS NOT NULL))"""
+                AND u.revision=q.revision AND (m.state IN ('superseded','retracted') OR m.invalid_reason IS NOT NULL))
+            AND NOT EXISTS (SELECT 1 FROM output_bindings b WHERE b.user_id=s.user_id
+                AND b.namespace=q.namespace AND b.record_key=q.record_key AND b.revision=q.revision
+                AND b.invalid_reason IS NOT NULL)"""
 
-    def _lookup_row(self, access, source, stream_id=None):
+    def _lookup_row(self, access, source, stream_id=None, *, check_parents=True):
         _validate_source(source)
         if source is None or source.start_cp is not None:
             raise MemoryValidationError("whole_source_required")
@@ -316,9 +319,18 @@ class Maintenance:
         try:
             stream = self._source_stream(access, row["stream_id"])
             scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
-            self._source_scope(access, row, scope, purpose="lookup")
+            if check_parents:
+                self._source_scope(access, row, scope, purpose="lookup")
         except (MemoryValidationError, MemoryConflict, MemoryNotFound):
             raise MemoryNotFound("lookup_source_not_found") from None
+        return row
+
+    def _lookup_input(self, access, item, *, check_parents=True, stream_id=None):
+        """One exact raw snapshot validator, shared by delivery and caches."""
+        _validate_input(item)
+        row = self._lookup_row(access, item.source, stream_id, check_parents=check_parents)
+        if (row["state_version"], row["policy_revision"], row["recorded_at_ms"]) != (item.state_version, item.policy_revision, item.recorded_at_ms):
+            raise MemoryConflict("stale_source_input")
         return row
 
     def lookup_input(self, access: AccessScope, stream_id: str, source: SourceSpan) -> SourceInput:
@@ -338,9 +350,8 @@ class Maintenance:
         stream = self._source_stream(access, row["stream_id"])
         if scope is not None and not self._store._scope_contains(stream, scope):
             raise MemoryValidationError("source_scope_expansion")
-        parents = dict(self._db.execute("SELECT memory_id,row_version FROM recall_uses WHERE user_id=? AND namespace=? AND record_key=? AND revision=?",
-                                       (stream["user_id"], row["namespace"], row["record_key"], row["revision"])))
-        self._store._validate_recall_references(access, parents, purpose, derived_scope=scope, require_current=current_parents)
+        self._store._output_dependencies(access, (SourceSpan(row["namespace"], row["record_key"], row["revision"]),),
+            purpose, owner=stream["user_id"], derived_scope=scope, require_current=current_parents)
 
     def _source_stream(self, access, stream_id):
         if access is not None:
@@ -363,7 +374,7 @@ class Maintenance:
                     # above, under the same Store lock/transaction ownership.
                     # No callback intervenes: only this added purpose gate can
                     # now report stale_memory_version. Other errors stay errors.
-                    if str(error) != "stale_memory_version":
+                    if str(error) not in ("stale_memory_version", "raw_read_set_lookup_only"):
                         raise
                     return False
         return True

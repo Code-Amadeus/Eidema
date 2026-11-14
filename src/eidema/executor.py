@@ -11,17 +11,9 @@ from typing import Literal, Mapping, Sequence
 
 from .candidates import Candidates, CandidateDraft, CandidateReference, EvidenceQuote, _KINDS
 from .maintenance import Maintenance, SourceInput, Usage, Attempt, BudgetStatus, _integer, _usage, _target_use_mask
-from .models import AccessScope, SourceSpan, RecallReference, MemoryConflict, MemoryNotFound, MemoryValidationError
+from .models import AccessScope, SourceSpan, SourceContent, RecallReference, MemoryConflict, MemoryNotFound, MemoryValidationError
 from .retrieval import Retrieval, RetrievalReference
 from .sources import _validate_source
-
-
-@dataclass(frozen=True)
-class SourceContent:
-    source: SourceSpan
-    text: str
-    speaker_role: str = "unknown"
-    speaker_ref: str | None = None
 
 
 @dataclass(frozen=True)

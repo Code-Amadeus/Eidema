@@ -24,8 +24,11 @@ from .executor import (
     ProviderResult, AdoptionDecision, StepReport, parse_formation_v2,
 )
 from .comparisons import Comparisons, ComparisonView, ComparisonResult, ComparisonExecutor, ColdReflectionExecutor, parse_comparison_v1
+from .evidence import (EvidenceDelivery, EvidenceLimits, EvidenceGroup, EvidenceResult,
+                       OutputReadSet, RecordedTime, format_recorded_time)
 
 __all__ = [
+    "EvidenceDelivery", "EvidenceLimits", "EvidenceGroup", "EvidenceResult", "OutputReadSet", "RecordedTime", "format_recorded_time",
     "Comparisons", "ComparisonDraft", "Comparison", "ComparisonView", "ComparisonResult", "ComparisonExecutor", "ColdReflectionExecutor", "parse_comparison_v1",
     "FormationExecutor", "ExecutorLimits", "SourceContent", "FormationSource", "PreparedCall",
     "ProviderResult", "AdoptionDecision", "StepReport", "parse_formation_v2",
