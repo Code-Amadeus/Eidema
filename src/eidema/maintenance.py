@@ -460,6 +460,23 @@ class Maintenance:
             self._stream(access, stream_id)
             return tuple(self._task(row) for row in self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND pipeline_version=? ORDER BY rowid DESC LIMIT ?", (stream_id, pipeline_version, limit)))
 
+    def list_resolved_tasks(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
+                            after_position: int = 0, limit: int = 100) -> tuple[FormationTask, ...]:
+        """Page terminal intervals in immutable strictly increasing cursor order.
+
+        Done and abandoned intervals are both resolved, not equally successful.
+        The last cursor_after is the next after_position; no bodies are opened.
+        """
+        _identity(pipeline_version)
+        _integer(after_position, "after_position")
+        _integer(limit, "task_limit", 1, 1000)
+        with self._store._lock:
+            self._store._check()
+            self._stream(access, stream_id)
+            rows = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND pipeline_version=? AND state IN ('done','abandoned') AND cursor_after>? ORDER BY cursor_after LIMIT ?",
+                                    (stream_id, pipeline_version, after_position, limit))
+            return tuple(self._task(row) for row in rows)
+
     def list_abandoned_tasks(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
                              after_task_id: str | None = None, limit: int = 100) -> tuple[FormationTask, ...]:
         """Page formation coverage gaps; the last task ID is the next cursor.

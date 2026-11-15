@@ -219,6 +219,7 @@ CREATE TABLE IF NOT EXISTS formation_tasks (
     target_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(target_use_mask BETWEEN 0 AND 3)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS formation_one_active ON formation_tasks(stream_id,work_class) WHERE state NOT IN ('done','stale','abandoned');
+CREATE INDEX IF NOT EXISTS formation_resolved_ranges ON formation_tasks(stream_id,pipeline_version,cursor_after) WHERE state IN ('done','abandoned');
 CREATE INDEX IF NOT EXISTS formation_abandoned_ranges ON formation_tasks(stream_id,pipeline_version,cursor_before,cursor_after,task_id) WHERE state='abandoned';
 CREATE TABLE IF NOT EXISTS formation_inputs (
     task_id TEXT NOT NULL REFERENCES formation_tasks(task_id),
