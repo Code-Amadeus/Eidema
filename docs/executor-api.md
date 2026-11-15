@@ -1,4 +1,11 @@
-# Bounded formation executor (local unreleased schema 12)
+# Bounded formation executor (local unreleased schema 13)
+
+Schema13 adds explicit failed-task closure and optional
+[Host durable delivery](source-delivery-api.md). The executor never abandons a
+task implicitly. `resume` reports an abandoned task as `stage="abandoned"`,
+`code="formation_coverage_gap"`; permitted existing raw projections may still
+be indexed without source reading, generation or adoption. Attempt accounting
+and the unresolved/successful coverage distinction remain visible.
 
 Schema12's [evidence delivery API](evidence-api.md) is an explicitly selected Host
 consumer. It does not change this executor's wire, prompts or model behavior.
@@ -287,12 +294,18 @@ attempts stale, without moving the cursor. The Host can then prepare smaller
 bounded source batches. Any attempted/charged task is refused; this is not a
 quota reset. A single oversized source requires a different Host-approved
 projection/configuration and is never silently truncated or skipped. Exhausted
-failed tasks remain visible with original backlog/lookup paths. Broader manual
-unblocking/pipeline migration is deferred.
+failed tasks remain visible with original backlog/lookup paths. The Host may
+explicitly close failed/truncated/recovered-unknown work with
+[`Maintenance.abandon_task`](maintenance-api.md#explicit-failed-task-closure-schema13),
+preserving a discoverable formation coverage gap while advancing terminally
+handled progress. This does not refresh attempts, refund budget/cold quota or
+make late results publishable. Pipeline migration remains separate work.
 
 Schema10 introduced the two cold task/attempt controls and per-class active index.
 Schema11 added only the frozen prospective task-use mask; schema12 adds the
 separate complete-evidence and output-read lifecycle seam described above;
+schema13 adds the abandoned terminal state, bounded gap discovery and optional
+metadata-only Host outbox;
 package0.1.3/dependencies, production chat switches and paused experiments remain
 unchanged. Synthetic transport/selector/vector tests prove
 mechanical routing, not model quality, accuracy/recall or complete warm/cold MVP.

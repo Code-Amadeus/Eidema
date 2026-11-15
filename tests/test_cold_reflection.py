@@ -479,7 +479,7 @@ def test_schema9_migration_preserves_comparison_content_indexes_fees_and_warm_de
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=="store_state": data[1]=12
+                    if name=="store_state": data[1]=13
                     if name=="formation_tasks":
                         if data[5]=="reserved": data[5]="unknown"
                         data.append("warm")

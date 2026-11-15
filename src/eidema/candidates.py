@@ -196,7 +196,7 @@ def _invalidate_graph(store, access, memory_ids, outputs, reason, *, privacy, pe
         db.execute("DELETE FROM retrieval_documents WHERE target_kind='source' AND " + source_filter + " AND stream_id IN (SELECT stream_id FROM source_streams WHERE user_id=?)", (*source_args, access.user_id))
         input_filter = "i.namespace=? AND i.record_key=?" + ("" if permanent else " AND i.revision=?")
         task_selection = "SELECT i.task_id FROM formation_inputs i JOIN formation_tasks t ON t.task_id=i.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE " + input_filter + " AND s.user_id=?"
-        db.execute("UPDATE formation_tasks SET state='stale' WHERE state NOT IN ('done','stale') AND task_id IN (" + task_selection + ")", (*source_args, access.user_id))
+        db.execute("UPDATE formation_tasks SET state='stale' WHERE state NOT IN ('done','stale','abandoned') AND task_id IN (" + task_selection + ")", (*source_args, access.user_id))
         db.execute("UPDATE formation_attempts SET outcome='stale' WHERE outcome='reserved' AND task_id IN (" + task_selection + ")", (*source_args, access.user_id))
         relation = ("FROM formation_inputs i JOIN candidates target ON target.task_id=i.task_id " if privacy else
                     "FROM candidate_evidence i JOIN candidates target ON target.candidate_id=i.candidate_id ")
@@ -582,7 +582,7 @@ class Candidates:
                 if not valid:
                     if attempt["outcome"] == "reserved":
                         self._db.execute("UPDATE formation_attempts SET outcome='stale' WHERE attempt_id=?", (attempt_id,))
-                        if task.state not in ("done", "stale"):
+                        if task.state not in ("done", "stale", "abandoned"):
                             self._db.execute("UPDATE formation_tasks SET state='stale' WHERE task_id=?", (task.task_id,))
                     return self._receipt(access, attempt_id, "stale", False)
                 self._db.execute("INSERT INTO candidate_submissions(attempt_id,fingerprint) VALUES(?,?)", (attempt_id, fingerprint))

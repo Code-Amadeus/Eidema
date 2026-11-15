@@ -403,10 +403,10 @@ def test_real_schema11_migration_rollback_reopen_and_legacy_set_sealing(tmp_path
         monkeypatch.setattr(module,'files',real_files)
     for _ in range(2):
         with MemoryStore(path) as store:
-            assert store._db.execute('SELECT schema_version FROM store_state').fetchone()[0]==12
+            assert store._db.execute('SELECT schema_version FROM store_state').fetchone()[0]==13
             assert not store._db.execute('PRAGMA foreign_key_check').fetchall()
             for table,rows in before.items():
-                expected=[(1,12,*rows[0][2:])] if table=='store_state' else rows
+                expected=[(1,13,*rows[0][2:])] if table=='store_state' else rows
                 assert [tuple(r) for r in store._db.execute('SELECT * FROM '+table)]==expected
             assert store.recall_use_dependencies(A,[output],now_ms=102)==(memory,)
             source_input=Maintenance(store).lookup_input(A,'stream',source)

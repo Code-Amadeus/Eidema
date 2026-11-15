@@ -1,4 +1,9 @@
-# Committed-source maintenance (local schema 12)
+# Committed-source maintenance (local schema 13)
+
+Schema13 adds optional [durable Host source delivery](source-delivery-api.md) and
+explicit terminal failure resolution below. `processed_position` now means
+terminally handled, including `abandoned`; inspect abandoned task intervals
+before claiming successful formation coverage. No production Host is connected.
 
 Schema12 adds [complete declared evidence and actual output reads](evidence-api.md)
 on the same source lifecycle. Historical schema11 planning controls below retain
@@ -61,8 +66,10 @@ readability and do not remove independently saved explicit memories.
 
 `formation_allowed` is eligibility only. It grants no cloud transfer, resource,
 recipient or purpose permission. This queue never performs external calls.
-The Host still owns a durable outbox/reconciliation mechanism: the ledger can
-replay and acknowledge delivered events, not guarantee delivery of unsent ones.
+The Host still owns atomic source commits and delivery. The optional
+`SourceOutbox` helper can journal these events in a caller-owned SQLite
+transaction; the receiver ledger alone cannot deliver unsent events. Current
+Amadeus JSON Session snapshots are not this durable commit seam.
 
 `SourceChange.lookup_allowed=False` is appended after `recorded_at_ms`. It is an
 independent Host lookup permission, never inferred from formation eligibility;
@@ -306,7 +313,65 @@ done, and exhausted tasks remain observable. Facade reconstruction on a live
 store does not imply a restart. Closing without a reported result likewise leaves
 uncertain external execution; the next owner conservatively recovers it.
 
+### Explicit failed-task closure (schema13)
+
+```python
+gap = maintenance.abandon_task(
+    access, task.task_id, expected_attempt_id=attempt.attempt_id,
+)
+page = maintenance.list_abandoned_tasks(
+    access, "committed-chat", "formation-v1", limit=100,
+)
+# Page through the entire ledger; do not stop at list_tasks' latest 100.
+if page:
+    next_page = maintenance.list_abandoned_tasks(
+        access, "committed-chat", "formation-v1",
+        after_task_id=page[-1].task_id, limit=100,
+    )
+```
+
+Only the owning access scope may explicitly abandon a failed, truncated or
+recovered-unknown task, naming its exact current attempt at the unresolved
+cursor. Reserved/in-flight, unattempted pending, stale and done tasks cannot be
+abandoned. `release_unattempted` remains the unattempted replan API. Error,
+timeout, prepare, facade reconstruction and reopen never abandon work implicitly.
+Unknown remote execution remains unknown; closure does not retry the call.
+
+One transaction marks the task `abandoned`, advances the resolved cursor and
+records its incremental input state watermarks through the same seam used by
+successful completion. Context inputs do not consume another stream's events.
+No candidates or successful completion are invented. The existing task's
+`(cursor_before, cursor_after]` interval, frozen inputs and abandoned state are
+the observable formation coverage gap; there is no second gap ledger.
+
+`processed_position` means terminally handled, not fully successful formation.
+Later independent deltas can prepare normally, while the identical source state
+at a later feed position cannot gain fresh attempts. Genuine new revisions or
+policy changes use existing validity rules. Renaming a pipeline to evade quota
+is not a recovery procedure.
+
+Attempt IDs, outcomes, reservations, actual usage, attempt counts and cold
+rolling quota anchors remain intact. Exact repeated closure is idempotent,
+including after reopen or later cursor progress. Late usage still settles;
+late body/no-candidate completion cannot publish, advance, reopen or relabel an
+abandoned task. Later source invalidation preserves the abandoned history.
+
+`list_abandoned_tasks(access, stream_id, pipeline_version, after_task_id=None,
+limit=100)` returns up to 1000 tasks in stable ascending
+`(cursor_before, cursor_after, task_id)` order. Pass the last returned task ID
+as the next cursor until the page is empty. The cursor must be an abandoned
+task owned by this exact stream/pipeline and accessible scope. Pagination
+survives reopen and SQLite cleanup and can discover gaps beyond the latest 100
+tasks. `list_tasks` keeps its existing recent-work behavior.
+
 ## Database boundary
+
+Schema13 widens only the task terminal-state CHECK and active-task index, and
+adds an index for abandoned-range discovery. Existing schema3–12 task tables
+are rebuilt inside the existing atomic migration with stable IDs/row order and
+unchanged child foreign keys. All supported historical migrations remain
+checked; failed migration rolls back schema/data and restores temporary FK
+settings. No real memory database was opened or migrated for this slice.
 
 Schema 3 transactionally adds `source_streams`, `source_states`, `source_changes`,
 `formation_cursors`, `formation_tasks`, `formation_inputs`,
@@ -319,8 +384,9 @@ reserved usage have separate columns; unknown actual usage is NULL.
 Existing M1 data, forget exclusions, operation idempotency and output dependencies
 retain their existing ownership and semantics. This module introduces no second
 database, owner lock, lease, model pass, credential read, network request or
-production switch. Its tables retain metadata history; metadata compaction and
-manual unblocking of exhausted unchanged tasks are deferred.
+production switch. Its tables retain metadata history; metadata compaction is
+deferred. Exhausted failed/truncated/unknown tasks can now be explicitly closed
+as abandoned coverage gaps using `abandon_task`, preserving their accounting.
 
 Schema 4 adds the isolated pending-candidate tables and extends attempt outcomes
 with `candidates`; it preserves existing empty completion and accounting. Source

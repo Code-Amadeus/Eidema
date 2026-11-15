@@ -421,6 +421,8 @@ class FormationExecutor:
         task = self.maintenance.task(access, task_id)
         attempt = self.maintenance.current_attempt(access, task_id)
         report = replace(report, task_id=task_id, attempt=attempt)
+        if task.state == "abandoned":
+            return self._raw_work(access, task, replace(report, stage="abandoned", code="formation_coverage_gap"))
         if task.state != "done":
             return self._raw_work(access, task, replace(report, stage="replayed", code=attempt.outcome if attempt else task.state))
         if attempt is None or attempt.outcome == "no_candidates":

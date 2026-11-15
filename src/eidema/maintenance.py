@@ -46,6 +46,40 @@ class SourceChange:
     derived_use_mask: int = 0
 
 
+def _change_batch(changes):
+    """The same metadata contract at the Host journal and receiver boundary."""
+    if not isinstance(changes, (list, tuple)) or len(changes) > _MAX_BATCH:
+        raise MemoryValidationError("invalid_change_batch")
+    changes = tuple(changes)
+    previous = None
+    for change in changes:
+        if not isinstance(change, SourceChange):
+            raise MemoryValidationError("invalid_source_change")
+        _integer(change.position, "position", 1)
+        _validate_source(change.source)
+        if change.source is None or change.source.start_cp is not None:
+            raise MemoryValidationError("whole_source_required")
+        _integer(change.source.revision, "source_revision", 1)
+        if (change.action not in ("upsert", "withdraw") or not isinstance(change.formation_allowed, bool)
+                or not isinstance(change.lookup_allowed, bool)):
+            raise MemoryValidationError("invalid_source_change")
+        _integer(change.derived_use_mask, "derived_use_mask", 0, 3)
+        _identity(change.policy_revision)
+        if change.recorded_at_ms is not None:
+            _integer(change.recorded_at_ms, "recorded_at_ms")
+        if previous is not None and change.position != previous + 1:
+            raise MemoryConflict("feed_gap_or_order")
+        previous = change.position
+    return changes
+
+
+def _change_metadata(change):
+    source = change.source
+    return (source.namespace, source.record_key, source.revision, change.action,
+            int(change.formation_allowed), change.policy_revision, change.recorded_at_ms,
+            int(change.lookup_allowed), change.derived_use_mask)
+
+
 @dataclass(frozen=True)
 class SourceInput:
     source: SourceSpan
@@ -215,38 +249,14 @@ class Maintenance:
 
     def append_changes(self, access: AccessScope, stream_id: str, changes: Sequence[SourceChange]) -> int:
         """Atomically accept a bounded continuous prefix; exact replay is free."""
-        if not isinstance(changes, (list, tuple)):
-            raise MemoryValidationError("invalid_change_batch")
-        changes = tuple(changes)
-        if len(changes) > _MAX_BATCH:
-            raise MemoryValidationError("invalid_change_batch")
-        previous = None
-        for change in changes:
-            if not isinstance(change, SourceChange):
-                raise MemoryValidationError("invalid_source_change")
-            _integer(change.position, "position", 1)
-            _validate_source(change.source)
-            if change.source is None or change.source.start_cp is not None:
-                raise MemoryValidationError("whole_source_required")
-            _integer(change.source.revision, "source_revision", 1)
-            if (change.action not in ("upsert", "withdraw") or not isinstance(change.formation_allowed, bool)
-                    or not isinstance(change.lookup_allowed, bool)):
-                raise MemoryValidationError("invalid_source_change")
-            _integer(change.derived_use_mask, "derived_use_mask", 0, 3)
-            _identity(change.policy_revision)
-            if change.recorded_at_ms is not None:
-                _integer(change.recorded_at_ms, "recorded_at_ms")
-            if previous is not None and change.position != previous + 1:
-                raise MemoryConflict("feed_gap_or_order")
-            previous = change.position
+        changes = _change_batch(changes)
         with self._store._lock:
             self._store._check()
             with self._store._transaction():
                 received = self._stream(access, stream_id)["received_position"]
                 for change in changes:
                     source = change.source
-                    metadata = (source.namespace, source.record_key, source.revision, change.action,
-                                int(change.formation_allowed), change.policy_revision, change.recorded_at_ms, int(change.lookup_allowed), change.derived_use_mask)
+                    metadata = _change_metadata(change)
                     if change.position <= received:
                         replay = self._db.execute("SELECT namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,lookup_allowed,derived_use_mask FROM source_changes WHERE stream_id=? AND position=?", (stream_id, change.position)).fetchone()
                         if replay is None or tuple(replay) != metadata:
@@ -450,6 +460,54 @@ class Maintenance:
             self._stream(access, stream_id)
             return tuple(self._task(row) for row in self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND pipeline_version=? ORDER BY rowid DESC LIMIT ?", (stream_id, pipeline_version, limit)))
 
+    def list_abandoned_tasks(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
+                             after_task_id: str | None = None, limit: int = 100) -> tuple[FormationTask, ...]:
+        """Page formation coverage gaps; the last task ID is the next cursor.
+
+        Ordering uses immutable interval/identity, independent of SQLite rowids
+        and cleanup. A cursor must belong to this exact abandoned ledger.
+        """
+        _identity(pipeline_version)
+        _integer(limit, "task_limit", 1, 1000)
+        with self._store._lock:
+            self._store._check()
+            self._stream(access, stream_id)
+            where, params = "", ()
+            if after_task_id is not None:
+                row = self._task_row(access, after_task_id)
+                if (row["stream_id"], row["pipeline_version"], row["state"]) != (stream_id, pipeline_version, "abandoned"):
+                    raise MemoryConflict("abandoned_cursor_conflict")
+                where = " AND (cursor_before,cursor_after,task_id)>(?,?,?)"
+                params = (row["cursor_before"], row["cursor_after"], after_task_id)
+            rows = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND pipeline_version=? AND state='abandoned'"
+                                    + where + " ORDER BY cursor_before,cursor_after,task_id LIMIT ?",
+                                    (stream_id, pipeline_version, *params, limit))
+            return tuple(self._task(row) for row in rows)
+
+    def abandon_task(self, access: AccessScope, task_id: str, *, expected_attempt_id: str) -> FormationTask:
+        """Explicitly resolve an unsuccessful task, preserving its coverage gap.
+
+        This neither refunds accounting nor changes the attempt's known/unknown
+        outcome. It cannot cancel in-flight work or retry an external call.
+        """
+        _identity(expected_attempt_id)
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                row = self._task_row(access, task_id)
+                task = self._task(row)
+                if row["current_attempt_id"] != expected_attempt_id:
+                    raise MemoryConflict("task_attempt_conflict")
+                if task.state == "abandoned":
+                    return task
+                if task.state not in ("failed", "truncated", "unknown"):
+                    raise MemoryConflict("task_not_abandonable")
+                attempt = self._attempt_row(access, expected_attempt_id)
+                if attempt["outcome"] != task.state:
+                    raise MemoryConflict("task_attempt_conflict")
+                self._advance(task, terminal_state="abandoned")
+                return self._task(self._task_row(access, task_id))
+
     def release_unattempted(self, access: AccessScope, task_id: str) -> None:
         """Explicitly replan only work that has never consumed an attempt."""
         with self._store._lock:
@@ -537,7 +595,7 @@ class Maintenance:
                 if bound is not None and requested_mask is not None and bound["target_use_mask"] != requested_mask:
                     raise MemoryConflict("task_target_uses_conflict")
                 target_mask = bound["target_use_mask"] if bound is not None else (requested_mask or 0)
-                old = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND work_class=? AND state NOT IN ('done','stale')", (stream_id, work_class)).fetchone()
+                old = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND work_class=? AND state NOT IN ('done','stale','abandoned')", (stream_id, work_class)).fetchone()
                 if old is not None:
                     task = self._task(old)
                     if self._current(access, task):
@@ -555,7 +613,7 @@ class Maintenance:
                     # A source/known-output change may already have marked the
                     # previous task stale. Omission still means its frozen set,
                     # never an implicit plan that silently drops those inputs.
-                    previous = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND pipeline_version=? AND cursor_before=? AND state<>'done' ORDER BY rowid DESC LIMIT 1", (stream_id, pipeline_version, before)).fetchone()
+                    previous = self._db.execute("SELECT * FROM formation_tasks WHERE stream_id=? AND pipeline_version=? AND cursor_before=? AND state NOT IN ('done','abandoned') ORDER BY rowid DESC LIMIT 1", (stream_id, pipeline_version, before)).fetchone()
                     if previous is not None:
                         frozen = self._task(previous)
                         context_inputs = tuple(item for item, role in zip(frozen.inputs, frozen.input_roles) if role == "context")
@@ -616,9 +674,9 @@ class Maintenance:
                     self._advance(self._task(row))
                 return self._task(row)
 
-    def _advance(self, task):
-        # Private owning-layer seam: a future candidate writer must call this
-        # inside its candidate/support/index transaction, never via a callback.
+    def _advance(self, task, *, terminal_state="done"):
+        # Resolve cursor and same-state watermarks in the owning transaction.
+        # Abandoned work has been handled, but is not successful formation.
         if self._cursor(task.stream_id, task.pipeline_version) != task.cursor_before:
             raise MemoryConflict("stale_cursor")
         self._db.execute("INSERT INTO formation_cursors(stream_id,pipeline_version,position) VALUES(?,?,?) ON CONFLICT(stream_id,pipeline_version) DO UPDATE SET position=excluded.position", (task.stream_id, task.pipeline_version, task.cursor_after))
@@ -626,7 +684,7 @@ class Maintenance:
             if role != "incremental":
                 continue
             self._db.execute("INSERT INTO formation_processed_sources(stream_id,pipeline_version,namespace,record_key,state_version) VALUES(?,?,?,?,?) ON CONFLICT(stream_id,pipeline_version,namespace,record_key) DO UPDATE SET state_version=excluded.state_version", (task.stream_id, task.pipeline_version, item.source.namespace, item.source.record_key, item.state_version))
-        self._db.execute("UPDATE formation_tasks SET state='done' WHERE task_id=?", (task.task_id,))
+        self._db.execute("UPDATE formation_tasks SET state=? WHERE task_id=?", (terminal_state, task.task_id))
 
     def configure_budget(self, window: BudgetWindow) -> BudgetStatus:
         if not isinstance(window, BudgetWindow):
@@ -852,6 +910,6 @@ class Maintenance:
                 self._db.execute("UPDATE formation_attempts SET outcome=? WHERE attempt_id=?", ("no_candidates" if valid else "stale", attempt_id))
                 if valid:
                     self._advance(task)
-                elif task.state not in ("done", "stale"):
+                elif task.state not in ("done", "stale", "abandoned"):
                     self._db.execute("UPDATE formation_tasks SET state='stale' WHERE task_id=?", (task.task_id,))
                 return self._result(access, attempt_id, valid, False)

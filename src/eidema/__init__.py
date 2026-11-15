@@ -12,6 +12,7 @@ from .maintenance import (
     Maintenance, SourceChange, SourceInput, StreamProgress, FormationTask,
     Usage, BudgetWindow, BudgetStatus, ColdStatus, Attempt, AttemptReservation, AttemptResult,
 )
+from .delivery import SourceOutbox, SourceDelivery
 from .candidates import (
     Candidates, CandidateDraft, EvidenceQuote, CandidateEvidence, ComparisonDraft, Comparison,
     Candidate, CandidateReference, CandidateCommitResult, DerivedAuthorization,
@@ -28,6 +29,7 @@ from .evidence import (EvidenceDelivery, EvidenceLimits, EvidenceGroup, Evidence
                        OutputReadSet, RecordedTime, format_recorded_time)
 
 __all__ = [
+    "SourceOutbox", "SourceDelivery",
     "EvidenceDelivery", "EvidenceLimits", "EvidenceGroup", "EvidenceResult", "OutputReadSet", "RecordedTime", "format_recorded_time",
     "Comparisons", "ComparisonDraft", "Comparison", "ComparisonView", "ComparisonResult", "ComparisonExecutor", "ColdReflectionExecutor", "parse_comparison_v1",
     "FormationExecutor", "ExecutorLimits", "SourceContent", "FormationSource", "PreparedCall",

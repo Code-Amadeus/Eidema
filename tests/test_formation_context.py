@@ -641,7 +641,7 @@ def test_schema7_migration_roles_and_existing_pending_reserved_done_unknown(tmp_
     for _ in range(2):
         with MemoryStore(path) as store:
             m = Maintenance(store)
-            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 12
+            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 13
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             for state in ("pending", "reserved", "done", "unknown"):
                 task = m.task(A, state)
