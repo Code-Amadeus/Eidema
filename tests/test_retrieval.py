@@ -724,7 +724,7 @@ def test_real_schema4_migration_preserves_graph_budgets_bodies_versions_and_defa
     path = tmp_path / "schema4.sqlite"
     before = schema4_database(path)
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 13
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 14
         for table, rows in before.items():
             expected = [(*row, 0, 0) for row in rows] if table in ("source_states", "source_changes") else [(*row, "explicit", None, 3, None, None) for row in rows] if table == "memories" else rows
             if table == "formation_inputs": expected = [(*row, "incremental") for row in expected]
@@ -773,7 +773,7 @@ def test_real_historical_migration_fault_is_atomic(tmp_path, monkeypatch, versio
         assert not db.execute("PRAGMA foreign_key_check").fetchall()
     monkeypatch.setattr(module, "files", real_files)
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 13
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 14
         assert not store._db.execute("SELECT 1 FROM source_states WHERE lookup_allowed<>0").fetchone()
         assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
 

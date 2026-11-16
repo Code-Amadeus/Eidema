@@ -226,12 +226,12 @@ def test_real_schema1_preserves_current_tables_and_rejects_future_schema(tmp_pat
         store.register_recall_use(old_access, store.recall(old_access, "synthetic", now_ms=2).candidates,
                                   source=SourceSpan("synthetic-host", "answer", 1), now_ms=2)
     with sqlite3.connect(db) as connection:
-        connection.execute("UPDATE store_state SET schema_version=14")
+        connection.execute("UPDATE store_state SET schema_version=15")
         connection.execute("DROP TABLE recall_uses")
     with pytest.raises(MemoryValidationError, match="unsupported_schema"):
         MemoryStore(db)
     with sqlite3.connect(db) as connection:
-        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 14
+        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 15
         assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name='recall_uses'").fetchone()
 
 

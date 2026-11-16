@@ -488,7 +488,7 @@ def test_schema10_migration_preserves_cold_dispatch_content_indexes_and_default_
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=='store_state':data[1]=13
+                    if name=='store_state':data[1]=14
                     if name=='formation_tasks':
                         if data[5]=='reserved':data[5]='unknown'
                         data.append(0)

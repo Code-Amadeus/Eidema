@@ -256,7 +256,8 @@ class PersistentHost:
             self.synchronize()
             reads = result.read_set
             self.store.capture_read_set(access, memories=reads.memories,
-                sources=reads.sources, outputs=reads.outputs, now_ms=now_ms)
+                sources=reads.sources, outputs=reads.outputs, candidates=reads.candidates,
+                review_pending=review_pending, now_ms=now_ms)
             return result
 
     def remember(self, stream_id, **options):
@@ -276,6 +277,7 @@ class PersistentHost:
             return self.store.forget(self._session(stream_id).access, target_id, expected_version, **options)
 
     def record_output(self, stream_id, key, text, reads, *, now_ms,
+                      review_pending=False,
                       formation_allowed=False, lookup_allowed=False, derived_use_mask=1,
                       speaker_role="assistant",
                       **source_options):
@@ -289,7 +291,7 @@ class PersistentHost:
             old = self.db.execute("SELECT revision FROM host_records WHERE stream_id=? AND record_key=?", (stream_id, key)).fetchone()
             source = self._source(stream_id, key, old[0]+1 if old else 1)
             self.store.register_output_use(self._session(stream_id).access, reads,
-                source=source, now_ms=now_ms)
+                source=source, now_ms=now_ms, review_pending=review_pending)
             return self.put(stream_id, key, text, revision=source.revision,
                 formation_allowed=formation_allowed, lookup_allowed=lookup_allowed,
                 derived_use_mask=derived_use_mask, speaker_role=speaker_role, **source_options)

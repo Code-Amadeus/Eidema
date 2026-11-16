@@ -664,7 +664,7 @@ def test_schema8_migration_preserves_ordinary_fp_roles_content_fees_fts_and_roll
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=="store_state":data[columns[name].index("schema_version")]=13
+                    if name=="store_state":data[columns[name].index("schema_version")]=14
                     if name=="formation_tasks" and data[columns[name].index("state")]=="reserved":data[columns[name].index("state")]="unknown"
                     if name=="formation_attempts" and data[columns[name].index("outcome")]=="reserved":data[columns[name].index("outcome")]="unknown"
                     if name=="formation_tasks":data.extend(("warm",0))

@@ -340,12 +340,12 @@ def test_genuine_schema12_migration_link_preservation_and_atomic_rollback(tmp_pa
         monkeypatch.setattr(module, "files", real_files)
     for repeat in range(2):
         with MemoryStore(path) as store:
-            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 13
+            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 14
             assert store._db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             if repeat == 0:
                 for table, rows in before.items():
-                    expected = [(1, 13, *rows[0][2:])] if table == "store_state" else rows
+                    expected = [(1, 14, *rows[0][2:])] if table == "store_state" else rows
                     assert [tuple(row) for row in store._db.execute("SELECT * FROM " + table)] == expected
             assert Candidates(store).detail(ACCESS, candidate.candidate_id).text == "synthetic pending candidate"
             assert store.capture_read_set(ACCESS, outputs=[output], now_ms=104).outputs == (output,)

@@ -351,7 +351,7 @@ class Maintenance:
             row = self._lookup_row(access, source, stream_id)
             return SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"])
 
-    def _source_scope(self, access, row, scope=None, *, current_parents=True, purpose=None):
+    def _source_scope(self, access, row, scope=None, *, current_parents=True, purpose=None, check_parents=True):
         """Check one source and known output parents using authority metadata.
 
         Parent lookup/ordinary purposes are not formation permission. Their
@@ -360,8 +360,9 @@ class Maintenance:
         stream = self._source_stream(access, row["stream_id"])
         if scope is not None and not self._store._scope_contains(stream, scope):
             raise MemoryValidationError("source_scope_expansion")
-        self._store._output_dependencies(access, (SourceSpan(row["namespace"], row["record_key"], row["revision"]),),
-            purpose, owner=stream["user_id"], derived_scope=scope, require_current=current_parents)
+        if check_parents:
+            self._store._output_dependencies(access, (SourceSpan(row["namespace"], row["record_key"], row["revision"]),),
+                purpose, owner=stream["user_id"], derived_scope=scope, require_current=current_parents)
 
     def _source_stream(self, access, stream_id):
         if access is not None:
@@ -384,7 +385,7 @@ class Maintenance:
                     # above, under the same Store lock/transaction ownership.
                     # No callback intervenes: only this added purpose gate can
                     # now report stale_memory_version. Other errors stay errors.
-                    if str(error) not in ("stale_memory_version", "raw_read_set_lookup_only"):
+                    if str(error) not in ("stale_memory_version", "raw_read_set_lookup_only", "candidate_read_set_lookup_only"):
                         raise
                     return False
         return True

@@ -197,7 +197,7 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
@@ -257,8 +257,8 @@ class MemoryStore:
                 self._db.execute("PRAGMA foreign_keys=OFF")
                 self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=13 WHERE singleton=1;")
-                if version != 13 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=14 WHERE singleton=1;")
+                if version != 14 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise MemoryValidationError("migration_foreign_key_failure")
                 self._db.execute("COMMIT")
             except BaseException:
@@ -1041,6 +1041,11 @@ class MemoryStore:
         rows = self._db.execute("SELECT namespace,record_key,revision FROM recall_uses WHERE user_id=? AND memory_id=?", (access.user_id, memory_id)).fetchall()
         return tuple(SourceSpan(*row) for row in rows)
 
+    def _candidate_use_sources(self, access, candidate_id, row_version):
+        return tuple(SourceSpan(*row) for row in self._db.execute(
+            "SELECT namespace,record_key,revision FROM output_candidate_reads WHERE user_id=? AND candidate_id=? AND row_version=?",
+            (access.user_id, candidate_id, row_version)))
+
     def _raw_reader_outputs(self, user_id, source, *, cross_revision=False):
         sql = "SELECT namespace,record_key,revision FROM output_source_reads WHERE user_id=? AND source_namespace=? AND source_record_key=?"
         args = (user_id, source.namespace, source.record_key)
@@ -1140,7 +1145,7 @@ class MemoryStore:
         with self._lock:
             self._check()
             reads = self._output_dependencies(access, sources, None)
-            if reads.sources:
+            if reads.sources or reads.candidates:
                 raise MemoryConflict("unified_read_set_required")
             self._validate_recall_references(access, {r.memory_id: r.row_version for r in reads.memories}, purpose)
             return reads.memories
@@ -1153,56 +1158,83 @@ class MemoryStore:
     def _output_direct_reads(self, user_id, source):
         from .evidence import OutputReadSet
         from .maintenance import SourceInput
+        from .candidates import CandidateReference
         args = (user_id, source.namespace, source.record_key, source.revision)
         memories = tuple(RecallReference(*r) for r in self._db.execute("SELECT memory_id,row_version FROM recall_uses WHERE user_id=? AND namespace=? AND record_key=? AND revision=? ORDER BY memory_id", args))
         sources = tuple(SourceInput(SourceSpan(*r[:3]), *r[3:]) for r in self._db.execute("SELECT source_namespace,source_record_key,source_revision,state_version,policy_revision,recorded_at_ms FROM output_source_reads WHERE user_id=? AND namespace=? AND record_key=? AND revision=? ORDER BY source_namespace,source_record_key", args))
         outputs = tuple(SourceSpan(*r) for r in self._db.execute("SELECT parent_namespace,parent_record_key,parent_revision FROM output_parent_reads WHERE user_id=? AND namespace=? AND record_key=? AND revision=? ORDER BY parent_namespace,parent_record_key,parent_revision", args))
-        return OutputReadSet(memories, sources, outputs)
+        candidates = tuple(CandidateReference(*r) for r in self._db.execute("SELECT candidate_id,row_version FROM output_candidate_reads WHERE user_id=? AND namespace=? AND record_key=? AND revision=? ORDER BY candidate_id", args))
+        return OutputReadSet(memories, sources, outputs, candidates)
 
-    def _output_dependencies(self, access, outputs, purpose, *, owner=None, derived_scope=None, require_current=True):
-        """The one bounded ancestor validator for all source/output consumers.
+    def _output_dependencies(self, access, outputs, purpose, *, owner=None, derived_scope=None,
+                             require_current=True, candidates=()):
+        """One bounded, iterative ancestor validator for output and body versions.
 
-        Metadata only. Internal raw validation deliberately skips recursively
-        reentering this walker; its known output parents are queued here.
+        Current and privacy-only paths have distinct validation contexts. A
+        completed candidate's unquoted input may retire ordinarily; its privacy
+        ancestry and immutable scope still apply. No source callbacks run here.
         """
         from .evidence import OutputReadSet
         from .maintenance import Maintenance
+        from .candidates import Candidates, CandidateReference
         owner = access.user_id if access is not None else owner
         if owner is None:
             raise MemoryValidationError("missing_internal_scope")
-        maintenance = Maintenance(self)
-        queue = deque(outputs)
-        queued = {SourceSpan(s.namespace, s.record_key, s.revision) for s in queue}
-        def enqueue(source):
-            if source not in queued:
-                queued.add(source)
+        maintenance, proposals = Maintenance(self), Candidates(self)
+        queue, queued = deque(), set()
+        def enqueue(kind, value, current, scope):
+            if kind == "output":
+                # Validate the delivered span before normalizing the identity.
+                # An unknown disjoint fragment need not inherit a whole-record
+                # exclusion; a known output still inherits its complete reads.
+                try:
+                    self._check_origin(MemoryScope("shared", owner) if access is None else access, value)
+                except MemoryValidationError:
+                    raise MemoryConflict("recall_use_source_unavailable") from None
+                value = SourceSpan(value.namespace, value.record_key, value.revision)
+            node = kind, value, current, scope
+            if node not in queued:
+                queued.add(node)
                 if len(queued) > _MAX_OUTPUT_GRAPH:
                     raise MemoryConflict("output_dependency_limit")
-                queue.append(source)
-        visited, memories, raw, known = set(), {}, {}, set()
+                queue.append(node)
+        for source in outputs:
+            enqueue("output", source, require_current, derived_scope)
+        for ref in candidates:
+            enqueue("candidate", ref, require_current, derived_scope)
+        memories, raw, known, bodies = {}, {}, set(), {}
         while queue:
-            source = queue.popleft()
-            try:
-                self._check_origin(MemoryScope("shared", owner) if access is None else access, source)
-            except MemoryValidationError:
-                raise MemoryConflict("recall_use_source_unavailable") from None
-            source = SourceSpan(source.namespace, source.record_key, source.revision)
-            if source in visited:
+            kind, value, current, scope = queue.popleft()
+            if kind == "candidate":
+                ref = value
+                if ref.candidate_id in bodies and bodies[ref.candidate_id] != ref.row_version:
+                    raise MemoryConflict("stale_candidate_reference")
+                bodies[ref.candidate_id] = ref.row_version
+                where, parameters = self._where(access, "s") if access is not None else ("s.user_id=?", (owner,))
+                row = self._db.execute("SELECT c.*,s.scope_kind,s.user_id,s.character_id,s.project_id FROM candidates c JOIN formation_tasks t ON t.task_id=c.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE c.candidate_id=? AND " + where, (ref.candidate_id, *parameters)).fetchone()
+                if row is None or (current and (row["state"] != "pending" or row["text"] is None or row["row_version"] != ref.row_version)):
+                    raise MemoryConflict("stale_candidate_reference")
+                if scope is not None and not self._scope_contains(row, scope):
+                    raise MemoryConflict("derived_output_scope_expansion")
+                candidate = proposals._candidate(row)
+                inputs = proposals._review_eligible(access, candidate, check_parents=False, require_current=current)
+                for source, necessary_current in inputs:
+                    enqueue("output", source, necessary_current, candidate.scope)
                 continue
-            visited.add(source)
-            if len(visited) > _MAX_OUTPUT_GRAPH:
-                raise MemoryConflict("output_dependency_limit")
+            source = value
             if not self._known_output(owner, source):
                 continue
             known.add(source)
             binding = self._db.execute("SELECT invalid_reason,privacy_invalidated FROM output_bindings WHERE user_id=? AND namespace=? AND record_key=? AND revision=?", (owner, source.namespace, source.record_key, source.revision)).fetchone()
-            if binding is not None and binding["invalid_reason"] is not None and (require_current or binding["privacy_invalidated"]):
+            if binding is not None and binding["invalid_reason"] is not None and (current or binding["privacy_invalidated"]):
                 raise MemoryConflict("output_unavailable")
             reads = self._output_direct_reads(owner, source)
-            for ref in reads.memories:
-                if ref.memory_id in memories and memories[ref.memory_id] != ref.row_version:
+            versions = {ref.memory_id: ref.row_version for ref in reads.memories}
+            self._validate_recall_references(access, versions, purpose, derived_scope=scope, require_current=current)
+            for mid, version in versions.items():
+                if mid in memories and memories[mid] != version:
                     raise MemoryConflict("stale_memory_version")
-                memories[ref.memory_id] = ref.row_version
+                memories[mid] = version
             for item in reads.sources:
                 key = item.source.namespace, item.source.record_key
                 if key in raw and raw[key] != item:
@@ -1211,28 +1243,34 @@ class MemoryStore:
                 row = self._db.execute("SELECT * FROM source_states WHERE namespace=? AND record_key=?", key).fetchone()
                 if row is None:
                     raise MemoryConflict("output_source_unavailable")
-                if require_current:
+                if current:
                     row = maintenance._lookup_input(access, item, check_parents=False, stream_id=row["stream_id"])
                 else:
                     self._check_origin(MemoryScope("shared", owner) if access is None else access, item.source)
                 stream = maintenance._source_stream(access, row["stream_id"])
-                if stream["user_id"] != owner or (derived_scope is not None and not self._scope_contains(stream, derived_scope)):
+                if stream["user_id"] != owner or (scope is not None and not self._scope_contains(stream, scope)):
                     raise MemoryConflict("derived_output_scope_expansion")
-                enqueue(item.source)
+                enqueue("output", item.source, current, scope)
             for parent in reads.outputs:
-                enqueue(parent)
-        self._validate_recall_references(access, memories, purpose, derived_scope=derived_scope, require_current=require_current)
+                enqueue("output", parent, current, scope)
+            for ref in reads.candidates:
+                enqueue("candidate", ref, current, scope)
         if raw and purpose == "ordinary":
             raise MemoryConflict("raw_read_set_lookup_only")
+        if bodies and purpose == "ordinary":
+            raise MemoryConflict("candidate_read_set_lookup_only")
         return OutputReadSet(tuple(RecallReference(k, v) for k, v in sorted(memories.items())),
-                             tuple(raw[k] for k in sorted(raw)), self._sort_sources(known))
+                             tuple(raw[k] for k in sorted(raw)), self._sort_sources(known),
+                             tuple(CandidateReference(k, v) for k, v in sorted(bodies.items())))
 
-    def capture_read_set(self, access: AccessScope, *, memories=(), sources=(), outputs=(), now_ms: int,
-                         purpose: str = "lookup"):
-        """Capture actual whole raw records, Memory versions and history reads.
+    def capture_read_set(self, access: AccessScope, *, memories=(), sources=(), outputs=(), candidates=(), now_ms: int,
+                         purpose: str = "lookup", review_pending: bool = False):
+        """Capture actual raw records, Memory/candidate versions and history.
 
         Sources must be the records actually delivered, not merely fetched by
         a Reader. Unknown history sources contribute no registered output edge.
+        Direct pending bodies require explicit lookup review; recorded lookup
+        history keeps its ancestry without granting ordinary-use permission.
         """
         from .evidence import OutputReadSet, _read_set
         from .maintenance import Maintenance, _integer
@@ -1240,7 +1278,11 @@ class MemoryStore:
         self._purpose_bit(purpose)
         _integer(now_ms, "now_ms")
         output_inputs = tuple(outputs)
-        reads = _read_set(OutputReadSet(tuple(memories), tuple(sources), output_inputs))
+        reads = _read_set(OutputReadSet(tuple(memories), tuple(sources), output_inputs, tuple(candidates)))
+        if not isinstance(review_pending, bool):
+            raise MemoryValidationError("invalid_review_pending")
+        if reads.candidates and (not review_pending or purpose != "lookup"):
+            raise MemoryValidationError("pending_requires_lookup_review")
         with self._lock:
             self._check()
             self._validate_recall_references(access, {r.memory_id: r.row_version for r in reads.memories}, purpose)
@@ -1251,24 +1293,24 @@ class MemoryStore:
             for output in output_inputs:
                 self._check_origin(access, output)
             known = tuple(s for s in reads.outputs if self._known_output(access.user_id, s))
-            self._output_dependencies(access, (*known, *(i.source for i in reads.sources)), purpose)
+            self._output_dependencies(access, (*known, *(i.source for i in reads.sources)), purpose, candidates=reads.candidates)
             return replace(reads, outputs=known)
 
     def register_output_use(self, access: AccessScope, reads, *, source: SourceSpan,
-                            now_ms: int, purpose: str = "lookup") -> None:
+                            now_ms: int, purpose: str = "lookup", review_pending: bool = False) -> None:
         """Seal an immutable complete direct read set in one owner transaction."""
         from .evidence import _read_set
         self._source(source)
         if source is None or source.start_cp is not None:
             raise MemoryValidationError("recall_use_requires_whole_source")
         reads = _read_set(reads)
-        if not (reads.memories or reads.sources or reads.outputs):
+        if not (reads.memories or reads.sources or reads.outputs or reads.candidates):
             raise MemoryValidationError("invalid_recall_use")
         with self._lock:
             self._check()
             with self._transaction():
-                current = self.capture_read_set(access, memories=reads.memories, sources=reads.sources, outputs=reads.outputs,
-                                                now_ms=now_ms, purpose=purpose)
+                current = self.capture_read_set(access, memories=reads.memories, sources=reads.sources, outputs=reads.outputs, candidates=reads.candidates,
+                                                now_ms=now_ms, purpose=purpose, review_pending=review_pending)
                 if current != reads:
                     raise MemoryConflict("output_read_set_changed")
                 try:
@@ -1283,12 +1325,13 @@ class MemoryStore:
                     return
                 # Count the prospective root under the same ancestor bound as
                 # later reads, before accepting the final node at capacity.
-                self._output_dependencies(access, (*reads.outputs, *(i.source for i in reads.sources), source), purpose)
+                self._output_dependencies(access, (*reads.outputs, *(i.source for i in reads.sources), source), purpose, candidates=reads.candidates)
                 args = access.user_id, source.namespace, source.record_key, source.revision
                 self._db.execute("INSERT INTO output_bindings(user_id,namespace,record_key,revision) VALUES(?,?,?,?)", args)
                 self._db.executemany("INSERT INTO recall_uses(user_id,memory_id,row_version,namespace,record_key,revision) VALUES(?,?,?,?,?,?)", ((access.user_id, r.memory_id, r.row_version, source.namespace, source.record_key, source.revision) for r in reads.memories))
                 self._db.executemany("INSERT INTO output_source_reads VALUES(?,?,?,?,?,?,?,?,?,?)", ((*args, i.source.namespace, i.source.record_key, i.source.revision, i.state_version, i.policy_revision, i.recorded_at_ms) for i in reads.sources))
                 self._db.executemany("INSERT INTO output_parent_reads VALUES(?,?,?,?,?,?,?)", ((*args, p.namespace, p.record_key, p.revision) for p in reads.outputs))
+                self._db.executemany("INSERT INTO output_candidate_reads VALUES(?,?,?,?,?,?)", ((*args, r.candidate_id, r.row_version) for r in reads.candidates))
                 self._change()
 
     def register_recall_use(self, access: AccessScope, candidates: Sequence[RecallCandidate | RecallReference], *,

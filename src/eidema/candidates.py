@@ -201,7 +201,9 @@ def _invalidate_graph(store, access, memory_ids, outputs, reason, *, privacy, pe
         relation = ("FROM formation_inputs i JOIN candidates target ON target.task_id=i.task_id " if privacy else
                     "FROM candidate_evidence i JOIN candidates target ON target.candidate_id=i.candidate_id ")
         relation += "JOIN formation_tasks t ON t.task_id=target.task_id JOIN source_streams s ON s.stream_id=t.stream_id WHERE " + input_filter + " AND s.user_id=?"
-        enqueue(('memory', mid) for mid in _purge_targets(store, access, relation, (*source_args, access.user_id), reason, privacy=privacy, propagate=False))
+        memory_ids, body_outputs = _purge_targets(store, access, relation, (*source_args, access.user_id), reason, privacy=privacy, propagate=False)
+        enqueue(('memory', mid) for mid in memory_ids)
+        enqueue(('output', source) for source in body_outputs)
 
 
 def _invalidate_raw_sources(store, access, sources, reason, *, privacy, permanent=False):
@@ -216,6 +218,16 @@ def _invalidate_raw_sources(store, access, sources, reason, *, privacy, permanen
 def _purge_targets(store, access, source_targets, parameters, reason, *, privacy=False, use_mask=None, propagate=True, permanent=False):
     """Private fixed-SQL hook: caller already owns the store transaction."""
     db = store._db
+    # Preserve the old version before clearing bodies. Privacy revisits every
+    # historical version, including candidates already reviewed or invalidated.
+    # Ordinary retirement follows only the version being retired now.
+    body_outputs = ()
+    if use_mask is None:
+        selected = "SELECT DISTINCT r.namespace,r.record_key,r.revision FROM output_candidate_reads r WHERE r.user_id=? AND r.candidate_id IN (SELECT target.candidate_id " + source_targets
+        if not privacy:
+            selected += " AND target.state='pending' AND target.row_version=r.row_version"
+        selected += ")"
+        body_outputs = tuple(SourceSpan(*row) for row in db.execute(selected, (access.user_id, *parameters)))
     # Clearing one item's body also clears its batch's content-derived replay
     # fingerprint. Surviving independent items retain their own pending bodies.
     cleared = 0 if use_mask is not None else db.execute("UPDATE candidate_submissions SET fingerprint=NULL WHERE fingerprint IS NOT NULL AND attempt_id IN (SELECT target.attempt_id " + source_targets + ")", parameters).rowcount
@@ -232,8 +244,8 @@ def _purge_targets(store, access, source_targets, parameters, reason, *, privacy
         args = (*parameters, use_mask)
     memory_ids = tuple(row[0] for row in db.execute(selected, args))
     if propagate:
-        _invalidate_memories(store, access, memory_ids, reason, privacy=privacy, permanent=permanent)
-    return memory_ids
+        _invalidate_graph(store, access, memory_ids, body_outputs, reason, privacy=privacy, permanent=permanent)
+    return memory_ids, body_outputs
 
 
 def _invalidate_exclusions(store, access, sources, reason="source_excluded", *, use_mask=None, permanent=False):
@@ -423,6 +435,9 @@ class Candidates:
                 self._db.execute("INSERT INTO origins(memory_id,candidate_id) VALUES(?,?)", (mid, candidate_id))
                 self._store._record(access, operation_id, item_id, "candidate_publish", mid, "published", fp, candidate_id=candidate_id, reviewed_at_ms=now_ms)
                 self._db.execute("UPDATE candidates SET state='published',text=NULL,condition_text=NULL,index_state='inactive',row_version=row_version+1 WHERE candidate_id=?", (candidate_id,))
+                _invalidate_outputs(self._store, access,
+                    self._store._candidate_use_sources(access, candidate_id, expected_version),
+                    "candidate_published", privacy=False)
                 self._db.execute("UPDATE candidate_submissions SET fingerprint=NULL WHERE attempt_id=?", (candidate.attempt_id,))
                 self._db.execute("UPDATE store_state SET cleanup_pending=1")
             clean = self._store.cleanup()
@@ -618,7 +633,7 @@ class Candidates:
                          review["reviewed_at_ms"] if review else None, review["memory_id"] if review else None,
                          self._comparison(row["candidate_id"]) if row["state"] == "pending" and row["text"] is not None else None)
 
-    def _review_eligible(self, access, candidate):
+    def _review_eligible(self, access, candidate, *, check_parents=True, require_current=True):
         """Recheck privacy read-set and necessary evidence, never task cursor.
 
         Formation is already done. Ordinary changes to independently read
@@ -636,11 +651,12 @@ class Candidates:
             # reviewable. Immutable parent scope still applies; privacy is
             # checked over the entire read-set by lifecycle/exclusions above.
             self._maintenance._source_scope(access, item, candidate.scope,
-                current_parents=(source.namespace, source.record_key) in necessary)
-            if (source.namespace, source.record_key) in necessary and (
+                current_parents=require_current and (source.namespace, source.record_key) in necessary,
+                check_parents=check_parents)
+            if require_current and (source.namespace, source.record_key) in necessary and (
                     item["current_revision"] != source.revision or item["current_recorded"] != item["recorded_at_ms"]):
                 raise MemoryConflict("stale_candidate_reference")
-        for retirement in self._store._source_retirements(candidate.scope.user_id):
+        for retirement in self._store._source_retirements(candidate.scope.user_id) if require_current else ():
             retired = retirement.source
             for edge in candidate.evidence:
                 source = edge.source
@@ -648,6 +664,9 @@ class Candidates:
                         and source.revision == retired.revision and (retired.start_cp is None
                         or (source.start_cp < retired.end_cp and source.end_cp > retired.start_cp))):
                     raise MemoryConflict("stale_candidate_reference")
+        return tuple((SourceSpan(item["namespace"], item["record_key"], item["revision"]),
+                      require_current and (item["namespace"], item["record_key"]) in necessary)
+                     for item in inputs)
 
     def accept(self, access: AccessScope, candidate_id: str, expected_version: int, *,
                operation_id: str, item_id: str, memory_kind: str, now_ms: int) -> OperationResult:
@@ -694,6 +713,9 @@ class Candidates:
                 self._store._record(access, operation_id, item_id, kind, mid, decision, fp,
                                     candidate_id=candidate_id, reviewed_at_ms=now_ms)
                 self._db.execute("UPDATE candidates SET state=?,text=NULL,condition_text=NULL,index_state='inactive',row_version=row_version+1 WHERE candidate_id=?", (decision, candidate_id))
+                _invalidate_outputs(self._store, access,
+                    self._store._candidate_use_sources(access, candidate_id, expected_version),
+                    "candidate_" + decision, privacy=False)
                 self._db.execute("UPDATE candidate_submissions SET fingerprint=NULL WHERE attempt_id=?", (candidate.attempt_id,))
                 self._db.execute("UPDATE store_state SET cleanup_pending=1")
                 if mid is None:

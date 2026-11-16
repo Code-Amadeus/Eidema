@@ -26,18 +26,19 @@ class OutputReadSet:
     memories: tuple[RecallReference, ...] = ()
     sources: tuple[SourceInput, ...] = ()
     outputs: tuple[SourceSpan, ...] = ()
+    candidates: tuple[CandidateReference, ...] = ()
 
 
 def _read_set(value):
     if not isinstance(value, OutputReadSet):
         raise MemoryValidationError("invalid_output_read_set")
-    if any(not isinstance(v, (tuple, list)) for v in (value.memories, value.sources, value.outputs)):
+    if any(not isinstance(v, (tuple, list)) for v in (value.memories, value.sources, value.outputs, value.candidates)):
         raise MemoryValidationError("invalid_output_read_set")
     # M1's accumulated Memory history has never had a dependency-count cap.
     # Bound only the new source/output input boundary owned by this API.
-    if len(value.sources) + len(value.outputs) > MAX_READ_REFERENCES:
+    if len(value.sources) + len(value.outputs) + len(value.candidates) > MAX_READ_REFERENCES:
         raise MemoryValidationError("read_set_limit")
-    memories, sources, outputs = {}, {}, set()
+    memories, sources, outputs, candidates = {}, {}, set(), {}
     for ref in value.memories:
         if not isinstance(ref, (RecallReference, RecallCandidate)):
             raise MemoryValidationError("invalid_recall_use")
@@ -57,9 +58,18 @@ def _read_set(value):
         if source is None:
             raise MemoryValidationError("invalid_source")
         outputs.add(SourceSpan(source.namespace, source.record_key, source.revision))
+    for ref in value.candidates:
+        if not isinstance(ref, CandidateReference):
+            raise MemoryValidationError("invalid_candidate_reference")
+        _identity(ref.candidate_id)
+        _integer(ref.row_version, "row_version", 1)
+        if ref.candidate_id in candidates and candidates[ref.candidate_id] != ref.row_version:
+            raise MemoryConflict("stale_candidate_reference")
+        candidates[ref.candidate_id] = ref.row_version
     return OutputReadSet(tuple(RecallReference(k, v) for k, v in sorted(memories.items())),
                          tuple(sources[k] for k in sorted(sources)),
-                         tuple(sorted(outputs, key=lambda s: (s.namespace, s.record_key, s.revision))))
+                         tuple(sorted(outputs, key=lambda s: (s.namespace, s.record_key, s.revision))),
+                         tuple(CandidateReference(k, v) for k, v in sorted(candidates.items())))
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,13);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,14);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -159,6 +159,19 @@ CREATE TABLE IF NOT EXISTS output_parent_reads (
     FOREIGN KEY(user_id,namespace,record_key,revision) REFERENCES output_bindings(user_id,namespace,record_key,revision)
 );
 CREATE INDEX IF NOT EXISTS output_parent_reads_parent ON output_parent_reads(user_id,parent_namespace,parent_record_key,parent_revision);
+
+-- Schema14: exact pending-body versions, distinct from delivered source reads.
+CREATE TABLE IF NOT EXISTS output_candidate_reads (
+    user_id TEXT NOT NULL,
+    namespace TEXT NOT NULL,
+    record_key TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    candidate_id TEXT NOT NULL REFERENCES candidates(candidate_id),
+    row_version INTEGER NOT NULL CHECK(row_version>=1),
+    PRIMARY KEY(user_id,namespace,record_key,revision,candidate_id),
+    FOREIGN KEY(user_id,namespace,record_key,revision) REFERENCES output_bindings(user_id,namespace,record_key,revision)
+);
+CREATE INDEX IF NOT EXISTS output_candidate_reads_candidate ON output_candidate_reads(candidate_id,row_version,user_id);
 
 -- Schema 3: Host metadata only. Canonical text and candidate bodies never enter
 -- this ledger. Identities belong permanently to one registered source stream.
