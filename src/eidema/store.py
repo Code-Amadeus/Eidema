@@ -1378,6 +1378,11 @@ WHERE task_id IN (SELECT task_id FROM completed);
         Raw-source/candidate bodies retain the unified-read-set boundary.
         The strict recall_use_dependencies API remains unchanged.
         """
+        return tuple((source, reads.memories) for source, reads in self._filter_recall_use_read_sets(
+            access, sources, now_ms=now_ms, purpose=purpose))
+
+    def _filter_recall_use_read_sets(self, access, sources, *, now_ms, purpose="ordinary"):
+        """Keep the exact ancestry the ordinary-memory check already traversed."""
         self._access(access)
         self._purpose_bit(purpose)
         if not isinstance(now_ms, int) or isinstance(now_ms, bool) or now_ms < 0:
@@ -1400,17 +1405,19 @@ WHERE task_id IN (SELECT task_id FROM completed);
             if owns_snapshot:
                 self._db.execute("BEGIN")
             try:
+                snapshot = {"origins": set(), "outputs": {}, "notes": set()}
                 accepted = []
                 for source in sources:
                     if not self._known_output(access.user_id, source):
                         continue
                     try:
-                        reads = self._output_dependencies(access, (source,), purpose)
+                        reads = self._output_dependencies(
+                            access, (source,), purpose, snapshot=snapshot)
                         if not reads.memories or reads.sources or reads.candidates:
                             continue
                     except (MemoryConflict, MemoryNotFound):
                         continue
-                    accepted.append((source, reads.memories))
+                    accepted.append((source, reads))
                 if owns_snapshot:
                     self._db.execute("COMMIT")
                 return tuple(accepted)
@@ -1451,7 +1458,7 @@ WHERE task_id IN (SELECT task_id FROM completed);
         return OutputReadSet(memories, sources, outputs, candidates)
 
     def _output_dependencies(self, access, outputs, purpose, *, owner=None, derived_scope=None,
-                             require_current=True, candidates=()):
+                             require_current=True, candidates=(), current_outputs=None, snapshot=None):
         """One bounded, iterative ancestor validator for output and body versions.
 
         Current and privacy-only paths have distinct validation contexts. A
@@ -1465,17 +1472,25 @@ WHERE task_id IN (SELECT task_id FROM completed);
         if owner is None:
             raise MemoryValidationError("missing_internal_scope")
         maintenance, proposals = Maintenance(self), Candidates(self)
+        origins = snapshot["origins"] if snapshot is not None else None
+        output_reads = snapshot["outputs"] if snapshot is not None else None
+        note_checks = snapshot["notes"] if snapshot is not None else None
         queue, queued = deque(), set()
         def enqueue(kind, value, current, scope):
             if kind == "output":
                 # Validate the delivered span before normalizing the identity.
                 # An unknown disjoint fragment need not inherit a whole-record
                 # exclusion; a known output still inherits its complete reads.
+                origin = (owner, value) if origins is not None else None
                 try:
-                    self._check_origin(MemoryScope("shared", owner) if access is None else access, value)
+                    if origins is None or origin not in origins:
+                        self._check_origin(MemoryScope("shared", owner) if access is None else access, value)
+                        if origins is not None:
+                            origins.add(origin)
                 except MemoryValidationError:
                     raise MemoryConflict("recall_use_source_unavailable") from None
-                value = SourceSpan(value.namespace, value.record_key, value.revision)
+                if value.start_cp is not None:
+                    value = SourceSpan(value.namespace, value.record_key, value.revision)
             node = kind, value, current, scope
             if node not in queued:
                 queued.add(node)
@@ -1506,15 +1521,36 @@ WHERE task_id IN (SELECT task_id FROM completed);
                     enqueue("output", source, necessary_current, candidate.scope)
                 continue
             source = value
-            if not self._known_output(owner, source):
-                continue
+            output_key = (owner, source) if output_reads is not None else None
+            cached = output_reads is not None and output_key in output_reads
+            if cached:
+                state = output_reads[output_key]
+                if state is None:
+                    continue
+                binding, reads = state
+            else:
+                if not self._known_output(owner, source):
+                    if output_reads is not None:
+                        output_reads[output_key] = None
+                    continue
+                binding = self._db.execute("SELECT invalid_reason,privacy_invalidated FROM output_bindings WHERE user_id=? AND namespace=? AND record_key=? AND revision=?", (owner, source.namespace, source.record_key, source.revision)).fetchone()
+                reads = None
             known.add(source)
-            binding = self._db.execute("SELECT invalid_reason,privacy_invalidated FROM output_bindings WHERE user_id=? AND namespace=? AND record_key=? AND revision=?", (owner, source.namespace, source.record_key, source.revision)).fetchone()
+            if current and current_outputs is not None:
+                current_outputs.add(source)
             if binding is not None and binding["invalid_reason"] is not None and (current or binding["privacy_invalidated"]):
                 raise MemoryConflict("output_unavailable")
-            reads = self._output_direct_reads(owner, source)
+            if reads is None:
+                reads = self._output_direct_reads(owner, source)
+                if output_reads is not None:
+                    output_reads[output_key] = (binding, reads)
             versions = {ref.memory_id: ref.row_version for ref in reads.memories}
-            self._validate_recall_references(access, versions, purpose, derived_scope=scope, require_current=current)
+            note_key = ((access, tuple(sorted(versions.items())), purpose, scope, current)
+                        if note_checks is not None else None)
+            if note_checks is None or note_key not in note_checks:
+                self._validate_recall_references(access, versions, purpose, derived_scope=scope, require_current=current)
+                if note_checks is not None:
+                    note_checks.add(note_key)
             for mid, version in versions.items():
                 if mid in memories and memories[mid] != version:
                     raise MemoryConflict("stale_memory_version")
