@@ -5,6 +5,7 @@ re-read authoritative rows, so a late computation cannot revive obsolete data.
 """
 from __future__ import annotations
 
+from concurrent.futures import Future
 from contextlib import contextmanager
 from collections import defaultdict, deque
 from dataclasses import asdict, replace
@@ -144,6 +145,58 @@ class _EmbeddingGate:
         self.release()
 
 
+class _IndexOwnership:
+    """One ephemeral native owner; subscribers observe only its settlement."""
+
+    def __init__(self):
+        self._condition = threading.Condition()
+        self._owned = False
+        self._done = None
+
+    def acquire(self, blocking=True, timeout=-1):
+        deadline = None if timeout == -1 else time.monotonic() + timeout
+        with self._condition:
+            while self._owned:
+                remaining = None if deadline is None else deadline - time.monotonic()
+                if not blocking or remaining is not None and remaining <= 0:
+                    return False
+                self._condition.wait(remaining)
+            self._owned = True
+            return True
+
+    def settlement(self):
+        with self._condition:
+            if not self._owned:
+                return None
+            if self._done is None:
+                self._done = Future()
+                self._done.set_running_or_notify_cancel()
+            return self._done
+
+    def release(self):
+        with self._condition:
+            if not self._owned:
+                raise RuntimeError("release unlocked index ownership")
+            self._owned = False
+            settled, self._done = self._done, None
+            self._condition.notify_all()
+        # Native work has already left its DB/embedding locks. Run subscriber
+        # callbacks after this resource's short ownership section is released.
+        if settled is not None:
+            settled.set_result(None)
+
+    def locked(self):
+        with self._condition:
+            return self._owned
+
+    def __enter__(self):
+        self.acquire()
+        return self
+
+    def __exit__(self, *exc):
+        self.release()
+
+
 class MemoryStore:
     """A single managed owner per database, used off the Host event loop.
 
@@ -158,10 +211,11 @@ class MemoryStore:
             raise MemoryValidationError("invalid_limits")
         self._lock = threading.RLock()
         self._embedding_lock = _EmbeddingGate()
-        self._index_lock = threading.Lock()
+        self._index_lock = _IndexOwnership()
         self._formation_lock = threading.Lock()
         self._closed = False
         self._embedder = embedder
+        self._source_vectors = None
         self._max_text_chars = max_text_chars
         self._scan_timeout_ms = scan_timeout_ms
         self._semantic_threshold = semantic_threshold
@@ -197,7 +251,7 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
+            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
@@ -217,7 +271,7 @@ class MemoryStore:
                 before += ("DROP TRIGGER IF EXISTS retrieval_candidate_change;\n"
                            "DROP INDEX candidates_pending;\nDROP INDEX candidates_task;\n"
                            "ALTER TABLE candidates RENAME TO candidates_previous;\n")
-                after += ("\nINSERT INTO candidates SELECT * FROM candidates_previous;"
+                after += ("\nINSERT INTO candidates(candidate_id,task_id,attempt_id,item_key,text,kind,condition_text,created_at_ms,row_version,state,invalid_reason,index_state) SELECT * FROM candidates_previous;"
                           "\nDROP TABLE candidates_previous;\n")
             if version in (1, 2, 3, 4, 5):
                 before += ("ALTER TABLE origins RENAME TO origins_previous;\n"
@@ -231,6 +285,9 @@ class MemoryStore:
                            "ALTER TABLE memories RENAME TO memories_previous;\n")
                 after += ("\nINSERT INTO memories(memory_id,root_id,user_id,scope_kind,character_id,project_id,text,kind,condition_text,state,status_reason,replaced_by,row_version,created_at_ms,updated_at_ms,index_state,index_version,index_error) SELECT * FROM memories_previous;"
                           "\nDROP TABLE memories_previous;\n")
+            if version is not None and 3 <= version < 19:
+                before += ("ALTER TABLE source_states ADD COLUMN evidence_only INTEGER NOT NULL DEFAULT 0 CHECK(evidence_only IN (0,1));\n"
+                           "ALTER TABLE source_changes ADD COLUMN evidence_only INTEGER NOT NULL DEFAULT 0 CHECK(evidence_only IN (0,1));\n")
             if version in (3, 4, 5, 6):
                 before += ("ALTER TABLE source_states ADD COLUMN derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3);\n"
                            "ALTER TABLE source_changes ADD COLUMN derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3);\n")
@@ -249,6 +306,38 @@ class MemoryStore:
                 after += ("\nINSERT INTO formation_tasks(rowid,task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,max_attempts,current_attempt_id,work_class,target_use_mask)"
                           " SELECT rowid,task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,max_attempts,current_attempt_id,work_class,target_use_mask FROM formation_tasks_previous;"
                           "\nDROP TABLE formation_tasks_previous;\n")
+            if version in (13, 14):
+                before += ("DROP INDEX IF EXISTS formation_one_active;\n"
+                           "ALTER TABLE formation_tasks ADD COLUMN reformation_event_id INTEGER REFERENCES reformation_events(event_id);\n"
+                           "ALTER TABLE formation_tasks ADD COLUMN reformation_candidate_id TEXT;\n"
+                           "ALTER TABLE formation_tasks ADD COLUMN reformation_key TEXT;\n")
+            if version in (7, 8, 9, 10, 11, 12, 13, 14):
+                before += "ALTER TABLE candidates ADD COLUMN reformation_event_id INTEGER REFERENCES reformation_events(event_id);\n"
+            if version is not None and version < 18:
+                before += "ALTER TABLE operations ADD COLUMN formation_task_id TEXT REFERENCES formation_tasks(task_id);\n"
+            # One-time physical metadata upgrade. Early unsealed research17
+            # had only the semantic version guard, so inspect that actual layout
+            # too; current17 opens never repeat the terminal-history backfill.
+            maintenance_order_missing = (version in (13, 14, 15, 16, 17)
+                and "maintenance_completion_order" not in {r[1] for r in self._db.execute("PRAGMA table_info(formation_tasks)")})
+            if maintenance_order_missing:
+                before += "ALTER TABLE formation_tasks ADD COLUMN maintenance_completion_order INTEGER;\n"
+            if version not in (17, 18, 19) or maintenance_order_missing:
+                # Public legacy warm maintenance has a last attempt and owns
+                # its stream until terminal. Final-attempt order therefore
+                # reconstructs old completion order once, independent of clocks
+                # and of cancelled task creation IDs. New completions use the
+                # terminal-owned indexed MAX+1 below, not implicit rowids.
+                after += """
+WITH completed AS (
+    SELECT t.task_id,ROW_NUMBER() OVER(PARTITION BY t.stream_id,t.pipeline_version ORDER BY a.rowid) AS sequence
+    FROM formation_tasks t JOIN formation_attempts a ON a.attempt_id=t.current_attempt_id
+    WHERE (t.reformation_event_id IS NOT NULL OR t.reformation_key IS NOT NULL)
+      AND t.state IN ('done','abandoned')
+)
+UPDATE formation_tasks SET maintenance_completion_order=(SELECT sequence FROM completed WHERE completed.task_id=formation_tasks.task_id)
+WHERE task_id IN (SELECT task_id FROM completed);
+"""
             # Legacy rename is deliberately bounded to initialization. With FK
             # enforcement temporarily disabled, SQLite won't rewrite stable
             # child references to the temporary authority table's name.
@@ -257,8 +346,8 @@ class MemoryStore:
                 self._db.execute("PRAGMA foreign_keys=OFF")
                 self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=14 WHERE singleton=1;")
-                if version != 14 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=19 WHERE singleton=1;")
+                if version != 19 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise MemoryValidationError("migration_foreign_key_failure")
                 self._db.execute("COMMIT")
             except BaseException:
@@ -309,6 +398,8 @@ class MemoryStore:
                     self._db.execute("UPDATE memories SET index_state='pending',index_error=NULL WHERE state='active' AND invalid_reason IS NULL AND (index_version IS NULL OR index_version<>?)", (embedder.version,))
                 self._reset_retrieval_embeddings(embedder)
                 self._embedder = embedder
+            if self._source_vectors is not None:
+                self._source_vectors.reset()
 
     def _reset_retrieval_embeddings(self, embedder):
         # Projection vectors share this owner's model/configuration. FTS and
@@ -357,9 +448,14 @@ class MemoryStore:
         return f"{alias}.state='active' AND {alias}.invalid_reason IS NULL AND ({alias}.retention='explicit' OR ({alias}.use_mask & {bit})<>0)"
 
     @classmethod
-    def _eligible_row(cls, row, purpose):
+    def _eligible_row(cls, row, purpose, *, require_current=True):
+        """Keep original use permissions on privacy-only historical reads.
+
+        Output ancestry owns historical privacy invalidation. Direct consumers
+        still require an active row; a retired ancestor is never new authority.
+        """
         bit = cls._purpose_bit(purpose)
-        return (row["state"] == "active" and row["invalid_reason"] is None
+        return ((not require_current or (row["state"] == "active" and row["invalid_reason"] is None))
                 and (row["retention"] == "explicit" or row["use_mask"] & bit))
 
     def _scope(self, access: AccessScope, scope: MemoryScope):
@@ -419,6 +515,12 @@ class MemoryStore:
         return result
 
     def _operation_result(self, access, row):
+        if row["operation_kind"] == "candidate_publish_set":
+            if row["formation_task_id"] is None:
+                raise MemoryNotFound("selection_receipt_scope_unavailable")
+            from .maintenance import Maintenance
+            Maintenance(self)._task_row(access, row["formation_task_id"])
+            return OperationResult(row["outcome"], None, None, True, None, self._cleanup_pending())
         if row["candidate_id"] is not None:
             from .candidates import Candidates
             Candidates(self).detail(access, row["candidate_id"])
@@ -454,9 +556,9 @@ class MemoryStore:
             return self._operation_result(access, row) if row else None
 
     def _record(self, access, operation_id, item_id, kind, mid, outcome, fingerprint,
-                *, candidate_id=None, reviewed_at_ms=None):
-        self._db.execute("INSERT INTO operations(user_id,operation_id,item_id,operation_kind,memory_id,outcome,fingerprint,candidate_id,reviewed_at_ms) VALUES(?,?,?,?,?,?,?,?,?)",
-                         (access.user_id, operation_id, item_id, kind, mid, outcome, fingerprint, candidate_id, reviewed_at_ms))
+                *, candidate_id=None, reviewed_at_ms=None, formation_task_id=None):
+        self._db.execute("INSERT INTO operations(user_id,operation_id,item_id,operation_kind,memory_id,outcome,fingerprint,candidate_id,reviewed_at_ms,formation_task_id) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                         (access.user_id, operation_id, item_id, kind, mid, outcome, fingerprint, candidate_id, reviewed_at_ms, formation_task_id))
 
     def _change(self):
         self._db.execute("UPDATE store_state SET change_seq=change_seq+1")
@@ -595,8 +697,13 @@ class MemoryStore:
                 and (a["start_cp"] is None or b["start_cp"] is None
                      or (a["start_cp"] < b["end_cp"] and b["start_cp"] < a["end_cp"])))
 
-    def _forget_preview(self, access, target_id, expected_version):
-        old = self._get(access, target_id)
+    def _forget_roots(self, access, target_id, expected_version):
+        # The internal plan uses only identities, versions and persisted edges.
+        # Bodies and display authorization are assembled only for public preview.
+        where, params = self._where(access)
+        old = self._db.execute(f"SELECT m.root_id,m.row_version FROM memories m WHERE m.memory_id=? AND {where}", (target_id, *params)).fetchone()
+        if old is None:
+            raise MemoryNotFound("memory_not_found")
         if old["row_version"] != expected_version:
             raise MemoryConflict("stale_memory_version")
         origins = self._db.execute("SELECT o.*,m.root_id FROM memory_sources o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=?", (access.user_id,)).fetchall()
@@ -612,14 +719,12 @@ class MemoryStore:
         heads = []
         while queue:
             root = queue.popleft()
-            row = self._db.execute("SELECT * FROM memories WHERE root_id=? AND state='active'", (root,)).fetchone()
+            row = self._db.execute("SELECT memory_id,root_id,row_version,retention FROM memories WHERE root_id=? AND state='active'", (root,)).fetchone()
             if row is None:
                 raise MemoryConflict("forget_invalid_family")
-            try:
-                self._get(access, row["memory_id"])
-            except MemoryNotFound:
-                raise MemoryConflict("forget_linked_scope_unavailable") from None
-            heads.append(self._memory(row))
+            if self._db.execute(f"SELECT 1 FROM memories m WHERE m.memory_id=? AND {where}", (row["memory_id"], *params)).fetchone() is None:
+                raise MemoryConflict("forget_linked_scope_unavailable")
+            heads.append(row)
             # Only directly targeted or independent explicit assets contribute
             # their origins. An automatic dependent cascade follows its outputs
             # forward, without dragging other still-valid inputs backwards.
@@ -647,11 +752,36 @@ class MemoryStore:
                         if len(roots) > 1000:
                             raise MemoryConflict("forget_linked_limit")
                         queue.append(successor)
-        heads.sort(key=lambda m: m.memory_id)
-        confirmation = tuple(ForgetTarget(m.memory_id, m.row_version) for m in heads if m.retention == "explicit" or m.root_id == direct_root)
-        cascaded = tuple(ForgetTarget(m.memory_id, m.row_version) for m in heads if m.retention == "dependent" and m.root_id != direct_root)
-        preview = ForgetPreview(confirmation, tuple(heads), self._sort_sources(spans), cascaded)
-        return preview, roots
+        heads.sort(key=lambda m: m["memory_id"])
+        confirmation = tuple(ForgetTarget(m["memory_id"], m["row_version"]) for m in heads if m["retention"] == "explicit" or m["root_id"] == direct_root)
+        cascaded = tuple(ForgetTarget(m["memory_id"], m["row_version"]) for m in heads if m["retention"] == "dependent" and m["root_id"] != direct_root)
+        return ForgetPreview(confirmation, (), self._sort_sources(spans), cascaded), roots
+
+    def _forget_plan(self, access, target_id, expected_version, *, display=False):
+        preview, roots = self._forget_roots(access, target_id, expected_version)
+        from .candidates import _exclusion_impact
+        impacted_memories, impacted_outputs = _exclusion_impact(self, access, preview.source_exclusions)
+        memories, invalidated_memories, invalidated_outputs = (), [], []
+        if display:
+            memories = tuple(self._memory(self._get(access, t.memory_id)) for t in sorted((*preview.targets, *preview.dependent_targets), key=lambda t: t.memory_id))
+            for mid in impacted_memories:
+                try:
+                    row = self._get(access, mid)
+                except MemoryNotFound:
+                    continue
+                if row["root_id"] not in roots and row["state"] == "active" and row["invalid_reason"] is None:
+                    invalidated_memories.append(self._memory(row))
+            for output in impacted_outputs:
+                try:
+                    # Existing authoritative eligibility/scope validation. Host
+                    # projection identity and text display policy still apply.
+                    self._output_dependencies(access, (output,), None)
+                except (MemoryConflict, MemoryNotFound, MemoryValidationError):
+                    continue
+                invalidated_outputs.append(output)
+        preview = replace(preview, memories=memories, invalidated_memories=tuple(invalidated_memories),
+                          invalidated_outputs=tuple(invalidated_outputs))
+        return preview, roots, impacted_memories, impacted_outputs
 
     def preview_forget(self, access: AccessScope, target_id: str, expected_version: int) -> ForgetPreview:
         self._access(access)
@@ -660,7 +790,7 @@ class MemoryStore:
             raise MemoryValidationError("invalid_expected_version")
         with self._lock:
             self._check()
-            return self._forget_preview(access, target_id, expected_version)[0]
+            return self._forget_plan(access, target_id, expected_version, display=True)[0]
 
     @staticmethod
     def _confirm_forget(preview, confirmed_targets):
@@ -698,9 +828,10 @@ class MemoryStore:
                     raise MemoryConflict("operation_key_reused")
                 return MutationPreview((), replay=result)
             if kind == "forget":
-                preview = self._forget_preview(access, target_id, expected_version)[0]
+                preview, _, impacted_memories, impacted_outputs = self._forget_plan(access, target_id, expected_version)
                 self._confirm_forget(preview, confirmed_targets)
-                return MutationPreview(preview.source_exclusions, tuple(t.memory_id for t in (*preview.targets, *preview.dependent_targets)))
+                return MutationPreview(self._sort_sources((*preview.source_exclusions, *impacted_outputs)),
+                    tuple(sorted({*(t.memory_id for t in (*preview.targets, *preview.dependent_targets)), *impacted_memories})))
             old = self._get(access, target_id)
             if old["row_version"] != expected_version or old["state"] != "active":
                 raise MemoryConflict("stale_memory_version")
@@ -725,7 +856,7 @@ class MemoryStore:
                 replay = self._replay(access, operation_id, item_id, None, "forget")
                 if replay:
                     return replay
-                preview, roots = self._forget_preview(access, target_id, expected_version)
+                preview, roots = self._forget_roots(access, target_id, expected_version)
                 self._confirm_forget(preview, confirmed_targets)
                 placeholders = ",".join("?" for _ in roots)
                 family = self._db.execute(f"SELECT memory_id FROM memories WHERE root_id IN ({placeholders})", tuple(roots)).fetchall()
@@ -759,8 +890,8 @@ class MemoryStore:
         self._access(access)
         with self._lock:
             self._check()
-            rows = self._db.execute("SELECT DISTINCT namespace,record_key,revision,start_cp,end_cp FROM exclusions WHERE user_id=? ORDER BY namespace,record_key,revision,start_cp", (access.user_id,)).fetchall()
-            return tuple(SourceSpan(*row) for row in rows)
+            from .policy import _exclusions
+            return _exclusions(self._db, access.user_id)
 
     def source_retirements(self, access: AccessScope) -> tuple[SourceRetirement, ...]:
         """Derived coordinates of obsolete assertions for ordinary Host history.
@@ -775,16 +906,30 @@ class MemoryStore:
 
     def _source_retirements(self, user_id):
         # Internal callers obtain this owner from an authoritative task scope.
-        rows = self._db.execute("SELECT o.namespace,o.record_key,o.revision,o.start_cp,o.end_cp,m.status_reason FROM memory_retirement_sources o JOIN memories m ON m.memory_id=o.memory_id WHERE m.user_id=? AND m.retention='explicit' AND m.state IN ('superseded','retracted') UNION SELECT u.namespace,u.record_key,u.revision,NULL,NULL,COALESCE(m.invalid_reason,m.status_reason) FROM recall_uses u JOIN memories m ON m.memory_id=u.memory_id WHERE u.user_id=? AND (m.state IN ('superseded','retracted') OR m.invalid_reason IS NOT NULL) UNION SELECT b.namespace,b.record_key,b.revision,NULL,NULL,b.invalid_reason FROM output_bindings b WHERE b.user_id=? AND b.invalid_reason IS NOT NULL AND NOT EXISTS (SELECT 1 FROM exclusions e WHERE e.user_id=b.user_id AND e.namespace=b.namespace AND e.record_key=b.record_key) ORDER BY 1,2,3,4,5,6", (user_id, user_id, user_id)).fetchall()
-        return tuple(SourceRetirement(SourceSpan(*row[:5]), row[5]) for row in rows)
+        from .policy import _retirements
+        return _retirements(self._db, user_id)
 
     def source_policy(self, access: AccessScope) -> SourcePolicySnapshot:
         """One owner-lock snapshot for the Host's content-free policy projection."""
         self._access(access)
         with self._lock:
             self._check()
-            return SourcePolicySnapshot(self.source_exclusions(access), self.source_retirements(access),
-                                        self._db.execute("SELECT change_seq FROM store_state").fetchone()[0])
+            from .policy import _snapshot
+            return _snapshot(self._db, access.user_id)
+
+    def registered_output_sources(self, access: AccessScope) -> tuple[SourceSpan, ...]:
+        """Complete user-owned output catalog for Host startup/recovery only.
+
+        Includes legacy Memory-only uses and unified-read-set output headers,
+        whether current or invalidated. Coordinates classify dependency-bearing
+        history; they grant no permission and carry no memory/source bodies.
+        Routine turns and mutations use their specific read sets instead.
+        """
+        self._access(access)
+        with self._lock:
+            self._check()
+            from .policy import _outputs
+            return _outputs(self._db, access.user_id)
 
     def _cleanup_pending(self):
         return bool(self._db.execute("SELECT cleanup_pending FROM store_state").fetchone()[0])
@@ -799,7 +944,11 @@ class MemoryStore:
             self._check()
             if not self._cleanup_pending():
                 return True
+            # A WAL reader cannot invalidate the already-committed forget.
+            # Report pending instead of holding the Store for its busy timeout.
+            busy_ms = self._db.execute("PRAGMA busy_timeout").fetchone()[0]
             try:
+                self._db.execute("PRAGMA busy_timeout=0")
                 self._db.execute("INSERT INTO memory_fts(memory_fts) VALUES('optimize')")
                 self._db.execute("INSERT INTO retrieval_fts(retrieval_fts) VALUES('optimize')")
                 checkpoint = self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
@@ -814,6 +963,8 @@ class MemoryStore:
                 return True
             except sqlite3.DatabaseError:
                 return False
+            finally:
+                self._db.execute(f"PRAGMA busy_timeout={busy_ms}")
 
     def status(self, access: AccessScope, *, purpose: str = "ordinary") -> StoreStatus:
         self._access(access)
@@ -829,6 +980,14 @@ class MemoryStore:
             semantic = "unavailable" if self._embedder is None else ("partial" if indexed < total else "ready")
             state = self._db.execute("SELECT * FROM store_state").fetchone()
             return StoreStatus(total, indexed, pending, failed, semantic, self._embedder.version if self._embedder else None, bool(state["cleanup_pending"]), state["change_seq"])
+
+    def index_settlement(self):
+        """Current native index settlement, or None if release already won.
+
+        The handle conveys no result or execution authority. All acquisitions,
+        including close, use the same primitive; observers cannot cancel it.
+        """
+        return self._index_lock.settlement()
 
     def run_index_batch(self, *, limit: int = 8, max_chunks: int = 128,
                         retry_failed: bool = False, access: AccessScope | None = None,
@@ -928,11 +1087,16 @@ class MemoryStore:
                limit: int = 8, max_chars: int = 4096,
                recent_context: Sequence[str] = (),
                minimum_semantic_score: float | None = None,
-               ranking: str = "hybrid", purpose: str = "ordinary") -> RecallResult:
+               ranking: str = "hybrid", purpose: str = "ordinary",
+               _query_embedding=None, max_vectors: int | None = None,
+               explicit_notes_only: bool = False, _reference_eligible=None) -> RecallResult:
         self._access(access)
         if (not isinstance(query, str) or len(query) > self._max_text_chars
                 or not 1 <= limit <= 100 or not 0 <= max_chars <= _MAX_RECALL_CHARS
                 or ranking not in ("hybrid", "semantic_first")
+                or type(explicit_notes_only) is not bool
+                or (_reference_eligible is not None and not callable(_reference_eligible))
+                or (max_vectors is not None and (type(max_vectors) is not int or not 0 <= max_vectors <= 1_000_000))
                 or (minimum_semantic_score is not None
                     and (isinstance(minimum_semantic_score, bool)
                          or not isinstance(minimum_semantic_score, (int, float))
@@ -941,6 +1105,23 @@ class MemoryStore:
         candidate_limit = max(20, limit * 4)
         where, params = self._where(access)
         where += " AND " + self._eligibility(purpose)
+        if explicit_notes_only:
+            where += " AND m.retention='explicit' AND NOT EXISTS (SELECT 1 FROM origins o WHERE o.memory_id=m.memory_id AND o.candidate_id IS NOT NULL)"
+        if _reference_eligible is not None:
+            # A dependent entry nominates whole necessary originals. Apply the
+            # existing source lookup necessary condition before the unchanged
+            # lexical/vector shortlist. The exact SDK plan below still checks
+            # formation snapshots, origins and output ancestry; this is no new
+            # grant and explicit saved bodies remain independent.
+            from .maintenance import Maintenance
+            source_where, source_params = self._where(access, "s")
+            where += (" AND (m.retention='explicit' OR ("
+                "EXISTS (SELECT 1 FROM memory_sources v WHERE v.memory_id=m.memory_id) AND "
+                "NOT EXISTS (SELECT 1 FROM memory_sources v WHERE v.memory_id=m.memory_id AND NOT EXISTS ("
+                "SELECT 1 FROM source_states q JOIN source_streams s ON s.stream_id=q.stream_id WHERE "
+                + source_where + " AND q.namespace=v.namespace AND q.record_key=v.record_key "
+                "AND q.revision=v.revision AND " + Maintenance._lookup_eligibility() + "))))")
+            params = (*params, *source_params)
         ranks: dict[str, float] = {}
         lexical_ids = set()
         semantic_scores: dict[str, float] = {}
@@ -956,7 +1137,15 @@ class MemoryStore:
         semantic_error = None
         scanned = 0
         scan_limited = False
-        if self._embedder is not None:
+        # The bounded mixed caller shares a lazily encoded query across both
+        # native indices. Empty vector corpora need no model work.
+        semantic_available = self._embedder is not None
+        if semantic_available and max_vectors is not None:
+            with self._lock:
+                semantic_available = bool(max_vectors and self._db.execute(
+                    f"SELECT 1 FROM embeddings e JOIN memories m ON m.memory_id=e.memory_id WHERE {where} AND e.row_version=m.row_version AND e.embedding_version=? AND e.dimensions=? LIMIT 1",
+                    (*params, self._embedder.version, self._embedder.dimensions)).fetchone())
+        if semantic_available:
             if not self._embedding_lock.acquire(query=True, timeout=.25):
                 semantic_error = "busy"
             else:
@@ -964,9 +1153,13 @@ class MemoryStore:
                     embedder = self._embedder
                     if embedder is None:
                         raise ValueError("embedder_changed")
-                    prepare = getattr(embedder, "prepare_query", None)
-                    prepared = prepare(query, context=recent_context) if prepare else query
-                    query_vector = normalized(embedder.embed_query(prepared), embedder.dimensions)
+                    if _query_embedding is None:
+                        prepare = getattr(embedder, "prepare_query", None)
+                        prepared = prepare(query, context=recent_context) if prepare else query
+                        raw = embedder.embed_query(prepared)
+                    else:
+                        raw = _query_embedding(embedder, query, recent_context)
+                    query_vector = normalized(raw, embedder.dimensions)
                 except Exception:
                     semantic_error = "failed"
                 finally:
@@ -977,7 +1170,14 @@ class MemoryStore:
                     deadline = None if self._scan_timeout_ms is None else time.monotonic() + self._scan_timeout_ms / 1000
                     with self._lock:
                         self._check()
-                        cursor = self._db.execute(f"SELECT e.memory_id,e.vector,e.dimensions FROM embeddings e JOIN memories m ON m.memory_id=e.memory_id WHERE {where} AND m.state='active' AND m.invalid_reason IS NULL AND e.row_version=m.row_version AND e.embedding_version=? ORDER BY e.memory_id,e.chunk_no", (*params, embedder.version))
+                        sql = f"SELECT e.memory_id,e.vector,e.dimensions FROM embeddings e JOIN memories m ON m.memory_id=e.memory_id WHERE {where} AND m.state='active' AND m.invalid_reason IS NULL AND e.row_version=m.row_version AND e.embedding_version=? ORDER BY e.memory_id,e.chunk_no"
+                        args = (*params, embedder.version)
+                        if max_vectors is not None:
+                            total = self._db.execute("SELECT count(*) FROM ("+sql+")", args).fetchone()[0]
+                            sql += " LIMIT ?"
+                            args += (max_vectors,)
+                            scan_limited = total > max_vectors
+                        cursor = self._db.execute(sql, args)
                         while batch := cursor.fetchmany(256):
                             if deadline is not None and time.monotonic() >= deadline:
                                 scan_limited = True
@@ -1018,8 +1218,14 @@ class MemoryStore:
                 except MemoryNotFound:
                     continue
                 if self._eligible_row(row, purpose):
+                    # Trusted composition may require evidence-deliverable
+                    # references. Use its existing SDK authority before final
+                    # item/character quotas, without widening the ranked pool.
+                    if (_reference_eligible is not None and _reference_eligible(
+                            RecallReference(mid, row["row_version"])) is not True):
+                        continue
                     m = self._memory(row)
-                    candidates.append(RecallCandidate(m.memory_id, m.row_version, m.text, m.kind, m.condition, m.scope, m.source, ranks[mid], cosine, mid in lexical_ids))
+                    candidates.append(RecallCandidate(m.memory_id, m.row_version, m.text, m.kind, m.condition, m.scope, m.source, ranks[mid], cosine, mid in lexical_ids, m.retention))
             result = self.revalidate(access, candidates, now_ms=now_ms, max_chars=max_chars, limit=limit, purpose=purpose)
             coverage = replace(result.coverage, semantic=semantic_error or result.coverage.semantic,
                                scanned_vectors=scanned, scan_limited=scan_limited,
@@ -1120,7 +1326,7 @@ class MemoryStore:
                 raise MemoryConflict("stale_memory_version")
             if require_current and (row["state"] != "active" or row["invalid_reason"] is not None or row["row_version"] != version):
                 raise MemoryConflict("stale_memory_version")
-            if purpose is not None and not self._eligible_row(row, purpose):
+            if purpose is not None and not self._eligible_row(row, purpose, require_current=require_current):
                 raise MemoryConflict("stale_memory_version")
             if derived_scope is not None and not self._scope_contains(row, derived_scope):
                 raise MemoryConflict("derived_output_scope_expansion")
@@ -1150,10 +1356,76 @@ class MemoryStore:
             self._validate_recall_references(access, {r.memory_id: r.row_version for r in reads.memories}, purpose)
             return reads.memories
 
+    def filter_recall_use_dependencies(self, access: AccessScope, sources: Sequence[SourceSpan], *,
+                                       now_ms: int, purpose: str = "ordinary") -> tuple[tuple[SourceSpan, tuple[RecallReference, ...]], ...]:
+        """Select complete known output versions in one authoritative read window.
+
+        Each returned pair is the delivered output and its complete memory-only
+        ancestry. A rejected member never contributes dependencies to another
+        member. Unknown versions are not evidence of independent history.
+        Raw-source/candidate bodies retain the unified-read-set boundary.
+        The strict recall_use_dependencies API remains unchanged.
+        """
+        self._access(access)
+        self._purpose_bit(purpose)
+        if not isinstance(now_ms, int) or isinstance(now_ms, bool) or now_ms < 0:
+            raise MemoryValidationError("invalid_clock")
+        from .evidence import MAX_READ_REFERENCES
+        sources = tuple(sources)
+        if len(sources) > MAX_READ_REFERENCES:
+            raise MemoryValidationError("read_set_limit")
+        for source in sources:
+            self._source(source)
+            if source is None or source.start_cp is not None:
+                raise MemoryValidationError("recall_use_requires_whole_source")
+        sources = tuple(dict.fromkeys(sources))
+        with self._lock:
+            self._check()
+            # Reuse an existing owner transaction, including write callers.
+            # Otherwise BEGIN pins all member checks to one SQLite snapshot;
+            # an RLock alone cannot exclude another connection's commits.
+            owns_snapshot = not self._db.in_transaction
+            if owns_snapshot:
+                self._db.execute("BEGIN")
+            try:
+                accepted = []
+                for source in sources:
+                    if not self._known_output(access.user_id, source):
+                        continue
+                    try:
+                        reads = self._output_dependencies(access, (source,), purpose)
+                        if not reads.memories or reads.sources or reads.candidates:
+                            continue
+                    except (MemoryConflict, MemoryNotFound):
+                        continue
+                    accepted.append((source, reads.memories))
+                if owns_snapshot:
+                    self._db.execute("COMMIT")
+                return tuple(accepted)
+            except BaseException:
+                if owns_snapshot:
+                    self._db.execute("ROLLBACK")
+                raise
+
     def _known_output(self, user_id, source):
         args = (user_id, source.namespace, source.record_key, source.revision)
         return (self._db.execute("SELECT 1 FROM output_bindings WHERE user_id=? AND namespace=? AND record_key=? AND revision=?", args).fetchone()
                 or self._db.execute("SELECT 1 FROM recall_uses WHERE user_id=? AND namespace=? AND record_key=? AND revision=? LIMIT 1", args).fetchone()) is not None
+
+    def _output_revision_floor(self, user_id, source):
+        """Trusted source-owner integration: occupied identity floor, no reads.
+
+        Includes legacy bindings. This scalar is not proof of publication or
+        permission, and never releases an invalidated/unpublished identity.
+        """
+        args = (user_id, source.namespace, source.record_key)
+        with self._lock:
+            self._check()
+            return self._db.execute(
+                "SELECT MAX(revision) FROM (SELECT revision FROM output_bindings "
+                "WHERE user_id=? AND namespace=? AND record_key=? UNION ALL "
+                "SELECT revision FROM recall_uses WHERE user_id=? AND namespace=? AND record_key=?)",
+                (*args, *args)).fetchone()[0] or 0
 
     def _output_direct_reads(self, user_id, source):
         from .evidence import OutputReadSet
@@ -1374,7 +1646,7 @@ class MemoryStore:
                     omitted += 1
                     continue
                 used += size
-                chosen.append(RecallCandidate(m.memory_id, m.row_version, m.text, m.kind, m.condition, m.scope, m.source, candidate.score, candidate.semantic_score, candidate.lexical_match))
+                chosen.append(RecallCandidate(m.memory_id, m.row_version, m.text, m.kind, m.condition, m.scope, m.source, candidate.score, candidate.semantic_score, candidate.lexical_match, m.retention))
             status = self.status(access, purpose=purpose)
             coverage = RecallCoverage(status.semantic, status.active_memories, status.indexed_memories,
                                       status.pending_memories, status.failed_memories, budget_omitted=omitted)
@@ -1390,6 +1662,8 @@ class MemoryStore:
     def close(self) -> None:
         with self._index_lock, self._embedding_lock, self._lock:
             if not self._closed:
+                if self._source_vectors is not None:
+                    self._source_vectors.reset()
                 self.cleanup()
                 self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
                 self._db.close()

@@ -6,6 +6,7 @@ participates in M1 recall. All model work borrows the store's single resource.
 """
 from __future__ import annotations
 
+from contextlib import closing
 from dataclasses import dataclass, replace
 import heapq
 import math
@@ -24,6 +25,7 @@ from .store import _terms
 
 
 MAX_SOURCE_CHARS = 1_000_000
+SOURCE_VECTOR_SCAN_LIMIT = 100_000
 
 
 @dataclass(frozen=True)
@@ -100,7 +102,54 @@ class Retrieval:
         return RetrievalReference(row["document_key"], row["target_kind"], row["target_version"])
 
     def _source_input(self, access, item):
-        return self._maintenance._lookup_input(access, item)
+        return self._maintenance._lookup_input(access, item, discoverable=True)
+
+    def unmaterialized_sources(self, access: AccessScope, *, limit: int = 16,
+                               after: tuple[str, str] | None = None
+                               ) -> tuple[tuple[SourceInput, ...], tuple[str, str] | None]:
+        """Page current lookup pins without raw text, ordered by binary identity.
+
+        ``after`` is an in-process sweep position, not durable work or authority.
+        At most ``limit`` missing-cache rows are scanned; ancestry may deny some
+        of them. A full page advances even when no pins survive validation and
+        can require one final empty page. Restart from ``None`` to rediscover
+        any still-missing work. Materialization revalidates every returned pin.
+        """
+        self._store._access(access)
+        _integer(limit, "source_limit", 1, 100)
+        if after is not None:
+            if not isinstance(after, tuple) or len(after) != 2:
+                raise MemoryValidationError("invalid_source_cursor")
+            for value in after:
+                _identity(value)
+        where, parameters = self._store._where(access, "s")
+        if after is not None:
+            # source_states' identity primary key uses the schema's BINARY
+            # collation; leave its columns bare so SQLite can seek that index.
+            where += " AND (q.namespace,q.record_key)>(?,?)"
+            parameters += after
+        with self._store._lock:
+            self._store._check()
+            rows = self._db.execute(
+                "SELECT q.namespace,q.record_key,q.revision,q.state_version,q.policy_revision,q.recorded_at_ms "
+                "FROM source_states q JOIN source_streams s ON s.stream_id=q.stream_id WHERE "
+                + where + " AND " + self._maintenance._lookup_eligibility(discoverable=True)
+                + " AND NOT EXISTS (SELECT 1 FROM retrieval_documents d WHERE d.target_kind='source' "
+                "AND d.namespace=q.namespace AND d.record_key=q.record_key "
+                "AND d.revision=q.revision AND d.target_version=q.state_version) "
+                "ORDER BY q.namespace COLLATE BINARY,q.record_key COLLATE BINARY LIMIT ?",
+                (*parameters, limit)).fetchall()
+            inputs = []
+            for row in rows:
+                item = SourceInput(SourceSpan(row["namespace"], row["record_key"], row["revision"]),
+                                   row["state_version"], row["policy_revision"], row["recorded_at_ms"])
+                try:
+                    self._source_input(access, item)
+                except (MemoryNotFound, MemoryConflict):
+                    continue
+                inputs.append(item)
+            next_after = (rows[-1]["namespace"], rows[-1]["record_key"]) if len(rows) == limit else None
+            return tuple(inputs), next_after
 
     def materialize_source(self, access: AccessScope, item: SourceInput, text: str) -> RetrievalReference:
         """Cache one complete Host original; exact fixed-version replay is free."""
@@ -206,7 +255,7 @@ class Retrieval:
         scope = MemoryScope(row["scope_kind"], row["user_id"], row["character_id"], row["project_id"])
         if ref.target_kind == "source":
             source = SourceSpan(row["namespace"], row["record_key"], row["revision"])
-            current = self._maintenance._lookup_row(access, source, row["stream_id"])
+            current = self._maintenance._lookup_row(access, source, row["stream_id"], discoverable=True)
             if current["state_version"] != row["target_version"]:
                 raise MemoryNotFound("retrieval_document_not_found")
             return RetrievalItem(ref, scope, row["body"], None, "original", source=source)
@@ -232,7 +281,7 @@ class Retrieval:
     def _coverage(self, access, kind):
         where, parameters = self._store._where(access, "s")
         if kind == "source":
-            eligible = self._db.execute("SELECT count(*) FROM source_states q JOIN source_streams s ON s.stream_id=q.stream_id WHERE " + where + " AND " + self._maintenance._lookup_eligibility(), parameters).fetchone()[0]
+            eligible = self._db.execute("SELECT count(*) FROM source_states q JOIN source_streams s ON s.stream_id=q.stream_id WHERE " + where + " AND " + self._maintenance._lookup_eligibility(discoverable=True), parameters).fetchone()[0]
         else:
             sql, parameters = self._candidates._read_query(access)
             eligible = self._db.execute("SELECT count(*) FROM (" + sql + " AND c.state='pending')", parameters).fetchone()[0]
@@ -429,14 +478,75 @@ class Retrieval:
         return self._revalidate(access, references, "candidate", limit, max_chars)
 
     def lookup_sources(self, access: AccessScope, query: str, *, limit=8, max_chars=4096,
-                       candidate_limit=100, max_vectors=100_000, recent_context=(), query_wait_ms=250) -> RetrievalResult:
-        return self._search(access, query, "source", limit, max_chars, candidate_limit, max_vectors, recent_context, query_wait_ms)
+                       candidate_limit=100, max_vectors=SOURCE_VECTOR_SCAN_LIMIT, recent_context=(), query_wait_ms=250,
+                       _query_embedding=None) -> RetrievalResult:
+        return self._search(access, query, "source", limit, max_chars, candidate_limit, max_vectors, recent_context, query_wait_ms, _query_embedding)
 
     def review_candidates(self, access: AccessScope, query: str, *, limit=8, max_chars=4096,
                           candidate_limit=100, max_vectors=100_000, recent_context=(), query_wait_ms=250) -> RetrievalResult:
         return self._search(access, query, "candidate", limit, max_chars, candidate_limit, max_vectors, recent_context, query_wait_ms)
 
-    def _search(self, access, query, kind, limit, max_chars, candidate_limit, max_vectors, context, query_wait_ms):
+    @staticmethod
+    def _vector_spec(where, parameters, version, dimensions):
+        sql = (" FROM retrieval_embeddings e JOIN retrieval_documents d ON d.document_id=e.document_id"
+               " JOIN source_streams s ON s.stream_id=d.stream_id WHERE " + where
+               + " AND d.target_kind=? AND d.index_state='ready' AND e.embedding_version=?"
+               " AND e.dimensions=? AND d.index_version=e.embedding_version AND d.index_dimensions=e.dimensions")
+        return sql, (*parameters, version, dimensions)
+
+    def _begin_source_vector_prewarm(self, access):
+        self._store._access(access)
+        with self._store._lock:
+            self._store._check()
+            model = self._store._embedder
+            if model is None:
+                return "model_unavailable"
+            if self._store._source_vectors is None:
+                from .source_vectors import SourceVectors
+
+                if self._db.in_transaction:
+                    return "writer_busy"
+                with self._store._transaction():
+                    cache = SourceVectors(self._db)
+                self._store._source_vectors = cache
+            where, parameters = self._store._where(access, "s")
+            sql, params = self._vector_spec(where, (*parameters, "source"), model.version, model.dimensions)
+            return self._store._source_vectors.begin(sql, params, SOURCE_VECTOR_SCAN_LIMIT, model)
+
+    def _step_source_vector_prewarm(self, plan):
+        with self._store._lock:
+            self._store._check()
+            return self._store._source_vectors.step(plan, self._store._embedder)
+
+    def _discard_source_vector_prewarm(self, plan, reason):
+        with self._store._lock:
+            self._store._source_vectors.discard(plan, reason)
+
+    def _source_vector_snapshot(self, kind, params, limit, embedder):
+        cache = self._store._source_vectors
+        if kind == "source" and cache is not None:
+            return cache.current(params, limit, embedder)
+        return None
+
+    def _vector_batches(self, kind, sql, params, limit, embedder):
+        snapshot = self._source_vector_snapshot(kind, params, limit, embedder)
+        if snapshot is not None:
+            for start in range(0, len(snapshot.rows), 256):
+                yield snapshot.rows[start:start+256], snapshot.matrix[start:start+256]
+            return
+        dimensions = embedder.dimensions
+        vector_bytes = dimensions * np.dtype("<f4").itemsize
+        cursor = self._db.execute(
+            "SELECT d.document_id,d.document_key,d.target_kind,d.target_version,e.vector"
+            + sql + " ORDER BY d.document_id,e.chunk_no LIMIT ?", (*params, limit))
+        with closing(cursor):
+            while batch := cursor.fetchmany(256):
+                blobs = [row["vector"] for row in batch]
+                if any(len(blob) != vector_bytes for blob in blobs):
+                    raise ValueError("invalid_embedding")
+                yield batch, np.frombuffer(b"".join(blobs), dtype="<f4").reshape(-1, dimensions)
+
+    def _search(self, access, query, kind, limit, max_chars, candidate_limit, max_vectors, context, query_wait_ms, _query_embedding=None):
         self._store._access(access)
         self._budgets(limit, max_chars)
         _integer(candidate_limit, "candidate_limit", 1, 1000)
@@ -469,9 +579,19 @@ class Retrieval:
             embedder = self._store._embedder
             version = embedder.version if embedder else None
             dimensions = embedder.dimensions if embedder else None
-            vector_sql = " FROM retrieval_embeddings e JOIN retrieval_documents d ON d.document_id=e.document_id JOIN source_streams s ON s.stream_id=d.stream_id WHERE " + where + " AND d.target_kind=? AND d.index_state='ready' AND e.embedding_version=? AND e.dimensions=? AND d.index_version=e.embedding_version AND d.index_dimensions=e.dimensions"
-            vector_parameters = (*parameters, version, dimensions)
-            available_vectors = self._db.execute("SELECT count(*)" + vector_sql, vector_parameters).fetchone()[0] if embedder else 0
+            vector_sql, vector_parameters = self._vector_spec(where, parameters, version, dimensions)
+            available_vectors = 0
+            if embedder is not None:
+                if max_vectors:
+                    snapshot = self._source_vector_snapshot(kind, vector_parameters, max_vectors, embedder)
+                    if snapshot is not None:
+                        available_vectors = bool(snapshot.rows)
+                    else:
+                        available_vectors = self._db.execute(
+                            "SELECT 1" + vector_sql + " LIMIT 1", vector_parameters).fetchone() is not None
+                    del snapshot
+                else:
+                    available_vectors = self._db.execute("SELECT count(*)" + vector_sql, vector_parameters).fetchone()[0]
         error = None
         scores = {}
         scanned = semantic_omitted = 0
@@ -485,9 +605,13 @@ class Retrieval:
                 try:
                     if not self._model_current(self._store, embedder, version, dimensions):
                         raise ValueError("embedder_changed")
-                    prepare = getattr(embedder, "prepare_query", None)
-                    prepared = prepare(query, context=context) if prepare else query
-                    query_vector = normalized(embedder.embed_query(prepared), dimensions)
+                    if _query_embedding is None:
+                        prepare = getattr(embedder, "prepare_query", None)
+                        prepared = prepare(query, context=context) if prepare else query
+                        raw = embedder.embed_query(prepared)
+                    else:
+                        raw = _query_embedding(embedder, query, context)
+                    query_vector = normalized(raw, dimensions)
                 except Exception:
                     error = "failed"
                 finally:
@@ -499,27 +623,35 @@ class Retrieval:
                         if not self._model_current(self._store, embedder, version, dimensions):
                             error = "changed"
                         else:
-                            total = self._db.execute("SELECT count(*)" + vector_sql, vector_parameters).fetchone()[0]
-                            cursor = self._db.execute("SELECT d.document_id,d.document_key,d.target_kind,d.target_version,e.vector" + vector_sql + " ORDER BY d.document_id,e.chunk_no LIMIT ?", (*vector_parameters, max_vectors))
                             seen = set()
-                            while batch := cursor.fetchmany(256):
-                                matrix = np.stack([np.frombuffer(row["vector"], dtype="<f4") for row in batch])
-                                values = matrix @ np.asarray(query_vector, dtype=np.float32)
-                                scanned += len(batch)
-                                for row, raw in zip(batch, values):
-                                    mid = row["document_id"]
-                                    score = float(raw)
-                                    if not math.isfinite(score):
-                                        raise ValueError("invalid_embedding")
-                                    seen.add(mid)
-                                    scores[mid] = max(score, scores.get(mid, -2))
-                                    references[mid] = self._reference(row)
-                                # Bounded pool, independent of lexical hits.
-                                keep = heapq.nsmallest(candidate_limit, scores, key=lambda mid: (-scores[mid], mid))
-                                scores = {mid: scores[mid] for mid in keep}
-                                references = {mid: ref for mid, ref in references.items() if mid in scores or mid in lexical}
+                            query_array = np.asarray(query_vector, dtype=np.float32)
+                            with closing(self._vector_batches(kind, vector_sql, vector_parameters,
+                                                              max_vectors, embedder)) as batches:
+                                for batch, matrix in batches:
+                                    values = matrix @ query_array
+                                    scanned += len(batch)
+                                    new_rows = {}
+                                    for row, raw in zip(batch, values):
+                                        mid = row["document_id"]
+                                        score = float(raw)
+                                        if not math.isfinite(score):
+                                            raise ValueError("invalid_embedding")
+                                        seen.add(mid)
+                                        scores[mid] = max(score, scores.get(mid, -2))
+                                        if mid not in references:
+                                            new_rows[mid] = row
+                                    # Keep bounded candidates without making references
+                                    # for rows that never survive the current batch.
+                                    keep = heapq.nsmallest(candidate_limit, scores, key=lambda mid: (-scores[mid], mid))
+                                    scores = {mid: scores[mid] for mid in keep}
+                                    references = {mid: ref for mid, ref in references.items() if mid in scores or mid in lexical}
+                                    for mid in keep:
+                                        if mid not in references:
+                                            references[mid] = self._reference(new_rows[mid])
                             semantic_omitted = len(seen)-len(scores)
-                            vectors_omitted = total-scanned
+                            if scanned == max_vectors:
+                                total = self._db.execute("SELECT count(*)" + vector_sql, vector_parameters).fetchone()[0]
+                                vectors_omitted = total-scanned
                 except Exception:
                     error = "failed"
                     scores = {}

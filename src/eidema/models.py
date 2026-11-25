@@ -98,6 +98,10 @@ class ForgetPreview:
     memories: tuple[Memory, ...]
     source_exclusions: tuple[SourceSpan, ...]
     dependent_targets: tuple[ForgetTarget, ...] = ()
+    # Current, access-visible effects only. These never expand confirmation or
+    # deletion roots. Output coordinates do not authorize displaying Host text.
+    invalidated_memories: tuple[Memory, ...] = ()
+    invalidated_outputs: tuple[SourceSpan, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -143,6 +147,7 @@ class RecallCandidate:
     score: float = 0.0
     semantic_score: float | None = None
     lexical_match: bool = False
+    retention: Literal["explicit", "dependent"] = "explicit"
 
 
 @dataclass(frozen=True)

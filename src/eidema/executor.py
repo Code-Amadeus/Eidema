@@ -24,7 +24,7 @@ class FormationSource:
     speaker_role: str
     speaker_ref: str | None
     recorded_at_ms: int | None
-    input_role: Literal["incremental", "context"] = "incremental"
+    input_role: Literal["incremental", "context", "reformation_root", "quote_gap_root"] = "incremental"
 
 
 @dataclass(frozen=True)
@@ -60,6 +60,13 @@ class ExecutorLimits:
     max_chunks: int = 128
 
 
+class SourceCapacityExceeded(MemoryValidationError):
+    """Trusted current whole-source size receipt, distinct from read failure."""
+    def __init__(self, pin, chars, utf8_bytes, *, code="source_read_capacity"):
+        super().__init__(code)
+        self.pin, self.chars, self.utf8_bytes = pin, chars, utf8_bytes
+
+
 @dataclass(frozen=True)
 class StepReport:
     stage: str
@@ -75,6 +82,8 @@ class StepReport:
     actual: Usage | None = None
     usage_pending: bool = False
     post_pending: bool = False
+    index_followup: str | None = None
+    quote_failures: tuple[tuple[str, str], ...] = ()
 
 
 def _strict_json(content):
@@ -136,9 +145,14 @@ class FormationExecutor:
     _codec = staticmethod(parse_formation_v2)
     _work_class = "warm"
     def __init__(self, store, reader, provider, *, authorized=None, ready=None,
-                 clock=None, selector=None, limits=ExecutorLimits()):
+                 clock=None, selector=None, limits=ExecutorLimits(), isolate_quote_failures=False):
         self.store, self.reader, self.provider = store, reader, provider
         self.authorized, self.ready, self.selector, self.limits = authorized, ready, selector, limits
+        if type(isolate_quote_failures) is not bool:
+            raise MemoryValidationError("invalid_quote_isolation")
+        if isolate_quote_failures and (self._work_class != "warm" or self._codec is not parse_formation_v2):
+            raise MemoryValidationError("quote_isolation_warm_only")
+        self.isolate_quote_failures = isolate_quote_failures
         self.clock = clock
         self.maintenance, self.candidates, self.retrieval = Maintenance(store), Candidates(store), Retrieval(store)
 
@@ -186,15 +200,38 @@ class FormationExecutor:
             return report
         try:
             attempt = self.maintenance.attempt(access, report.attempt.attempt_id)
-            refs = self.candidates.result(access, attempt.attempt_id).candidates if attempt.outcome == "candidates" else report.candidates
+            committed = self.candidates.result(access, attempt.attempt_id) if attempt.outcome == "candidates" else None
+            refs = committed.candidates if committed is not None else report.candidates
             task = self.maintenance.task(access, attempt.task_id)
             raw = self.retrieval.source_references(access, task.inputs)
             incomplete = any(state != "ready" for _, state in self._cache_states(raw))
             return replace(report, attempt=attempt, candidates=refs, raw=raw,
+                           quote_failures=report.quote_failures,
                            post_pending=report.post_pending or incomplete, budget=self.maintenance.budget_status(attempt.window_id),
                            usage_pending=report.actual is not None and attempt.actual is None)
         except Exception:
             return replace(report, usage_pending=report.actual is not None)
+
+    def _prepare_task(self, access, stream_id, pipeline_version, **planning):
+        """Protected planning seam, after authorization/resource/formation lock.
+
+        Default path performs exactly the existing prepare operation.
+        """
+        return self.maintenance.prepare(access, stream_id, pipeline_version, **planning)
+
+    def _check_budget(self, budget, now_ms):
+        if not budget.window.start_ms <= now_ms < budget.window.end_ms:
+            raise _Stop("blocked", "outside_budget_window")
+        if budget.calls >= budget.window.max_calls:
+            raise _Stop("blocked", "budget_exhausted")
+
+    def _prepare_source_inputs(self, access, task, **planning):
+        """Protected Host seam under the formation lock and existing gates.
+
+        Default behavior is unchanged. A specialization may replan only an
+        unattempted task and return a step-local current Reader callable.
+        """
+        return task, self.reader.read
 
     def step(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
              window_id: str, reservation_key: str = "initial",
@@ -230,8 +267,11 @@ class FormationExecutor:
             self._allowed()
             self._resource()
             now_ms = self._now()
-            task = self.maintenance.prepare(access, stream_id, pipeline_version, max_events=max_events, max_sources=max_sources, max_attempts=max_attempts, context_inputs=context_inputs, work_class=work_class, target_uses=target_uses)
+            reformation_available = callable(getattr(provider, "prepare_reformation", None))
+            task = self._prepare_task(access, stream_id, pipeline_version, max_events=max_events, max_sources=max_sources, max_attempts=max_attempts, context_inputs=context_inputs, work_class=work_class, target_uses=target_uses, allow_reformation=reformation_available)
             if task is None:
+                if not reformation_available and self.maintenance.reformation_pending(access,stream_id,pipeline_version):
+                    return StepReport("deferred", "reformation_provider_unsupported")
                 return StepReport("idle", "no_events")
             report = replace(report, task_id=task.task_id)
             if task.state == "done":
@@ -248,15 +288,24 @@ class FormationExecutor:
                 return self._report(replace(report, stage="replayed", code=current.outcome, attempt=current), access)
             if task.attempts >= task.max_attempts:
                 raise _Stop("blocked", "task_attempts_exhausted")
+            prepare_name, root_role = {
+                "source_delta": ("prepare", None),
+                "source_excluded_reformation": ("prepare_reformation", "reformation_root"),
+                "quote_gap_repair": ("prepare_quote_gap_repair", "quote_gap_root"),
+            }[task.reason]
+            if root_role is not None and not callable(getattr(provider, prepare_name, None)):
+                raise _Stop("deferred", "quote_gap_repair_provider_unsupported" if task.reason == "quote_gap_repair" else "reformation_provider_unsupported")
             budget = self.maintenance.budget_status(window_id)
             report = replace(report, budget=budget)
-            if not budget.window.start_ms <= now_ms < budget.window.end_ms:
-                raise _Stop("blocked", "outside_budget_window")
-            if budget.calls >= budget.window.max_calls:
-                raise _Stop("blocked", "budget_exhausted")
+            self._check_budget(budget, now_ms)
             self._current(access, task)
             if work_class == "cold" and self.maintenance.cold_status(now_ms, max_runs=cold_max_runs).remaining == 0:
                 raise _Stop("blocked", "cold_quota_exhausted")
+            task, read_source = self._prepare_source_inputs(access, task, window_id=window_id,
+                max_events=max_events, max_sources=max_sources, max_attempts=max_attempts, target_uses=target_uses)
+            report = replace(report, task_id=task.task_id)
+            if task.state == "done":
+                return self._resume(access, task.task_id, report)
             texts, visible, aliases, raw = {}, [], {}, []
             chars = bytes_used = 0
             for index, item in enumerate(task.inputs):
@@ -264,7 +313,7 @@ class FormationExecutor:
                 self._resource()
                 self._current(access, task)
                 try:
-                    content = self.reader.read(item, max_chars=self.limits.source_chars-chars, max_bytes=self.limits.source_bytes-bytes_used)
+                    content = read_source(item, max_chars=self.limits.source_chars-chars, max_bytes=self.limits.source_bytes-bytes_used)
                 except Exception:
                     raise _Stop("failed", "source_reader_failed") from None
                 if not isinstance(content, SourceContent):
@@ -289,7 +338,8 @@ class FormationExecutor:
                 alias = "s" + str(index)
                 aliases[alias] = item.source
                 texts[item.source] = content.text
-                visible.append(FormationSource(alias, content.text, content.speaker_role, content.speaker_ref, item.recorded_at_ms, task.input_roles[index]))
+                visible.append(FormationSource(alias, content.text, content.speaker_role, content.speaker_ref, item.recorded_at_ms,
+                    root_role if root_role is not None else task.input_roles[index]))
                 if materialize_raw:
                     try:
                         raw.append(self.retrieval.materialize_source(access, item, content.text))
@@ -304,7 +354,8 @@ class FormationExecutor:
                 if self.provider is not provider:
                     raise _Stop("failed", "provider_configuration_mismatch")
                 provider_pipeline = provider.pipeline_version
-                call = provider.prepare(tuple(visible), max_output_tokens=self.limits.max_usage.output_tokens, timeout_ms=self.limits.timeout_ms)
+                prepare = getattr(provider, prepare_name)
+                call = prepare(tuple(visible), max_output_tokens=self.limits.max_usage.output_tokens, timeout_ms=self.limits.timeout_ms)
             except _Stop:
                 raise
             except Exception:
@@ -364,7 +415,9 @@ class FormationExecutor:
                 self._allowed()
                 now_ms = self._now()
                 if drafts:
-                    committed = self.candidates.commit(access, report.attempt.attempt_id, drafts, canonical_texts=texts, now_ms=now_ms)
+                    committed = self.candidates.commit(access, report.attempt.attempt_id, drafts, canonical_texts=texts, now_ms=now_ms,
+                        isolate_quote_failures=self.isolate_quote_failures and task.advances_cursor)
+                    report = replace(report, quote_failures=committed.quote_failures)
                     if committed.status != "committed":
                         raise _Stop("stale", "source_snapshot_changed")
                 else:
@@ -460,7 +513,7 @@ class FormationExecutor:
                     continue
                 processed += 1
                 deferred_decision = False
-                if candidate.state == "pending" and self.selector is not None:
+                if candidate.state == "pending" and self.selector is not None and task.reason != "quote_gap_repair":
                     try:
                         decision = self.selector(candidate)
                     except Exception:
@@ -504,15 +557,24 @@ class FormationExecutor:
                 return self._report(replace(report, stage="done", code="embedding_unavailable", post_pending=bool(projections or published) or report.post_pending), access)
             remaining = self.limits.max_chunks
             if projections or report.raw:
-                worked, incomplete = self._index_retrieval(access, (*projections, *report.raw))
+                result, incomplete, index_pending = self._index_retrieval(access, (*projections, *report.raw))
                 # One bounded embedding channel per resume; M1 follows on the
                 # next wake when a review/raw index batch consumed this budget.
-                if worked or incomplete:
-                    return self._report(replace(report, stage="done", code="index_pending" if incomplete or published else None, post_pending=bool(incomplete or published) or report.post_pending), access)
+                report = replace(report, post_pending=report.post_pending or incomplete)
+                if result is not None and (result.attempted or result.busy):
+                    published_states = tuple(self.store.detail(access, ref.memory_id).memory.index_state for ref in published)
+                    pending = incomplete or any(state != "ready" for state in published_states) or report.post_pending
+                    return self._report(replace(report, stage="done", code="index_pending" if pending else None,
+                        post_pending=pending, index_followup=self._index_followup(result,
+                            index_pending or "pending" in published_states)), access)
             if published:
-                second = self.store.run_index_batch(access=access, references=published, limit=self.limits.post_limit, max_chunks=remaining)
+                pending = tuple(ref for ref in published if self.store.detail(access, ref.memory_id).memory.index_state == "pending")
+                second = self.store.run_index_batch(access=access, references=pending, limit=self.limits.post_limit, max_chunks=remaining) if pending else None
                 incomplete = any(self.store.detail(access, ref.memory_id).memory.index_state != "ready" for ref in published)
-                report = replace(report, post_pending=report.post_pending or bool(second.failed or second.busy or second.stale or incomplete))
+                report = replace(report, post_pending=report.post_pending or incomplete)
+                return self._report(replace(report, stage="done", code="index_pending" if report.post_pending else None,
+                    index_followup=self._index_followup(second, any(
+                        self.store.detail(access, ref.memory_id).memory.index_state == "pending" for ref in published))), access)
             return self._report(replace(report, stage="done", code="index_pending" if report.post_pending else None), access)
         except _Stop as stop:
             return self._report(replace(report, stage=stop.stage, code=stop.code, post_pending=True), access)
@@ -535,9 +597,21 @@ class FormationExecutor:
         states = self._cache_states(references)
         pending = tuple(ref for ref, state in states if state == "pending")
         result = self.retrieval.run_index_batch(access=access, references=pending[:1000],
-            limit=self.limits.post_limit, max_chunks=self.limits.max_chunks)
-        incomplete = any(state != "ready" for _, state in self._cache_states(references))
-        return bool(result.attempted or result.busy), incomplete
+            limit=self.limits.post_limit, max_chunks=self.limits.max_chunks) if pending else None
+        states = self._cache_states(references)
+        return result, any(state != "ready" for _, state in states), any(state == "pending" for _, state in states)
+
+    @staticmethod
+    def _index_followup(result, pending):
+        if not pending:
+            return None
+        if result is not None and result.busy:
+            return "busy"
+        # A failed item also leaves pending exactly once. Continue only when
+        # another pending item can use the next bounded unit; never retry failed.
+        if pending and result is not None and (result.indexed or result.failed):
+            return "progress"
+        return None
 
     def _raw_work(self, access, task, report):
         try:
@@ -548,8 +622,9 @@ class FormationExecutor:
             self._resource()
             if self.store._embedder is None:
                 return self._report(replace(report, post_pending=True), access)
-            _, pending = self._index_retrieval(access, report.raw)
-            return self._report(replace(report, post_pending=report.post_pending or pending), access)
+            result, incomplete, pending = self._index_retrieval(access, report.raw)
+            return self._report(replace(report, post_pending=report.post_pending or incomplete,
+                index_followup=self._index_followup(result, pending)), access)
         except _Stop:
             return self._report(replace(report, post_pending=bool(report.raw) or report.post_pending), access)
         except Exception:

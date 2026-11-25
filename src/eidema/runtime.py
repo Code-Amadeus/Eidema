@@ -60,6 +60,12 @@ class RuntimeReport:
     # Mechanical completion is deliberately independent of semantic review.
     semantic_review: str = "not_evaluated"
     observations: tuple[tuple[str, str, str | None], ...] = ()
+    post_reformation_task_id: str | None = None
+    # Existing Host clock. None means await a new event/trusted recovery.
+    wake_at_ms: int | None = None
+    # Transient finite authority sweep; independent of a usable Host clock.
+    scan_remaining: int = 0
+    source_fault: tuple[str, str] | None = None
 
 
 class MaintenanceRuntime:
@@ -76,6 +82,19 @@ class MaintenanceRuntime:
         self.runtime_id, self.sync, self.clock, self.config = runtime_id, sync, clock, config
         self.maintenance, self.candidates = Maintenance(store), Candidates(store)
         self._tick_lock = threading.Lock()
+        self._scan_remaining = 0
+        self._scan_wake_at = None
+        self._scan_fault = None
+
+    def request_scan(self):
+        """Start a finite rescan after a new Host event or binding extension.
+
+        Only next_lane is durable. A restart starts a new complete circle from
+        that checkpoint; these counters never acknowledge source or core work.
+        """
+        self._scan_remaining = 0
+        self._scan_wake_at = None
+        self._scan_fault = None
 
     def _query(self, sql, values=()):
         cursor = self.connection.cursor()
@@ -109,7 +128,7 @@ class MaintenanceRuntime:
             _integer(getattr(self.config, name), name)
         _integer(self.config.batch_events, "batch_events", 1, 1000)
         _integer(self.config.sync_limit, "sync_limit", 1, 1000)
-        if not 1 <= len(self.lanes) <= 64 or not callable(self.sync) or not callable(self.clock):
+        if not self.lanes or not callable(self.sync) or not callable(self.clock):
             raise MemoryValidationError("invalid_runtime_adapters")
         keys, identities, bound = set(), set(), []
         for lane in self.lanes:
@@ -148,6 +167,8 @@ class MaintenanceRuntime:
         with self._transaction():
             self._query("CREATE TABLE IF NOT EXISTS eidema_runtime (runtime_id TEXT PRIMARY KEY,binding TEXT NOT NULL,next_lane INTEGER NOT NULL,last_clock_ms INTEGER)")
             self._query("CREATE TABLE IF NOT EXISTS eidema_runtime_lanes (runtime_id TEXT NOT NULL,lane_key TEXT NOT NULL,observed_received INTEGER NOT NULL DEFAULT 0,first_dirty_ms INTEGER,last_change_ms INTEGER,postprocessed_position INTEGER NOT NULL DEFAULT 0,post_task_id TEXT,post_offset INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(runtime_id,lane_key))")
+            if "post_reformation_task_id" not in {r[1] for r in self._query("PRAGMA table_info(eidema_runtime_lanes)")}:
+                self._query("ALTER TABLE eidema_runtime_lanes ADD COLUMN post_reformation_task_id TEXT")
             rows = self._query("SELECT binding FROM eidema_runtime WHERE runtime_id=?", (self.runtime_id,))
             if rows and rows[0][0] != binding:
                 previous, current = json.loads(rows[0][0]), json.loads(binding)
@@ -157,6 +178,7 @@ class MaintenanceRuntime:
             self._query("INSERT OR IGNORE INTO eidema_runtime(runtime_id,binding,next_lane) VALUES(?,?,0)", (self.runtime_id, binding))
             for lane in self.lanes:
                 self._query("INSERT OR IGNORE INTO eidema_runtime_lanes(runtime_id,lane_key) VALUES(?,?)", (self.runtime_id, lane.key))
+        self.request_scan()
 
     def _runtime(self, binding):
         rows = self._query("SELECT binding,next_lane,last_clock_ms FROM eidema_runtime WHERE runtime_id=?", (self.runtime_id,))
@@ -167,10 +189,10 @@ class MaintenanceRuntime:
         return rows[0]
 
     def _lane_state(self, lane):
-        row = self._query("SELECT observed_received,first_dirty_ms,last_change_ms,postprocessed_position,post_task_id,post_offset FROM eidema_runtime_lanes WHERE runtime_id=? AND lane_key=?", (self.runtime_id, lane.key))
+        row = self._query("SELECT observed_received,first_dirty_ms,last_change_ms,postprocessed_position,post_task_id,post_offset,post_reformation_task_id FROM eidema_runtime_lanes WHERE runtime_id=? AND lane_key=?", (self.runtime_id, lane.key))
         if not row:
             raise MemoryConflict("runtime_binding_conflict")
-        return dict(zip(("observed_received", "first_dirty_ms", "last_change_ms", "postprocessed_position", "post_task_id", "post_offset"), row[0]))
+        return dict(zip(("observed_received", "first_dirty_ms", "last_change_ms", "postprocessed_position", "post_task_id", "post_offset", "post_reformation_task_id"), row[0]))
 
     def _observe(self, lane, state, progress, now):
         if state["observed_received"] > progress.received_position or state["postprocessed_position"] > progress.processed_position:
@@ -243,7 +265,7 @@ class MaintenanceRuntime:
         return RuntimeReport(stage, lane.key, code, delivery=delivery,
             received_position=progress.received_position, processed_position=progress.processed_position,
             postprocessed_position=state["postprocessed_position"], post_task_id=state["post_task_id"],
-            post_offset=state["post_offset"], semantic_review=semantic_review, **fields)
+            post_offset=state["post_offset"], post_reformation_task_id=state["post_reformation_task_id"], semantic_review=semantic_review, **fields)
 
     def _postwork(self, lane, state, task, delivery, progress):
         if state["post_task_id"] not in (None, task.task_id):
@@ -266,27 +288,61 @@ class MaintenanceRuntime:
             if not step.post_pending and step.stage in ("done", "abandoned"):
                 offset += len(chunk)
                 complete = offset >= len(refs)
+                position = task.cursor_after if complete and task.advances_cursor else state["postprocessed_position"]
+                reformation_ack = task.task_id if complete and not task.advances_cursor else state["post_reformation_task_id"]
                 with self._transaction():
-                    self._query("UPDATE eidema_runtime_lanes SET postprocessed_position=?,post_task_id=?,post_offset=? WHERE runtime_id=? AND lane_key=?",
-                        (task.cursor_after if complete else state["postprocessed_position"], None if complete else task.task_id,
-                         0 if complete else offset, self.runtime_id, lane.key))
-                state = dict(state, postprocessed_position=task.cursor_after if complete else state["postprocessed_position"],
+                    self._query("UPDATE eidema_runtime_lanes SET postprocessed_position=?,post_task_id=?,post_offset=?,post_reformation_task_id=? WHERE runtime_id=? AND lane_key=?",
+                        (position, None if complete else task.task_id,
+                         0 if complete else offset, reformation_ack, self.runtime_id, lane.key))
+                state = dict(state, postprocessed_position=position, post_reformation_task_id=reformation_ack,
                              post_task_id=None if complete else task.task_id, post_offset=0 if complete else offset)
         except Exception:
             return self._report(lane, state, delivery, progress, "postprocessing", "postprocessing_failed", unit="postprocessing", step=step)
         return self._report(lane, state, delivery, progress, "postprocessing", step.code, unit="postprocessing", step=step)
 
+    def _budget_code(self, window_id, now):
+        try:
+            budget = self.maintenance.budget_status(window_id)
+        except MemoryNotFound:
+            return "budget_not_found"
+        if not budget.window.start_ms <= now < budget.window.end_ms:
+            return "outside_budget_window"
+        if budget.calls >= budget.window.max_calls:
+            return "budget_exhausted"
+        return None
+
+    def _wake_time(self, when, window_id, now):
+        # An elapsed cadence/coalescing clock cannot repair a budget gate.
+        return when if self._budget_code(window_id, now) is None else None
+
+    def _work_metadata(self, lane, state, *, before_gate=False):
+        """Scoped Store facts only; no authority/body ticket survives a gate."""
+        resolved = (self.maintenance.task(lane.access, state["post_task_id"]),) if state["post_task_id"] else self.maintenance.list_resolved_tasks(lane.access, lane.stream_id, lane.pipeline_version,
+            after_position=state["postprocessed_position"], limit=1)
+        if not resolved:
+            resolved = self.maintenance.list_resolved_maintenance_tasks(lane.access, lane.stream_id, lane.pipeline_version,
+                after_task_id=state["post_reformation_task_id"], limit=1)
+        if before_gate and resolved:
+            return resolved, None, False
+        reformation_available = True if before_gate else callable(getattr(lane.executor.provider,"prepare_reformation",None))
+        selected = self.maintenance.active_task(lane.access,lane.stream_id,lane.pipeline_version,work_class=lane.executor._work_class,allow_reformation=reformation_available)
+        active = selected if selected is not None and self.maintenance.task_current(lane.access, selected.task_id) else None
+        waiting = lane.executor._work_class == "warm" and self.maintenance.reformation_pending(lane.access, lane.stream_id, lane.pipeline_version)
+        return resolved, active, waiting
+
     def _visit(self, lane, state, delivery, progress, now, window_id):
+        resolved, active, reformation_waiting = self._work_metadata(lane, state, before_gate=True)
+        if not resolved and active is None and not reformation_waiting and progress.received_position <= progress.processed_position:
+            return self._report(lane, state, delivery, progress, "idle", "no_events")
         gate = self._gate(lane)
         self._outside_transaction()
         if gate:
             return self._report(lane, state, delivery, progress, *gate)
-        resolved = self.maintenance.list_resolved_tasks(lane.access, lane.stream_id, lane.pipeline_version,
-            after_position=state["postprocessed_position"], limit=1)
+        # The trusted gate can deliver changed authority metadata. Re-read its
+        # Store consequences before any postwork, abandonment or content unit.
+        resolved, active, reformation_waiting = self._work_metadata(lane, state)
         if resolved:
             return self._postwork(lane, state, resolved[0], delivery, progress)
-        recent = self.maintenance.list_tasks(lane.access, lane.stream_id, lane.pipeline_version, limit=1)
-        active = recent[0] if recent and recent[0].state not in ("done", "abandoned", "stale") and self.maintenance.task_current(lane.access, recent[0].task_id) else None
         if active is not None and active.state in ("failed", "truncated", "unknown", "reserved"):
             attempt = self.maintenance.current_attempt(lane.access, active.task_id)
             if lane.failure_policy == "abandon" and active.state != "reserved" and attempt is not None:
@@ -297,26 +353,32 @@ class MaintenanceRuntime:
                     return self._report(lane, state, delivery, progress, "blocked", "abandonment_failed", unit="abandonment")
                 return self._report(lane, state, delivery, progress, "abandoned", "formation_coverage_gap", unit="abandonment")
             return self._report(lane, state, delivery, progress, "held", active.state)
-        if progress.received_position <= progress.processed_position:
+        reformation_available = callable(getattr(lane.executor.provider,"prepare_reformation",None))
+        reformation = reformation_available and reformation_waiting
+        repair_due = reformation and self.maintenance._reformation_due(lane.access, lane.stream_id, lane.pipeline_version)
+        if active is None and repair_due and self.maintenance._finalize_reformation(lane.access, lane.stream_id, lane.pipeline_version):
+            return self._report(lane, state, delivery, progress, "formation", "no_events", unit="formation", wake_at_ms=now)
+        if progress.received_position <= progress.processed_position and not reformation and active is None:
+            if reformation_waiting:
+                return self._report(lane,state,delivery,progress,"deferred","reformation_provider_unsupported")
             return self._report(lane, state, delivery, progress, "idle", "no_events")
         if lane.executor._work_class == "cold":
             cadence = self.maintenance.cold_status(now, max_runs=lane.executor.max_runs)
             if cadence.remaining == 0:
-                return self._report(lane, state, delivery, progress, "cadence", "cold_quota_exhausted")
-        elif active is None and not (progress.received_position-progress.processed_position >= self.config.batch_events
+                return self._report(lane, state, delivery, progress, "cadence", "cold_quota_exhausted",
+                    wake_at_ms=self._wake_time(cadence.earliest_ms, window_id, now))
+        elif active is None and not repair_due and not (progress.received_position-progress.processed_position >= self.config.batch_events
                 or now-state["last_change_ms"] >= self.config.quiet_ms
                 or now-state["first_dirty_ms"] >= self.config.max_wait_ms):
-            return self._report(lane, state, delivery, progress, "coalescing", "warm_not_due")
+            due = min(state["last_change_ms"]+self.config.quiet_ms,
+                      state["first_dirty_ms"]+self.config.max_wait_ms)
+            return self._report(lane, state, delivery, progress, "coalescing", "warm_not_due",
+                wake_at_ms=self._wake_time(due, window_id, now))
+        budget_code = self._budget_code(window_id, now)
+        if budget_code is not None:
+            return self._report(lane, state, delivery, progress, "budget", budget_code)
         try:
-            budget = self.maintenance.budget_status(window_id)
-        except MemoryNotFound:
-            return self._report(lane, state, delivery, progress, "budget", "budget_not_found")
-        if not budget.window.start_ms <= now < budget.window.end_ms:
-            return self._report(lane, state, delivery, progress, "budget", "outside_budget_window")
-        if budget.calls >= budget.window.max_calls:
-            return self._report(lane, state, delivery, progress, "budget", "budget_exhausted")
-        try:
-            context = lane.context(lane) if active is None and lane.context is not None else None
+            context = lane.context(lane) if active is None and not repair_due and lane.context is not None else None
         except Exception:
             return self._report(lane, state, delivery, progress, "blocked", "context_selection_failed")
         self._outside_transaction()
@@ -352,7 +414,15 @@ class MaintenanceRuntime:
                 with self._transaction():
                     self._query("UPDATE eidema_runtime SET last_clock_ms=? WHERE runtime_id=?", (now, self.runtime_id))
             observations, last = [], RuntimeReport("idle", code="no_events")
-            for offset in range(len(self.lanes)):
+            paged = len(self.lanes) > 64
+            if paged and self._scan_remaining == 0:
+                self._scan_remaining = len(self.lanes)
+            # A later page may lose the Host clock. Old time hints are then
+            # unusable; finite metadata continuation is a separate fact.
+            wake_at = self._scan_wake_at if paged and now is not None else None
+            source_fault = self._scan_fault if paged else None
+            visit_limit = min(64, self._scan_remaining) if paged else len(self.lanes)
+            for offset in range(visit_limit):
                 index = (start+offset) % len(self.lanes)
                 lane = self.lanes[index]
                 with self._transaction():
@@ -363,6 +433,7 @@ class MaintenanceRuntime:
                 except Exception as error:
                     code = str(error) if isinstance(error, (MemoryConflict, MemoryValidationError)) and str(error) in {"source_sync_failed", "invalid_runtime_delivery", "runtime_delivery_mismatch", "runtime_outer_transaction"} else "source_sync_failed"
                     last = RuntimeReport("backlog", lane.key, code)
+                    source_fault = source_fault or (lane.key, code)
                     observations.append((lane.key, last.stage, last.code))
                     continue
                 try:
@@ -379,8 +450,35 @@ class MaintenanceRuntime:
                     code = str(error) if isinstance(error, (MemoryConflict, MemoryValidationError)) and str(error) in {"runtime_receiver_checkpoint_conflict", "runtime_post_checkpoint_conflict", "runtime_outer_transaction"} else "lane_contract_failed"
                     last = self._report(lane, state, delivery, progress, "blocked", code)
                 observations.append((lane.key, last.stage, last.code))
+                opportunity = last.wake_at_ms
+                # Preserve progress from every visited lane, even if the final
+                # report belongs to a different idle/blocked lane. A newly
+                # settled unknown call advances once; its held attempt does not.
+                progressed = (delivery.delivered > 0
+                    or last.step is not None and last.step.generated
+                    or last.unit == "postprocessing" and last.step is not None and last.step.index_followup == "progress"
+                    or last.processed_position is not None and last.processed_position > progress.processed_position
+                    or last.postprocessed_position is not None and last.postprocessed_position > state["postprocessed_position"]
+                    or last.post_offset > state["post_offset"]
+                    or last.post_reformation_task_id is not None and last.post_reformation_task_id != state["post_reformation_task_id"])
+                if now is not None and progressed:
+                    opportunity = now
+                if opportunity is not None:
+                    wake_at = opportunity if wake_at is None else min(wake_at, opportunity)
                 if last.unit is not None:
                     break
-            return replace(last, observations=tuple(observations))
+            if paged:
+                # Count every actual visit, including sync failures and a core
+                # unit that ended the page early. No second persistent cursor.
+                self._scan_remaining -= offset+1
+                remaining = self._scan_remaining
+                if remaining:
+                    self._scan_wake_at, self._scan_fault = wake_at, source_fault
+                else:
+                    self._scan_wake_at = self._scan_fault = None
+            else:
+                remaining = 0
+            return replace(last, observations=tuple(observations), wake_at_ms=wake_at,
+                           scan_remaining=remaining, source_fault=source_fault)
         finally:
             self._tick_lock.release()

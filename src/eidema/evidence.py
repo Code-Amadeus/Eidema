@@ -101,6 +101,7 @@ class EvidenceLimits:
     read_sources: int = 1000
     read_chars: int = 1_000_000
     read_bytes: int = 4_000_000
+    max_groups: int = 1000
 
 
 @dataclass(frozen=True)
@@ -133,7 +134,7 @@ class EvidenceDelivery:
         self._maintenance = Maintenance(store)
         self._candidates = Candidates(store)
 
-    def _plan(self, access, reference, purpose, review_pending):
+    def _plan(self, access, reference, purpose, review_pending, include_notes=False):
         db = self._store._db
         snapshots = {}
         if isinstance(reference, CandidateReference):
@@ -146,9 +147,26 @@ class EvidenceDelivery:
             task_id = candidate.task_id
         elif isinstance(reference, RecallReference):
             self._store._validate_recall_references(access, {reference.memory_id: reference.row_version}, purpose)
-            edges = tuple(CandidateEvidence("support", 0, SourceSpan(*r)) for r in db.execute("SELECT namespace,record_key,revision,start_cp,end_cp FROM memory_sources WHERE memory_id=? ORDER BY namespace,record_key,revision,start_cp,end_cp", (reference.memory_id,)))
-            task = db.execute("SELECT c.task_id FROM origins o JOIN candidates c ON c.candidate_id=o.candidate_id WHERE o.memory_id=?", (reference.memory_id,)).fetchone()
-            task_id = task[0] if task else None
+            origin = db.execute("SELECT candidate_id FROM origins WHERE memory_id=?", (reference.memory_id,)).fetchone()
+            if include_notes:
+                memory = self._store._memory(self._store._get(access, reference.memory_id))
+                if memory.retention == "explicit":
+                    # Explicit retention delivers the independently saved body,
+                    # including user-accepted candidates. Source interfaces
+                    # resolve retained candidate provenance separately.
+                    entry = {"text":memory.text, "scope":memory.scope.kind, "kind":memory.kind}
+                    if memory.condition:
+                        entry["condition"] = memory.condition
+                    return (), (), entry
+            if origin is not None and origin[0] is not None:
+                # Publication/acceptance retains this one evidence graph. The
+                # coordinate-only memory_sources view is for provenance sets,
+                # not the roles, duplicates or order of citation delivery.
+                candidate = self._candidates.detail(access, origin[0])
+                edges, task_id = candidate.evidence, candidate.task_id
+            else:
+                edges = tuple(CandidateEvidence("support", 0, SourceSpan(*r)) for r in db.execute("SELECT namespace,record_key,revision,start_cp,end_cp FROM memory_sources WHERE memory_id=? ORDER BY namespace,record_key,revision,start_cp,end_cp", (reference.memory_id,)))
+                task_id = None
         elif isinstance(reference, SourceInput):
             _validate_input(reference)
             edges, task_id = (), None
@@ -174,7 +192,7 @@ class EvidenceDelivery:
                 item = SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"])
             self._maintenance._lookup_input(access, item)
             inputs.append(item)
-        return tuple(inputs), tuple(edges)
+        return tuple(inputs), tuple(edges), None
 
     @staticmethod
     def _allowed(authorized):
@@ -186,18 +204,24 @@ class EvidenceDelivery:
             raise MemoryConflict("evidence_not_authorized")
 
     @staticmethod
-    def _payload(records, groups):
+    def _payload(records, groups, notes=None):
         try:
             aliases = {item.source: "s" + str(i) for i, item in enumerate(records)}
+            note_aliases = {reference:index for index, reference in enumerate(notes or {})}
             visible = [{"source_id": aliases[item.source], **content} for item, content in records.items()]
             visible_groups = []
-            for index, (inputs, edges) in enumerate(groups):
+            for index, (inputs, edges, note) in enumerate(groups):
                 visible_groups.append({"group_id": "g" + str(index), "sources": [aliases[i.source] for i in inputs],
                     "highlights": [{"source_id": aliases[SourceSpan(e.source.namespace, e.source.record_key, e.source.revision)],
                                     "role": e.role, "group": e.group, "start_cp": e.source.start_cp,
                                     "end_cp": e.source.end_cp} for e in edges]})
-            return json.dumps({"completeness": "declared_material_only", "records": visible, "groups": visible_groups},
-                              ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+                if notes is not None:
+                    visible_groups[-1]["entries"] = [note_aliases[note]] if note is not None else []
+            payload = {"completeness": "declared_material_only", "records": visible, "groups": visible_groups}
+            if notes is not None:
+                payload["entries"] = list(notes.values())
+            return json.dumps(payload, ensure_ascii=False,
+                              separators=(", ", ": ") if notes is not None else (",", ":"), sort_keys=True)
         except Exception:
             raise MemoryValidationError("evidence_render_failed") from None
 
@@ -213,7 +237,7 @@ class EvidenceDelivery:
 
     def assemble(self, access: AccessScope, references, *, purpose: str = "lookup",
                  review_pending: bool = False, limits: EvidenceLimits, reader,
-                 authorized, count_tokens, now_ms: int) -> EvidenceResult:
+                 authorized, count_tokens, now_ms: int, include_notes: bool = False) -> EvidenceResult:
         """Deliver indivisible groups in caller order with exact payload budgets.
 
         Only complete groups and their records/highlights enter JSON. Omitted
@@ -224,11 +248,12 @@ class EvidenceDelivery:
         _integer(now_ms, "now_ms")
         if purpose != "lookup":
             raise MemoryConflict("raw_read_set_lookup_only")
-        if not isinstance(review_pending, bool) or not isinstance(limits, EvidenceLimits) or not callable(count_tokens):
+        if (not isinstance(review_pending, bool) or type(include_notes) is not bool
+                or not isinstance(limits, EvidenceLimits) or not callable(count_tokens)):
             raise MemoryValidationError("invalid_evidence_options")
         for name in EvidenceLimits.__dataclass_fields__:
             _integer(getattr(limits, name), name, 0 if name.startswith("max_") else 1,
-                     1000 if name in ("max_references", "max_sources", "read_sources") else 2**63-1)
+                     1000 if name in ("max_references", "max_sources", "read_sources", "max_groups") else 2**63-1)
         if not isinstance(references, (list, tuple)) or len(references) > limits.max_references:
             raise MemoryValidationError("evidence_reference_limit")
         references = tuple(references)
@@ -249,21 +274,25 @@ class EvidenceDelivery:
             self._store._check()
             for ref in references:
                 try:
-                    plans.append(self._plan(access, ref, purpose, review_pending))
+                    plans.append(self._plan(access, ref, purpose, review_pending, include_notes))
                     results.append(None)
                 except (MemoryConflict, MemoryNotFound, MemoryValidationError) as error:
                     plans.append(None)
                     results.append(EvidenceGroup(ref, "unavailable", str(error)))
         cached, failures, records, selected, selected_plans = {}, {}, {}, [], []
+        notes = {} if include_notes else None
         read_count = read_chars = read_bytes = 0
-        payload = self._payload({}, [])
+        payload = self._payload({}, [], notes)
         measured = self._measure(payload, count_tokens)
         if any(v > bound for v, bound in zip(measured, (limits.max_chars, limits.max_bytes, limits.max_tokens))):
             raise MemoryValidationError("delivery_metadata_budget_exceeded")
         for index, (ref, plan) in enumerate(zip(references, plans)):
             if plan is None:
                 continue
-            inputs, edges = plan
+            inputs, edges, entry = plan
+            if len(selected) >= limits.max_groups:
+                results[index] = EvidenceGroup(ref, "omitted", "group_budget")
+                continue
             new = [item for item in inputs if item not in records]
             if len(records) + len(new) > limits.max_sources:
                 results[index] = EvidenceGroup(ref, "omitted", "source_budget")
@@ -326,15 +355,18 @@ class EvidenceDelivery:
             except MemoryValidationError as error:
                 results[index] = EvidenceGroup(ref, "unavailable", str(error))
                 continue
-            group = inputs, edges
+            group = inputs, edges, ref if entry is not None else None
             proposed = dict(records)
             proposed.update((item, cached[item]) for item in inputs)
-            proposed_payload = self._payload(proposed, [*selected, group])
+            proposed_notes = dict(notes) if notes is not None else None
+            if entry is not None:
+                proposed_notes[ref] = entry
+            proposed_payload = self._payload(proposed, [*selected, group], proposed_notes)
             proposed_size = self._measure(proposed_payload, count_tokens)
             if any(v > bound for v, bound in zip(proposed_size, (limits.max_chars, limits.max_bytes, limits.max_tokens))):
                 results[index] = EvidenceGroup(ref, "omitted", "payload_budget")
                 continue
-            records, payload, measured = proposed, proposed_payload, proposed_size
+            records, notes, payload, measured = proposed, proposed_notes, proposed_payload, proposed_size
             selected.append(group)
             selected_plans.append((ref, plan))
             results[index] = EvidenceGroup(ref, "complete", None, tuple(item.source for item in inputs), edges, "g" + str(len(selected)-1))
@@ -342,7 +374,8 @@ class EvidenceDelivery:
         with self._store._lock:
             self._store._check()
             for ref, plan in selected_plans:
-                if self._plan(access, ref, purpose, review_pending) != plan:
+                if self._plan(access, ref, purpose, review_pending, include_notes) != plan:
                     raise MemoryConflict("evidence_snapshot_changed")
-            reads = self._store.capture_read_set(access, sources=tuple(records), now_ms=now_ms, purpose=purpose)
+            reads = self._store.capture_read_set(access, memories=tuple(notes or ()),
+                sources=tuple(records), now_ms=now_ms, purpose=purpose)
         return EvidenceResult(payload, tuple(results), reads, len(records), *measured, tuple(records))

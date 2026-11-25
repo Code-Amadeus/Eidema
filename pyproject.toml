@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eidema"
-version = "0.1.3"
+version = "0.2.0.dev1"
 description = "Local explicit memory lifecycle and hybrid recall for host applications"
 readme = "README.md"
 requires-python = ">=3.10"

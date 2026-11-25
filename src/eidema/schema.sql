@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,14);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,19);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,
@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS operations (
     fingerprint TEXT,
     candidate_id TEXT REFERENCES candidates(candidate_id),
     reviewed_at_ms INTEGER,
+    formation_task_id TEXT REFERENCES formation_tasks(task_id),
     PRIMARY KEY(user_id,operation_id,item_id)
 );
 CREATE TABLE IF NOT EXISTS forgotten (
@@ -195,6 +196,7 @@ CREATE TABLE IF NOT EXISTS source_states (
     state_version INTEGER NOT NULL,
     lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1)),
     derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3),
+    evidence_only INTEGER NOT NULL DEFAULT 0 CHECK(evidence_only IN (0,1)),
     PRIMARY KEY(namespace,record_key)
 );
 CREATE INDEX IF NOT EXISTS source_states_stream ON source_states(stream_id,action,lookup_allowed);
@@ -211,6 +213,7 @@ CREATE TABLE IF NOT EXISTS source_changes (
     state_version INTEGER NOT NULL,
     lookup_allowed INTEGER NOT NULL DEFAULT 0 CHECK(lookup_allowed IN (0,1)),
     derived_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(derived_use_mask BETWEEN 0 AND 3),
+    evidence_only INTEGER NOT NULL DEFAULT 0 CHECK(evidence_only IN (0,1)),
     PRIMARY KEY(stream_id,position)
 );
 CREATE TABLE IF NOT EXISTS formation_cursors (
@@ -218,6 +221,31 @@ CREATE TABLE IF NOT EXISTS formation_cursors (
     pipeline_version TEXT NOT NULL,
     position INTEGER NOT NULL,
     PRIMARY KEY(stream_id,pipeline_version)
+);
+-- One identity-only reason per enabled pipeline and real exclusion transaction.
+-- A candidate's tag records that it was live before that transaction purged it.
+CREATE TABLE IF NOT EXISTS reformation_config (
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    pipeline_version TEXT NOT NULL,
+    enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+    prefer_reformation INTEGER NOT NULL DEFAULT 1 CHECK(prefer_reformation IN (0,1)),
+    PRIMARY KEY(stream_id,pipeline_version)
+);
+CREATE TABLE IF NOT EXISTS reformation_events (
+    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    stream_id TEXT NOT NULL REFERENCES source_streams(stream_id),
+    pipeline_version TEXT NOT NULL,
+    reason TEXT NOT NULL CHECK(reason='source_excluded'),
+    candidate_cursor TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','done'))
+);
+CREATE INDEX IF NOT EXISTS reformation_pending ON reformation_events(stream_id,pipeline_version,event_id) WHERE state='pending';
+CREATE TABLE IF NOT EXISTS reformation_blocks (
+    event_id INTEGER NOT NULL REFERENCES reformation_events(event_id),
+    candidate_id TEXT NOT NULL REFERENCES candidates(candidate_id),
+    reason TEXT NOT NULL CHECK(reason='source_limit_exceeded'),
+    required_sources INTEGER NOT NULL,
+    PRIMARY KEY(event_id,candidate_id)
 );
 CREATE TABLE IF NOT EXISTS formation_tasks (
     task_id TEXT PRIMARY KEY,
@@ -229,9 +257,17 @@ CREATE TABLE IF NOT EXISTS formation_tasks (
     max_attempts INTEGER NOT NULL,
     current_attempt_id TEXT,
     work_class TEXT NOT NULL DEFAULT 'warm' CHECK(work_class IN ('warm','cold')),
-    target_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(target_use_mask BETWEEN 0 AND 3)
+    target_use_mask INTEGER NOT NULL DEFAULT 0 CHECK(target_use_mask BETWEEN 0 AND 3),
+    reformation_event_id INTEGER REFERENCES reformation_events(event_id),
+    reformation_candidate_id TEXT,
+    reformation_key TEXT,
+    maintenance_completion_order INTEGER
 );
-CREATE UNIQUE INDEX IF NOT EXISTS formation_one_active ON formation_tasks(stream_id,work_class) WHERE state NOT IN ('done','stale','abandoned');
+CREATE UNIQUE INDEX IF NOT EXISTS formation_one_active ON formation_tasks(stream_id,work_class) WHERE state NOT IN ('done','stale','abandoned') AND (reformation_event_id IS NULL OR state<>'pending');
+CREATE INDEX IF NOT EXISTS formation_unresolved_tasks ON formation_tasks(stream_id,work_class) WHERE state NOT IN ('done','stale','abandoned');
+CREATE INDEX IF NOT EXISTS formation_reformation_ready ON formation_tasks(stream_id,pipeline_version) WHERE reformation_event_id IS NOT NULL AND state='pending';
+CREATE INDEX IF NOT EXISTS formation_reformation_resolved ON formation_tasks(stream_id,pipeline_version,reformation_event_id,reformation_candidate_id) WHERE reformation_event_id IS NOT NULL AND state IN ('done','abandoned');
+CREATE UNIQUE INDEX IF NOT EXISTS formation_reformation_key ON formation_tasks(reformation_key) WHERE reformation_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS formation_resolved_ranges ON formation_tasks(stream_id,pipeline_version,cursor_after) WHERE state IN ('done','abandoned');
 CREATE INDEX IF NOT EXISTS formation_abandoned_ranges ON formation_tasks(stream_id,pipeline_version,cursor_before,cursor_after,task_id) WHERE state='abandoned';
 CREATE TABLE IF NOT EXISTS formation_inputs (
@@ -310,6 +346,7 @@ CREATE TABLE IF NOT EXISTS candidates (
     state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','invalidated','accepted','rejected','published')),
     invalid_reason TEXT,
     index_state TEXT NOT NULL DEFAULT 'pending' CHECK(index_state IN ('pending','ready','inactive')),
+    reformation_event_id INTEGER REFERENCES reformation_events(event_id),
     UNIQUE(attempt_id,item_key),
     CHECK((state='pending' AND text IS NOT NULL AND invalid_reason IS NULL AND index_state IN ('pending','ready'))
        OR (state='invalidated' AND text IS NULL AND condition_text IS NULL AND invalid_reason IS NOT NULL AND index_state='inactive')
@@ -317,6 +354,7 @@ CREATE TABLE IF NOT EXISTS candidates (
 );
 CREATE INDEX IF NOT EXISTS candidates_pending ON candidates(state,index_state,created_at_ms,candidate_id);
 CREATE INDEX IF NOT EXISTS candidates_task ON candidates(task_id);
+CREATE INDEX IF NOT EXISTS candidates_reformation ON candidates(reformation_event_id,candidate_id) WHERE reformation_event_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS candidate_evidence (
     candidate_id TEXT NOT NULL REFERENCES candidates(candidate_id),
     ordinal INTEGER NOT NULL,
@@ -434,3 +472,37 @@ CREATE TABLE IF NOT EXISTS derived_authorizations (
     UNIQUE(stream_id,policy_id,policy_version)
 );
 CREATE INDEX IF NOT EXISTS memory_authorization ON memories(authorization_id,authorization_generation) WHERE retention='dependent';
+
+-- Schema 16: declared coordinates of isolated quote failures, never evidence.
+-- An ordinal refers only to the immutable input set of this attempt's task.
+CREATE TABLE IF NOT EXISTS formation_quote_failures (
+    attempt_id TEXT NOT NULL REFERENCES candidate_submissions(attempt_id),
+    item_key TEXT NOT NULL,
+    error_code TEXT NOT NULL CHECK(error_code IN ('quote_not_found','quote_not_unique')),
+    input_ordinal INTEGER NOT NULL CHECK(input_ordinal>=0),
+    declared_role_mask INTEGER NOT NULL CHECK(declared_role_mask BETWEEN 1 AND 3),
+    PRIMARY KEY(attempt_id,item_key,input_ordinal)
+);
+
+-- Consumed recommendation provenance, distinct from text actually shown.
+-- Ancestor rows are a bounded materialized closure; direct marks the selected
+-- old failed group. Strictly earlier parent tasks make cycles impossible.
+CREATE TABLE IF NOT EXISTS formation_gap_handoffs (
+    task_id TEXT NOT NULL REFERENCES formation_tasks(task_id),
+    parent_task_id TEXT NOT NULL REFERENCES formation_tasks(task_id),
+    item_key TEXT NOT NULL,
+    direct INTEGER NOT NULL CHECK(direct IN (0,1)),
+    PRIMARY KEY(task_id,parent_task_id,item_key),
+    CHECK(task_id<>parent_task_id)
+);
+CREATE INDEX IF NOT EXISTS formation_gap_handoffs_parent ON formation_gap_handoffs(parent_task_id,task_id);
+CREATE VIEW IF NOT EXISTS formation_authority_inputs AS
+    SELECT task_id,namespace,record_key,revision,state_version,policy_revision,recorded_at_ms FROM formation_inputs
+    UNION
+    SELECT h.task_id,i.namespace,i.record_key,i.revision,i.state_version,i.policy_revision,i.recorded_at_ms
+    FROM formation_gap_handoffs h JOIN formation_inputs i ON i.task_id=h.parent_task_id;
+
+-- Derived terminal order, not a scheduler, body store or accounting ledger.
+CREATE UNIQUE INDEX IF NOT EXISTS formation_maintenance_resolved
+    ON formation_tasks(stream_id,pipeline_version,maintenance_completion_order)
+    WHERE maintenance_completion_order IS NOT NULL AND state IN ('done','abandoned');

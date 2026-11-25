@@ -26,7 +26,7 @@ class SourceDelivery:
 
 
 def _change(row):
-    return SourceChange(row[0], SourceSpan(*row[1:4]), row[4], bool(row[5]), row[6], row[7], bool(row[8]), row[9])
+    return SourceChange(row[0], SourceSpan(*row[1:4]), row[4], bool(row[5]), row[6], row[7], bool(row[8]), row[9], bool(row[10]))
 
 
 class SourceOutbox:
@@ -65,6 +65,15 @@ class SourceOutbox:
         finally:
             self._query("RELEASE " + savepoint)
 
+    def _has_evidence_only(self):
+        return any(row[1] == "evidence_only" for row in self._query(
+            "PRAGMA table_info(eidema_source_outbox_changes)"))
+
+    def _upgrade_changes(self):
+        if not self._has_evidence_only():
+            self._query("ALTER TABLE eidema_source_outbox_changes ADD COLUMN evidence_only "
+                        "INTEGER NOT NULL DEFAULT 0 CHECK(evidence_only IN (0,1))")
+
     def initialize(self, stream_id: str, scope: MemoryScope) -> None:
         """Create journal tables and permanently bind this stream to its scope."""
         _identity(stream_id)
@@ -92,7 +101,9 @@ class SourceOutbox:
                 position INTEGER NOT NULL, namespace TEXT NOT NULL, record_key TEXT NOT NULL,
                 revision INTEGER NOT NULL, action TEXT NOT NULL, formation_allowed INTEGER NOT NULL,
                 policy_revision TEXT NOT NULL, recorded_at_ms INTEGER, lookup_allowed INTEGER NOT NULL,
-                derived_use_mask INTEGER NOT NULL, PRIMARY KEY(stream_id,position))""")
+                derived_use_mask INTEGER NOT NULL, evidence_only INTEGER NOT NULL DEFAULT 0 CHECK(evidence_only IN (0,1)),
+                PRIMARY KEY(stream_id,position))""")
+            self._upgrade_changes()
             old = self._query("SELECT scope_kind,user_id,character_id,project_id FROM eidema_source_outbox_streams WHERE stream_id=?", (stream_id,))
             if old:
                 if old[0] != values:
@@ -120,17 +131,18 @@ class SourceOutbox:
         changes = _change_batch(changes)
         with self._batch():
             self._bound(stream_id)
+            self._upgrade_changes()
             position = self._high_water(stream_id)
             for change in changes:
                 metadata = _change_metadata(change)
                 if change.position <= position:
-                    old = self._query("SELECT namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,lookup_allowed,derived_use_mask FROM eidema_source_outbox_changes WHERE stream_id=? AND position=?", (stream_id, change.position))
+                    old = self._query("SELECT namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,lookup_allowed,derived_use_mask,evidence_only FROM eidema_source_outbox_changes WHERE stream_id=? AND position=?", (stream_id, change.position))
                     if not old or old[0] != metadata:
                         raise MemoryConflict("feed_position_conflict")
                 else:
                     if change.position != position + 1:
                         raise MemoryConflict("feed_gap_or_order")
-                    self._query("INSERT INTO eidema_source_outbox_changes VALUES(?,?,?,?,?,?,?,?,?,?,?)", (stream_id, change.position, *metadata))
+                    self._query("INSERT INTO eidema_source_outbox_changes(stream_id,position,namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,lookup_allowed,derived_use_mask,evidence_only) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (stream_id, change.position, *metadata))
                     position = change.position
             return position
 
@@ -155,12 +167,17 @@ class SourceOutbox:
         # A receiver restored/rebound to a different journal must not acknowledge
         # our head by position alone. Replay one exact acknowledged boundary;
         # older prefix integrity remains the Host immutable-journal invariant.
+        # Delivery may reopen an old journal before the next Host write.
+        flag = "evidence_only" if self._has_evidence_only() else "0"
+        fields = ("SELECT position,namespace,record_key,revision,action,formation_allowed,"
+                  "policy_revision,recorded_at_ms,lookup_allowed,derived_use_mask," + flag
+                  + " FROM eidema_source_outbox_changes WHERE stream_id=? AND position")
         if progress.received_position:
-            boundary = self._query("SELECT position,namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,lookup_allowed,derived_use_mask FROM eidema_source_outbox_changes WHERE stream_id=? AND position=?", (stream_id, progress.received_position))
+            boundary = self._query(fields + "=?", (stream_id, progress.received_position))
             if not boundary:
                 raise MemoryConflict("feed_position_conflict")
             maintenance.append_changes(access, stream_id, [_change(boundary[0])])
-        rows = self._query("SELECT position,namespace,record_key,revision,action,formation_allowed,policy_revision,recorded_at_ms,lookup_allowed,derived_use_mask FROM eidema_source_outbox_changes WHERE stream_id=? AND position>? ORDER BY position LIMIT ?", (stream_id, progress.received_position, limit))
+        rows = self._query(fields + ">? ORDER BY position LIMIT ?", (stream_id, progress.received_position, limit))
         changes = tuple(_change(row) for row in rows)
         if progress.received_position < high_water and not changes:
             raise MemoryConflict("feed_gap_or_order")
