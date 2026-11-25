@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Dependent lifecycle contracts. Synthetic sources/vectors; no external calls."""
 from dataclasses import replace
 from pathlib import Path
@@ -512,15 +513,15 @@ def test_racing_publication_and_revocation_linearize_in_one_transaction(h, monke
     results, errors = [], []
     if first == "publish":
         original = h.c._publish_eligible
-        def pause(*args):
+        def pause(*args, **kwargs):
             entered.set()
             assert release.wait(10)
-            return original(*args)
+            return original(*args, **kwargs)
         monkeypatch.setattr(h.c, "_publish_eligible", pause)
     else:
         original = h.c.derived_authorization if authority == "policy" else __import__("eidema.candidates", fromlist=["_invalidate_source_change"])._invalidate_source_change
-        def pause(*args):
-            result = original(*args)
+        def pause(*args, **kwargs):
+            result = original(*args, **kwargs)
             entered.set()
             assert release.wait(10)
             return result
@@ -698,7 +699,7 @@ def schema6_database(path):
     old = path.with_suffix(".schema5")
     before = schema5_database(old)
     fixture = Path(__file__).parent / "fixtures/schema-6.sql"
-    assert hashlib.sha256(fixture.read_bytes()).hexdigest() == "90d4a1766193978fc79f3725ca4fccf1897b33da48b079cf03eb044a0d6d5a29"
+    assert hashlib.sha256(fixture.read_bytes()).hexdigest() == "b35c817fa2b4de51bc21e9db9d0b63e74053dced2553bba7667e6e7d70c3604f"
     with sqlite3.connect(path) as db:
         db.executescript(fixture.read_text(encoding="utf-8"))
         for table, rows in before.items():
@@ -753,11 +754,11 @@ def test_real_schema6_migration_preserves_every_authority_cache_and_rolls_back(t
             expected = rows
             if table == "memories": expected = [(*r, "explicit", None, 3, None, None) for r in rows]
             if table in ("source_states", "source_changes"): expected = [(*r, 0) for r in rows]
-            if table == "store_state": expected = [(r[0], 14, *r[2:]) for r in rows]
+            if table == "store_state": expected = [(r[0], 19, *r[2:]) for r in rows]
             if table == "formation_inputs": expected = [(*r, "incremental") for r in rows]
             if table == "formation_tasks": expected = [(*r, "warm", 0) for r in rows]
             if table == "formation_attempts": expected = [(*r, None) for r in rows]
-            assert [tuple(r) for r in store._db.execute("SELECT * FROM " + table)] == expected
+            assert [tuple(r) for r in store._db.execute("SELECT * FROM " + table)] == schema19_rows(table, expected)
         assert not store._db.execute("SELECT 1 FROM derived_authorizations").fetchone()
         assert store._db.execute("SELECT count(*) FROM retrieval_fts WHERE retrieval_fts MATCH 'unicode'").fetchone()[0] == 1
         assert store._db.execute("SELECT document_key FROM retrieval_documents WHERE document_id=42").fetchone()[0] == "candidate-uuid"

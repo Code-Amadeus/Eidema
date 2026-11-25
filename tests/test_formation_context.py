@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Fixed auxiliary read sets. Fresh synthetic sources; zero external calls."""
 from dataclasses import asdict, replace
 import json
@@ -641,7 +642,7 @@ def test_schema7_migration_roles_and_existing_pending_reserved_done_unknown(tmp_
     for _ in range(2):
         with MemoryStore(path) as store:
             m = Maintenance(store)
-            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 14
+            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 19
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             for state in ("pending", "reserved", "done", "unknown"):
                 task = m.task(A, state)

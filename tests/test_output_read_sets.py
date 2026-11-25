@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Source/Memory/history output bindings share one directed lifecycle."""
 from dataclasses import replace
 from pathlib import Path
@@ -375,7 +376,7 @@ def schema11_database(path,seed):
             tables=[r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
                     if not r[0].startswith(('sqlite_','memory_fts','retrieval_fts'))]
             for table in tables:
-                rows=[tuple(r) for r in h.store._db.execute('SELECT * FROM '+table)]
+                rows=historical_rows(h.store._db,db,table)
                 if table=='store_state':rows=[(1,11,*rows[0][2:])]
                 db.execute('DELETE FROM '+table)
                 if rows:db.executemany('INSERT INTO '+table+' VALUES('+','.join('?' for _ in rows[0])+')',rows)
@@ -403,11 +404,11 @@ def test_real_schema11_migration_rollback_reopen_and_legacy_set_sealing(tmp_path
         monkeypatch.setattr(module,'files',real_files)
     for _ in range(2):
         with MemoryStore(path) as store:
-            assert store._db.execute('SELECT schema_version FROM store_state').fetchone()[0]==14
+            assert store._db.execute('SELECT schema_version FROM store_state').fetchone()[0]==19
             assert not store._db.execute('PRAGMA foreign_key_check').fetchall()
             for table,rows in before.items():
-                expected=[(1,14,*rows[0][2:])] if table=='store_state' else rows
-                assert [tuple(r) for r in store._db.execute('SELECT * FROM '+table)]==expected
+                expected=[(1,19,*rows[0][2:])] if table=='store_state' else rows
+                assert [tuple(r) for r in store._db.execute('SELECT * FROM '+table)]==schema19_rows(table,expected)
             assert store.recall_use_dependencies(A,[output],now_ms=102)==(memory,)
             source_input=Maintenance(store).lookup_input(A,'stream',source)
             with pytest.raises(MemoryConflict,match='reused'):

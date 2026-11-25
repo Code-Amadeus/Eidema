@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """C0 engineering contracts: fresh synthetic materials and handcrafted providers."""
 from dataclasses import asdict, replace
 from concurrent.futures import ThreadPoolExecutor
@@ -441,15 +442,8 @@ def test_schema9_migration_preserves_comparison_content_indexes_fees_and_warm_de
             attempt=old.m.reserve_attempt(legacy.A,task.task_id,reservation_key="first",window_id="comparison-budget",reserved=Usage(2,2,1),now_ms=old.clock).attempt
             if state=="unknown": old.m.finish_attempt(legacy.A,attempt.attempt_id,outcome="unknown")
     old.store.close()
+    reconstruct_historical(path,9)
     with sqlite3.connect(path) as db:
-        # These are ordinary warm rows. Strip schema10/11 controls to retain
-        # actual historical schema9 columns/index, with the frozen SQL above.
-        db.execute("DROP INDEX formation_one_active")
-        db.execute("ALTER TABLE formation_tasks DROP COLUMN target_use_mask")
-        db.execute("ALTER TABLE formation_tasks DROP COLUMN work_class")
-        db.execute("CREATE UNIQUE INDEX formation_one_active ON formation_tasks(stream_id) WHERE state NOT IN ('done','stale')")
-        db.execute("ALTER TABLE formation_attempts DROP COLUMN cold_dispatched_at_ms")
-        db.execute("UPDATE store_state SET schema_version=9")
         # FTS shadow generation counters change on the existing secure-delete
         # initialization command. Preserve logical FTS rows and MATCH behavior,
         # alongside all authority/embedding rows, rather than physical segments.
@@ -479,7 +473,7 @@ def test_schema9_migration_preserves_comparison_content_indexes_fees_and_warm_de
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=="store_state": data[1]=14
+                    if name=="store_state": data[1]=19
                     if name=="formation_tasks":
                         if data[5]=="reserved": data[5]="unknown"
                         data.append("warm")
@@ -488,7 +482,7 @@ def test_schema9_migration_preserves_comparison_content_indexes_fees_and_warm_de
                         if data[10]=="reserved": data[10]="unknown"
                         data.append(None)
                     expected.append(tuple(data))
-                assert [tuple(r) for r in store._db.execute("SELECT * FROM "+name)]==expected
+                assert [tuple(r) for r in store._db.execute("SELECT * FROM "+name)]==schema19_rows(name,expected)
             for name,rowids in matches.items():
                 assert [tuple(r) for r in store._db.execute("SELECT rowid FROM "+name+" WHERE "+name+" MATCH ? ORDER BY rowid",("展示",))]==rowids
             m=Maintenance(store)

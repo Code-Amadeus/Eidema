@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Explicit review contracts with synthetic data and zero external calls."""
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -515,7 +516,7 @@ def test_real_schema5_migration_preserves_graph_identity_and_rolls_back_fault(tm
             assert not db.execute("PRAGMA foreign_key_check").fetchall()
         monkeypatch.setattr(module, "files", real_files)
     with MemoryStore(path) as store:
-        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 14
+        assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 19
         assert store._db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
         for table, rows in before.items():
             expected = [(*row, None) for row in rows] if table == "origins" else [(*row, None, None) for row in rows] if table == "operations" else rows
@@ -524,7 +525,7 @@ def test_real_schema5_migration_preserves_graph_identity_and_rolls_back_fault(tm
             if table == "formation_inputs": expected = [(*row, "incremental") for row in expected]
             if table == "formation_tasks": expected = [(*row, "warm", 0) for row in expected]
             if table == "formation_attempts": expected = [(*row, None) for row in expected]
-            assert [tuple(row) for row in store._db.execute("SELECT * FROM " + table)] == expected
+            assert [tuple(row) for row in store._db.execute("SELECT * FROM " + table)] == schema19_rows(table, expected)
         assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
         assert store._db.execute("SELECT count(*) FROM retrieval_fts WHERE retrieval_fts MATCH 'unicode'").fetchone()[0] == 1
         # The rebuilt authority still purges the exact old UUID projection.

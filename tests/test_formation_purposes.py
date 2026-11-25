@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Prospective use planning; synthetic inputs, fake provider, no semantic score."""
 from dataclasses import asdict,replace
 from datetime import datetime,timezone
@@ -458,10 +459,8 @@ def test_schema10_migration_preserves_cold_dispatch_content_indexes_and_default_
         old.m.validate_dispatch(legacy.A,attempt.attempt_id,now_ms=250+100*index,cold_max_runs=2)
         if state=='terminal':old.m.finish_attempt(legacy.A,attempt.attempt_id,outcome='failed',actual=Usage(1,1,0))
     old.store.close()
+    reconstruct_historical(path,10)
     with sqlite3.connect(path) as db:
-        assert not db.execute('SELECT 1 FROM formation_tasks WHERE target_use_mask<>0').fetchone()
-        db.execute('ALTER TABLE formation_tasks DROP COLUMN target_use_mask')
-        db.execute('UPDATE store_state SET schema_version=10')
         tables=[r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if not r[0].startswith(('memory_fts_','retrieval_fts_'))]
         before={name:db.execute('SELECT * FROM '+name).fetchall() for name in tables}
         columns={name:db.execute('PRAGMA table_info('+name+')').fetchall() for name in tables}
@@ -488,13 +487,13 @@ def test_schema10_migration_preserves_cold_dispatch_content_indexes_and_default_
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=='store_state':data[1]=14
+                    if name=='store_state':data[1]=19
                     if name=='formation_tasks':
                         if data[5]=='reserved':data[5]='unknown'
                         data.append(0)
                     if name=='formation_attempts' and data[10]=='reserved':data[10]='unknown'
                     expected.append(tuple(data))
-                assert [tuple(r) for r in store._db.execute('SELECT * FROM '+name)]==expected
+                assert [tuple(r) for r in store._db.execute('SELECT * FROM '+name)]==schema19_rows(name,expected)
             for name,rowids in matches.items():
                 assert [tuple(r) for r in store._db.execute('SELECT rowid FROM '+name+' WHERE '+name+' MATCH ? ORDER BY rowid',('展示',))]==rowids
             m=Maintenance(store)

@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Explicit recall order and content-free output dependency lifecycle."""
 from dataclasses import asdict, replace
 import sqlite3
@@ -219,19 +220,19 @@ def test_real_schema1_preserves_current_tables_and_rejects_future_schema(tmp_pat
         for table, rows in before.items():
             after = [tuple(row) for row in store._db.execute(f"SELECT * FROM {table}")]
             expected = [(*row, None) for row in rows] if table == "origins" else [(*row, None, None) for row in rows] if table == "operations" else [(*row, "explicit", None, 3, None, None) for row in rows] if table == "memories" else rows
-            assert after == expected
+            assert after == schema19_rows(table, expected)
         assert store.detail(old_access, "saved").memory.text == "synthetic unicode 日本語 café"
         assert store.remember(old_access, old_scope, operation_id="remember", item_id="one", text="synthetic unicode 日本語 café", source=change().source, now_ms=2).replayed
         assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] != 1  # v0.1.2's open guard rejects this version
         store.register_recall_use(old_access, store.recall(old_access, "synthetic", now_ms=2).candidates,
                                   source=SourceSpan("synthetic-host", "answer", 1), now_ms=2)
     with sqlite3.connect(db) as connection:
-        connection.execute("UPDATE store_state SET schema_version=15")
+        connection.execute("UPDATE store_state SET schema_version=20")
         connection.execute("DROP TABLE recall_uses")
     with pytest.raises(MemoryValidationError, match="unsupported_schema"):
         MemoryStore(db)
     with sqlite3.connect(db) as connection:
-        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 15
+        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 20
         assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name='recall_uses'").fetchone()
 
 

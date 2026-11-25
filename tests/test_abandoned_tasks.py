@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Explicit failure resolution preserves gaps, accounting and source identity."""
 from dataclasses import replace
 import hashlib
@@ -259,7 +260,7 @@ def schema12_database(path, seed_path):
     schema. Neither real data nor a downgraded schema13 database is migrated.
     """
     frozen = (Path(__file__).parent / "fixtures/schema-12.sql").read_bytes()
-    assert hashlib.sha256(frozen).hexdigest() == "9369eff124ccfa7fb467556cefff12f92fc75cb5a0a1eb90eefdd33832fcfb05"
+    assert hashlib.sha256(frozen).hexdigest() == "16e92ee24356c7c58587661c86197f4edc86a0ff8235a78514b92e90aca026f7"
     store, maintenance = setup(seed_path)
     try:
         source = event().source
@@ -282,7 +283,7 @@ def schema12_database(path, seed_path):
             tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
                       if not row[0].startswith(("sqlite_", "memory_fts", "retrieval_fts"))]
             for table in tables:
-                rows = [tuple(row) for row in store._db.execute("SELECT * FROM " + table)]
+                rows = historical_rows(store._db, db, table)
                 if table == "store_state":
                     rows = [(1, 12, *rows[0][2:])]
                 db.execute("DELETE FROM " + table)
@@ -340,13 +341,13 @@ def test_genuine_schema12_migration_link_preservation_and_atomic_rollback(tmp_pa
         monkeypatch.setattr(module, "files", real_files)
     for repeat in range(2):
         with MemoryStore(path) as store:
-            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 14
+            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 19
             assert store._db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             if repeat == 0:
                 for table, rows in before.items():
-                    expected = [(1, 14, *rows[0][2:])] if table == "store_state" else rows
-                    assert [tuple(row) for row in store._db.execute("SELECT * FROM " + table)] == expected
+                    expected = [(1, 19, *rows[0][2:])] if table == "store_state" else rows
+                    assert [tuple(row) for row in store._db.execute("SELECT * FROM " + table)] == schema19_rows(table, expected)
             assert Candidates(store).detail(ACCESS, candidate.candidate_id).text == "synthetic pending candidate"
             assert store.capture_read_set(ACCESS, outputs=[output], now_ms=104).outputs == (output,)
             m = Maintenance(store)

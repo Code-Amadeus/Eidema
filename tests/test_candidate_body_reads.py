@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Exact pending-body ancestry, with preservation on both sides of each boundary."""
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -363,7 +364,7 @@ def test_actual_schema13_upgrade_and_legacy_rows_are_transactional(tmp_path, mon
             db.executescript(frozen)
             tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if not r[0].startswith(("sqlite_", "memory_fts", "retrieval_fts"))]
             for table in tables:
-                rows = [tuple(r) for r in seed.store._db.execute("SELECT * FROM " + table)]
+                rows = historical_rows(seed.store._db, db, table)
                 if table == "store_state": rows = [(1, 13, *rows[0][2:])]
                 db.execute("DELETE FROM " + table)
                 if rows: db.executemany("INSERT INTO " + table + " VALUES(" + ",".join("?" for _ in rows[0]) + ")", rows)
@@ -382,11 +383,11 @@ def test_actual_schema13_upgrade_and_legacy_rows_are_transactional(tmp_path, mon
         monkeypatch.setattr(module, "files", real_files)
     for _ in range(2):
         with MemoryStore(path) as store:
-            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 14
+            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 19
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             for table, rows in before.items():
-                expected = [(1, 14, *rows[0][2:])] if table == "store_state" else rows
-                assert [tuple(r) for r in store._db.execute("SELECT * FROM " + table)] == expected
+                expected = [(1, 19, *rows[0][2:])] if table == "store_state" else rows
+                assert [tuple(r) for r in store._db.execute("SELECT * FROM " + table)] == schema19_rows(table, expected)
             assert store.recall_use_dependencies(A, (legacy,), now_ms=9) == (memory,)
             assert store.capture_read_set(A, outputs=(history,), now_ms=9).outputs == (history,)
 

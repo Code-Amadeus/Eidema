@@ -1,3 +1,4 @@
+from schema19_test_support import historical_rows, schema19_rows, reconstruct_historical
 """Local source comparisons. Synthetic records/adapters, zero external calls."""
 from dataclasses import asdict, replace
 import json
@@ -633,17 +634,8 @@ def test_schema8_migration_preserves_ordinary_fp_roles_content_fees_fts_and_roll
             attempt = h.m.reserve_attempt(A,task.task_id,reservation_key="first",window_id="comparison-budget",reserved=Usage(2,2,1),now_ms=20 if state=="reserved" else 21).attempt
             if state=="unknown": h.m.finish_attempt(A,attempt.attempt_id,outcome="unknown")
     h.store.close()
+    reconstruct_historical(path,8)
     with sqlite3.connect(path) as db:
-        # Remove schema9/10/11 additions to preserve the historical schema8 layout.
-        assert db.execute("SELECT count(*) FROM candidate_comparisons").fetchone()[0] == 0
-        db.execute("DROP VIEW memory_retirement_sources")
-        db.execute("DROP TABLE candidate_comparisons")
-        db.execute("DROP INDEX formation_one_active")
-        db.execute("ALTER TABLE formation_tasks DROP COLUMN target_use_mask")
-        db.execute("ALTER TABLE formation_tasks DROP COLUMN work_class")
-        db.execute("CREATE UNIQUE INDEX formation_one_active ON formation_tasks(stream_id) WHERE state NOT IN ('done','stale')")
-        db.execute("ALTER TABLE formation_attempts DROP COLUMN cold_dispatched_at_ms")
-        db.execute("UPDATE store_state SET schema_version=8")
         names = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE '%fts%'")]
         before = {name:db.execute("SELECT * FROM "+name).fetchall() for name in names}
         columns = {name:[r[1] for r in db.execute("PRAGMA table_info("+name+")")] for name in names}
@@ -664,13 +656,13 @@ def test_schema8_migration_preserves_ordinary_fp_roles_content_fees_fts_and_roll
                 expected=[]
                 for row in rows:
                     data=list(row)
-                    if name=="store_state":data[columns[name].index("schema_version")]=14
+                    if name=="store_state":data[columns[name].index("schema_version")]=19
                     if name=="formation_tasks" and data[columns[name].index("state")]=="reserved":data[columns[name].index("state")]="unknown"
                     if name=="formation_attempts" and data[columns[name].index("outcome")]=="reserved":data[columns[name].index("outcome")]="unknown"
                     if name=="formation_tasks":data.extend(("warm",0))
                     if name=="formation_attempts":data.append(None)
                     expected.append(tuple(data))
-                assert [tuple(r) for r in store._db.execute("SELECT * FROM "+name)] == expected
+                assert [tuple(r) for r in store._db.execute("SELECT * FROM "+name)] == schema19_rows(name, expected)
             assert not store._db.execute("SELECT 1 FROM candidate_comparisons").fetchone()
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             restored = Maintenance(store).task(A,formed.task_id)
