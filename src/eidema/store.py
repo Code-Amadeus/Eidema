@@ -1170,22 +1170,34 @@ WHERE task_id IN (SELECT task_id FROM completed);
                     deadline = None if self._scan_timeout_ms is None else time.monotonic() + self._scan_timeout_ms / 1000
                     with self._lock:
                         self._check()
-                        sql = f"SELECT e.memory_id,e.vector,e.dimensions FROM embeddings e JOIN memories m ON m.memory_id=e.memory_id WHERE {where} AND m.state='active' AND m.invalid_reason IS NULL AND e.row_version=m.row_version AND e.embedding_version=? ORDER BY e.memory_id,e.chunk_no"
+                        # Order only metadata; fetching vector payloads in that
+                        # order keeps the scoped sort from copying large BLOBs.
+                        sql = f"SELECT e.rowid AS vector_row,e.memory_id,e.dimensions FROM embeddings e JOIN memories m ON m.memory_id=e.memory_id WHERE {where} AND m.state='active' AND m.invalid_reason IS NULL AND e.row_version=m.row_version AND e.embedding_version=? ORDER BY e.memory_id,e.chunk_no"
                         args = (*params, embedder.version)
                         if max_vectors is not None:
-                            total = self._db.execute("SELECT count(*) FROM ("+sql+")", args).fetchone()[0]
                             sql += " LIMIT ?"
-                            args += (max_vectors,)
-                            scan_limited = total > max_vectors
+                            args += (max_vectors + 1,)
                         cursor = self._db.execute(sql, args)
                         while batch := cursor.fetchmany(256):
+                            if max_vectors is not None and scanned + len(batch) > max_vectors:
+                                scan_limited = True
+                                batch = batch[:max_vectors - scanned]
+                            if not batch:
+                                break
+                            if deadline is not None and time.monotonic() >= deadline:
+                                scan_limited = True
+                                break
+                            valid = [row for row in batch if row["dimensions"] == embedder.dimensions]
+                            if valid:
+                                marks = ",".join("?" for _ in valid)
+                                vectors = dict(self._db.execute(f"SELECT rowid,vector FROM embeddings WHERE rowid IN ({marks})",
+                                    tuple(row["vector_row"] for row in valid)))
                             if deadline is not None and time.monotonic() >= deadline:
                                 scan_limited = True
                                 break
                             scanned += len(batch)
-                            valid = [r for r in batch if r["dimensions"] == embedder.dimensions]
                             if valid:
-                                matrix = np.stack([np.frombuffer(r["vector"], dtype="<f4") for r in valid])
+                                matrix = np.stack([np.frombuffer(vectors[row["vector_row"]], dtype="<f4") for row in valid])
                                 scores = matrix @ np.asarray(query_vector, dtype=np.float32)
                                 for row, raw_score in zip(valid, scores):
                                     score = float(raw_score)
