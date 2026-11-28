@@ -6,6 +6,7 @@
   <a href="https://github.com/Code-Amadeus/Eidema/releases/tag/v0.2.0-alpha.1">0.2 Alpha</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#architecture">Architecture</a> ·
+  <a href="#api-cost">API cost</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="https://github.com/Code-Amadeus/Amadeus">Amadeus</a> ·
   <a href="./README.zh.md">中文</a>
@@ -95,10 +96,20 @@ Automatic memory use in ordinary Amadeus chat and learned persona changes
 remain research work. See the [architecture and source map](docs/architecture.md)
 and the [persistent Host example](docs/persistent-host.md) for integration.
 
+## API cost
+
+SQLite storage and local retrieval make zero API calls. The Amadeus Alpha
+candidate uses DeepSeek Flash Low for opt-in background formation and
+comparison. In a **32-request synthetic run**, DeepSeek reported a **70.5%
+input cache hit rate**. At current off-peak prices, the recorded usage works
+out to about **CN¥0.63 total**, or **CN¥0.02 per background request**.
+[Cost breakdown](docs/benchmarks.md#deepseek-flash-background-cost).
+
 ## Benchmarks
 
 These measurements cover the **Amadeus explicit-recall research integration**
-with local Jina ONNX Q4 retrieval and GPT-6.1 Terra for answer generation.
+with local Jina ONNX Q4 retrieval and OpenAI GPT-6.1 Terra for remote evidence
+selection and answer generation.
 The host sends up to eight evidence groups and permits one supplemental lookup
 when it obtains new authorized evidence.
 
@@ -111,10 +122,9 @@ when it obtains new authorized evidence.
 For the 79-question run, each initial pack had a 1,024 research-token limit.
 Local lookup was **65 / 84 ms p50 / p95**. The explicit remote selection
 stage was **1.95 / 2.87 s**. All 185 API requests used **1,215,688 input /
-10,212 output tokens** in total, with an estimated uncached cost upper bound of
-about **US$1.57**. In the paired holdout, the three additional grounded answers
-came with **34% more input tokens** across the 45 cases. These stage timings
-describe explicit recall.
+10,212 output tokens** in total. In the paired holdout, the three additional
+grounded answers came with **34% more input tokens** across the 45 cases.
+These stage timings describe explicit recall.
 
 The public runs use selected LongMemEval-S subsets and a project grounding rubric.
 Quality depends on the host, evidence budget and answer model. The published

@@ -22,6 +22,38 @@ python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
+## DeepSeek Flash background cost
+
+The Amadeus Alpha candidate uses DeepSeek Flash Low for opt-in background
+formation and comparison. SQLite and the local embedding path make zero API
+calls. Role replies use the Host's configured model and its own rate.
+
+A synthetic research run on 2026-11-16 settled **32 Flash Low requests**,
+18 for formation and 14 for cold comparison. The token totals come from
+the provider's archived usage fields.
+
+| Measured usage | Total |
+| --- | ---: |
+| Cached input tokens | 32,000 |
+| Uncached input tokens | 13,398 |
+| Input cache hit rate | **70.5%** |
+| Output tokens, including reasoning | 154,621 |
+
+Using DeepSeek's published pricing checked on 2026-11-28, off-peak rates are
+CN¥0.02 per million cached input tokens, CN¥1 per million uncached input
+tokens and CN¥4 per million output tokens. The recorded usage would cost
+**CN¥0.632522 at off-peak rates**, about **CN¥0.02 per request**. The
+same usage at peak rates would cost **CN¥1.265044**.
+[DeepSeek pricing](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/).
+
+The run repeated synthetic snapshots, so its prefix reuse is specific to
+that workload. Output made up most of its estimated cost. In the separate
+two-request Alpha package smoke test, 736 input and 1,047 output tokens work
+out to **at most CN¥0.004924 at off-peak prices**, estimating every input
+token at the miss rate. Actual cache discounts depend on the provider's
+reported hit and miss counts.
+[DeepSeek cache accounting](https://api-docs.deepseek.com/zh-cn/guides/kv_cache/).
+
 ## Explicit recall in Amadeus
 
 | Run | Earlier configuration | Candidate | How to read it |
@@ -31,9 +63,10 @@ python -m pytest -q
 | Amadeus synthetic development dialogue | — | **18/24 (75.0%)** | Prior live explicit-recall result. Candidate replay preserved the requests, evidence reads and visible replies across 36 turns. |
 
 The public runs used selected questions from the cleaned LongMemEval-S release.
-The research candidates used CPU Jina ONNX Q4 retrieval and GPT-6.1 Terra
-(`gpt-6.1-terra`, reasoning effort `none`) with the Amadeus/Kurisu role and
-host prompt. The host used question-time cutoffs, delivered up to eight
+The research candidates used CPU Jina ONNX Q4 retrieval. Evidence selection
+and answer generation both used OpenAI GPT-6.1 Terra (`gpt-6.1-terra`, reasoning
+effort `none`) with the Amadeus/Kurisu role and host prompt. The host used
+question-time cutoffs, delivered up to eight
 evidence groups, and allowed up to one supplemental lookup when it produced new
 permitted evidence. Development and holdout cohorts used their own baselines.
 [LongMemEval dataset and official evaluation](https://github.com/xiaowu0162/LongMemEval).
@@ -93,7 +126,7 @@ the system prompt, role context, selection inputs and outputs.
 | Selector / role API requests | 79 / 106 | 40 / 52 | 40 / 53 |
 | Settled input tokens | 1,215,688 | 455,911 | 612,141 |
 | Settled output tokens | 10,212 | 4,648 | 4,668 |
-| Estimated uncached cost upper bound | US$1.57067 | US$0.59313 | US$0.78852 |
+| OpenAI experiment cost upper bound at uncached rates | US$1.57067 | US$0.59313 | US$0.78852 |
 
 Each holdout column includes all 45 attempted cases, including controls.
 The remote-selection time uses the requests that actually ran, 79 or 40
@@ -107,7 +140,9 @@ Remote selection measures dispatch through completion of the evidence
 selector. Validation-to-evidence includes authorized packing and ends before
 the role's next response. Screen first text and first audio include further
 stages. Ordinary-chat incremental latency and formation quality have separate
-acceptance runs. Cost estimates use the run's uncached accounting rates.
+acceptance runs. The OpenAI cost estimates use the run's uncached accounting
+rates. The 79-question run reported 365,118 cache-hit input tokens out of
+1,215,688, all in role requests.
 Each public run had a hard ceiling of US$11, shared across both arms in
 the holdout. The table uses settled requests.
 The raw request traces and synthetic suite are retained as project audit
