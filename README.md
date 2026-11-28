@@ -6,6 +6,17 @@ Eidema is a project for persistent memory and persona continuity in AI applicati
 
 ## Status
 
+**0.2.0 Alpha.** Eidema is an independently installable library. The release wheel
+works with Python 3.10+ and SQLite 3.42+ built with FTS5. Install the wheel into
+your application's virtual environment with `python -m pip install <wheel>`.
+Use the [memory API](docs/m1-api.md) for saved notes and the
+[evidence API](docs/evidence-api.md) for source-backed reads, derived memories and
+invalidation. The host supplies identity, source permissions and any optional
+embedding or formation provider.
+
+The package code is licensed under [Apache-2.0](LICENSE). Models and their
+weights are obtained separately under their respective licenses.
+
 Start with [the current architecture and implementation (中文)](docs/architecture-and-status.md): what the local reference integration actually does, what is gated, and what remains design.
 
 **M1 implementation.** An independently installable Python package now implements
