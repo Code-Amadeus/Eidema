@@ -26,8 +26,8 @@ python -m pytest -q
 
 | Run | Earlier configuration | Candidate | How to read it |
 | --- | ---: | ---: | --- |
-| LongMemEval-S development regression, Nov 28 | 48/79 (60.8%) | **64/79 (81.0%)** | Same questions and time cutoffs. Twenty-five were used in earlier development comparisons. |
-| LongMemEval-S independent holdout, Nov 27 | 26/38 (68.4%) | **29/38 (76.3%)** | Main set with a strict grounding requirement. Seven additional controls are reported separately. |
+| LongMemEval-S development regression, 2026-11-28 | 48/79 (60.8%) | **64/79 (81.0%)** | Same questions and time cutoffs. Twenty-five were used in earlier development comparisons. |
+| LongMemEval-S independent holdout, 2026-11-27 | 26/38 (68.4%) | **29/38 (76.3%)** | Main set with a strict grounding requirement. Seven additional controls are reported separately. |
 | Amadeus synthetic development dialogue | — | **18/24 (75.0%)** | Prior live explicit-recall result. Candidate replay preserved the requests, evidence reads and visible replies across 36 turns. |
 
 The public runs used selected questions from the cleaned LongMemEval-S release.
@@ -72,18 +72,43 @@ configurations correctly withheld an unsupported answer in all **4/4** unknown
 cases and **3/3** cases whose evidence arrived after the question. These seven
 controls sit outside the 38 main cases.
 
-### Latency and usage
+## Evidence budget
 
-The 79-question research run settled **185 API requests**, comprising 79
-explicit-recall evidence-selection requests and 106 role requests. The latter
-include 27 responses after a supplemental lookup. The estimated API cost
-upper bound was **US$1.57067** at uncached rates. The remote evidence-selection
-stage took **2.87 s p95** under those conditions. This is one stage of explicit
-recall. Local retrieval, time to first visible text, and time to first audio
-have different measurement boundaries.
+Both public runs allowed at most **eight evidence groups, 1,024 research
+tokens and 8,192 bytes** in the first delivery. The 79-question run allowed one
+continuation when the Host obtained new authorized evidence. The continuation
+could use up to **1,536 research tokens** within the same group and byte
+bounds. Observed first deliveries peaked at 1,021 research tokens and
+4,293 bytes. The 27 continuations peaked at 1,416 research tokens and 5,945
+bytes. Research tokens measure the evidence pack. Provider usage also counts
+the system prompt, role context, selection inputs and outputs.
 
-The published SDK has no universal end-to-end latency figure. Ordinary chat
-latency, natural use, user-facing audio delay and formation quality require
-their own evaluations. These public aggregates describe the pinned research
-runs. The scored per-request traces and the internal synthetic suite are
-currently retained as project audit evidence.
+## Latency and API usage
+
+| Metric | 79-question candidate | 45-case holdout B | 45-case holdout C |
+| --- | ---: | ---: | ---: |
+| Local lookup p50 / p95 | 65 / 84 ms | 61 / 86 ms | 64 / 83 ms |
+| Remote evidence selection p50 / p95 | 1.95 / 2.87 s | 1.69 / 2.47 s | 1.77 / 2.73 s |
+| Host lookup validation to evidence ready p50 / p95 | 2.15 / 3.09 s | 1.74 / 2.55 s | 1.93 / 2.93 s |
+| Selector / role API requests | 79 / 106 | 40 / 52 | 40 / 53 |
+| Settled input tokens | 1,215,688 | 455,911 | 612,141 |
+| Settled output tokens | 10,212 | 4,648 | 4,668 |
+| Estimated uncached cost upper bound | US$1.57067 | US$0.59313 | US$0.78852 |
+
+Each holdout column includes all 45 attempted cases, including controls.
+The remote-selection time uses the requests that actually ran, 79 or 40
+per arm as shown. In the paired holdout, C gained three grounded answers.
+It used 156,230 additional input tokens across the 45 cases. Median
+validation-to-evidence time rose from 1.74 to 1.93 seconds. The wider
+remote selection step accounts for most of the extra token use.
+
+Local lookup measures the Host retrieval stage with the prepared CPU index.
+Remote selection measures dispatch through completion of the evidence
+selector. Validation-to-evidence includes authorized packing and ends before
+the role's next response. Screen first text and first audio include further
+stages. Ordinary-chat incremental latency and formation quality have separate
+acceptance runs. Cost estimates use the run's uncached accounting rates.
+Each public run had a hard ceiling of US$11, shared across both arms in
+the holdout. The table uses settled requests.
+The raw request traces and synthetic suite are retained as project audit
+evidence.
