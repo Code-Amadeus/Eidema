@@ -1,138 +1,119 @@
-# Eidema
+<h1 align="center">Eidema</h1>
 
-**Memory & Persona Runtime for AI Agents**
+<p align="center"><strong>Source-backed memory for persistent AI agents</strong></p>
 
-Eidema is a project for persistent memory and persona continuity in AI applications. It originates in [Amadeus](https://github.com/Code-Amadeus/Amadeus), with reuse by other host applications as a design goal.
+<p align="center">
+  <a href="https://github.com/Code-Amadeus/Eidema/releases/tag/v0.2.0-alpha.1">0.2 Alpha</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#benchmarks">Benchmarks</a> ·
+  <a href="https://github.com/Code-Amadeus/Amadeus">Amadeus</a> ·
+  <a href="./README.zh.md">中文</a>
+</p>
 
-## Status
+A desktop companion needs to remember across sessions, use the right evidence
+when asked, and respect a later correction or withdrawal. Eidema is the
+embedded Python memory runtime developed for Amadeus. It keeps the durable
+memory state in SQLite and lets the host choose its own models and decide when
+memory belongs in a reply.
 
-**0.2.0 Alpha.** Eidema is an independently installable library. The release wheel
-works with Python 3.10+ and SQLite 3.42+ built with FTS5. Install the wheel into
-your application's virtual environment with `python -m pip install <wheel>`.
-Use the [memory API](docs/m1-api.md) for saved notes and the
-[evidence API](docs/evidence-api.md) for source-backed reads, derived memories and
-invalidation. The host supplies identity, source permissions and any optional
-embedding or formation provider.
+## What Eidema provides
 
-The package code is licensed under [Apache-2.0](LICENSE). Models and their
-weights are obtained separately under their respective licenses.
+- **A memory lifecycle.** Save, inspect, correct and forget scoped notes.
+  Independent saves can outlive the chat they came from. Source-dependent notes
+  remain usable only while their required sources and grants are valid.
+- **Recall with evidence.** Find saved notes or permitted original messages
+  using SQLite FTS5 and an optional semantic embedder. Deliver a bounded set of
+  current source versions with speaker and time metadata where the host has it.
+- **Versioned use.** Register the exact memory, source and prior-output versions
+  consumed by a reply. A host can revalidate these dependencies before delivery
+  and when building later history.
+- **Background formation and comparison.** Feed committed source changes to
+  bounded, restartable tasks. A host-supplied model proposes candidates and cites
+  evidence. The host sets the schedule, usage budget, provider and adoption
+  policy.
 
-Start with [the current architecture and implementation (中文)](docs/architecture-and-status.md): what the local reference integration actually does, what is gated, and what remains design.
+## Quick start
 
-**M1 implementation.** An independently installable Python package now implements
-explicit remembering, inspection, correction, forgetting and hybrid recall in one
-local SQLite database. See the [M1 API and deployment contract](docs/m1-api.md) and
-[approved scope](docs/m1-scope.md). The API is an initial integration contract.
+Use **Python 3.10+** and **SQLite 3.42+ with FTS5**. Install the wheel from the
+[0.2 Alpha GitHub release](https://github.com/Code-Amadeus/Eidema/releases/tag/v0.2.0-alpha.1).
+The core depends on NumPy. This example runs locally with lexical search and
+needs no model or API credentials.
 
-The runtime uses **Python + SQLite**, with authoritative memories, minimal save
-receipts, external-content FTS5 and versioned embedding BLOBs in one database per
-dataset. Multilingual semantic retrieval is the default channel alongside FTS;
-missing or loading local embeddings are reported as degraded coverage.
+```sh
+python -m pip install "https://github.com/Code-Amadeus/Eidema/releases/download/v0.2.0-alpha.1/eidema-0.2.0a1-py3-none-any.whl"
+```
 
-The first version focuses on **memory**. Host applications continue to use their existing persona settings and response models. Relationship modeling, learned interaction habits, and automatic persona evolution are future work.
+Save a note and find it after reopening the same database.
 
-**Local evidence-delivery foundation (schema12, not deployed).** Complete source
-records, Host-rendered UTC record time and atomic raw-source/Memory/output read
-sets now share the existing lifecycle. Parent verification passed 872 tests;
-this is mechanical qualification, not semantic adoption or reply accuracy.
-See the [Evidence API](docs/evidence-api.md) and [implementation review (中文)](docs/progress/2026-11-14-evidence-delivery.md).
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import time_ns
 
-## V1 scope
+from eidema import AccessScope, MemoryScope, MemoryStore
 
-- Cross-session recall with identifiable sources and explicit access scope.
-- User-directed remembering, inspection, correction, and forgetting.
-- Bounded, restartable background embedding indexing; automatic memory formation
-  and consolidation remain disabled in production; isolated formation and lifecycle
-  foundations are documented separately from semantic qualification.
-- Invalidation of changed or forgotten memory versions, their indexes and known output dependencies, with Host checks on in-flight work.
-- Integration with host-owned identity, permissions, and authoritative state.
+access = AccessScope("user-1", "companion")
+scope = MemoryScope("character", "user-1", "companion")
 
-M1 establishes the explicit-memory lifecycle; automatic formation remains a later milestone.
+with TemporaryDirectory() as directory:
+    database = Path(directory) / "memory.sqlite3"
+    with MemoryStore(database) as store:
+        store.remember(
+            access, scope,
+            operation_id="save-spare-key", item_id="note-1",
+            text="My spare key is in the blue cabinet.",
+            now_ms=time_ns() // 1_000_000,
+        )
 
-Remembering a shared event does not imply computing a relationship state. Explicit user preferences can be retained without inferring a personality or relationship change.
+    with MemoryStore(database) as store:
+        result = store.recall(
+            access, "spare key", purpose="lookup",
+            now_ms=time_ns() // 1_000_000,
+        )
+        print(result.candidates[0].text)
+```
 
-Deleting a chat retains explicitly saved memories through minimal save receipts, authorized by the host and stored atomically with the memory in Eidema. Forgetting is a separate operation. Response preferences can be saved as explicit notes. Candidate review, stable adoption and a per-turn view are design proposals. Persona definitions and host-executed settings remain host-owned. Memory text never acquires system-level authority.
+Use one active store owner per database. For a real application, construct
+scopes from the host's authenticated user, character and optional project. Use
+`MemoryStore(path, embedder=...)` to add semantic search and inspect retrieval
+coverage before relying on it. See the [note lifecycle API](docs/m1-api.md) and
+[original-source retrieval API](docs/retrieval-api.md).
 
-## Design documents
+## How it fits into a host
 
-- [Evidence delivery and time ownership (中文, 2026-11-14)](docs/design/v1-evidence-delivery-and-time.md) — exact quote anchors versus complete authorized evidence, Host clocks versus reported event time, and worked P4 successes/failures. Local mechanical implementation is verified; neither P4 arm qualified for automatic adoption.
-- [V1 memory responsibilities and boundaries (中文)](docs/design/v1-memory-boundaries.md) — agreed product scope, ownership, lifecycle, acceptance journeys, and open design questions.
-- [Persistent-agent scheduling boundaries (中文)](docs/design/persistent-agent-scheduling.md) — future host-owned scheduling, durable work, and its separation from memory maintenance.
-- [V1 data and runtime proposal (中文)](docs/design/v1-data-runtime-proposal.md) — local Amadeus deployment, retrieval baseline, background costs, and the reasoning for Python + SQLite.
-- [V1 data model (中文)](docs/design/v1-data-model.md) — proposed fields, related tables, and worked examples for remembering, correcting, and forgetting.
-- [V1 retrieval and context proposal (中文)](docs/design/v1-retrieval-context.md) — FTS5 and multilingual vectors, Chinese-to-Japanese retrieval, context selection, and experimental token and latency budgets.
-- [Benchmark references and coverage gaps (中文)](docs/design/benchmark-references.md) — useful external tasks, metrics, and limits; no evaluation runs or custom benchmark design.
-- [Runtime paths and persona interaction notes (中文)](docs/design/runtime-paths-discussion.md) — proposed hot, warm, and cold responsibilities, including contextual reasoning and temporary salience; still open for discussion.
-- [Memory/persona research comparison, 2026-11-06 (中文)](docs/research/memory-persona-landscape-2026-11-06.md) — current implementation, representative projects, recent papers, and evidence limits.
-- [C1 event-mixing diagnostic protocol (中文)](docs/experiments/c1-event-mixing-protocol.md) — bounded post-retrieval controls; no production-policy changes.
-  [Infrastructure-only execution amendment (中文)](docs/experiments/c1-event-mixing-infrastructure-amendment.md) records three preserved network failures and one explicit rerun.
-  [Diagnostic results (中文)](docs/experiments/c1-event-mixing-results.md) preserve all failures and uncertain judgments; C1 remains open.
-- [Hindsight C1 selector protocol (中文)](docs/experiments/c1-hindsight-selector-protocol.md) and [measured results (中文)](docs/experiments/c1-hindsight-selector-results.md) — native Recall pruning, evidence use, and incremental CPU/GPU latency.
-- [Held-out evidence-use protocol (中文)](docs/experiments/heldout-evidence-use-protocol.md) and [paired results (中文)](docs/experiments/heldout-evidence-use-results.md) — does a change to the existing answer instructions prevent event mixing without extra calls?
-- [Offline source-to-answer and delivery audit (中文)](docs/experiments/source-to-answer-and-delivery-audit.md) — provenance through the memory panel and SQLite, per-reply evidence, and Host delivery when a lookup is promised but not requested.
+| Component | Responsibility |
+| --- | --- |
+| **Host application** | Owns canonical conversations, identity, source grants, persona, clocks, and permission to deliver evidence to a model. |
+| **Eidema** | Stores scoped notes and versioned dependencies, maintains rebuildable projections, and validates permitted evidence reads. |
+| **Model adapters** | Supply embeddings or propose memories through separate background requests. The conversation model uses the evidence the host delivers. |
 
-The M1 contract documents implemented behavior and its limits. The broader design
-documents include deferred raw-source search, automatic formation and persona
-directions; their proposed tables and budgets are not all implemented.
+This is the memory-focused Alpha. Persona definitions stay in the host.
+Automatic memory use in ordinary Amadeus chat and learned persona changes
+remain research work. The [persistent Host example](docs/persistent-host.md)
+shows how to wire a separate application. [Evidence delivery](docs/evidence-api.md)
+and the [maintenance runtime](docs/runtime-api.md) document the integration
+contracts.
 
-Memory selection and injection should account for interaction and persona,
-alongside factual recall. The three runtime paths remain discussion notes.
+## Benchmarks
 
-The 2026-10-26 M1 scope fixes the explicit-memory integration contract.
-Candidate-review schemas and standing-set interfaces remain open. A license has
-not yet been selected; reuse is a design goal, not an assertion that an
-open-source license has already been granted.
+These measurements cover the **Amadeus explicit-recall research integration**
+with local Jina ONNX Q4 retrieval and GPT-6.1 Terra for answer generation.
+The host sends up to eight evidence groups and permits one supplemental lookup
+when it obtains new authorized evidence.
 
-## Direction
+| Evaluation | Earlier configuration | Research candidate |
+| --- | ---: | ---: |
+| LongMemEval-S, same 79-question development regression | 48/79 (60.8%) | **64/79 (81.0%)** |
+| LongMemEval-S, independent holdout main set | 26/38 (68.4%) | **29/38 (76.3%)** |
+| Amadeus synthetic development dialogue | — | **18/24 (75.0%)** prior live score, preserved by replay |
 
-Memory and persona are intended to work together within one project. V1 establishes the source, scope, validity, and retrieval foundations that later persona features can consume.
+The public runs use selected LongMemEval-S subsets and a project grounding rubric.
+Quality depends on the host, evidence budget and answer model. The published
+Eidema wheel separately passed **974 SDK tests**. See the
+[benchmark report](docs/benchmarks.md) for category results, settings,
+measurement boundaries and remaining gaps.
 
-The host remains responsible for identity, access grants, execution permissions, and authoritative application facts. Model-generated interpretations do not create execution authority.
+## License
 
-Amadeus is a persistent agent. A dedicated host scheduling and persistent-runtime component is a future requirement; schedule definitions, triggers, recovery, and work dispatch remain separate from Eidema's memory maintenance.
-
-Eidema will draw on established memory-system designs and reuse suitable infrastructure components while maintaining its own product semantics.
-
-V1 targets local Amadeus first. Original-source retrieval and explicit memory form the primary comparison baseline; extraction and consolidation must demonstrate their benefit. Memory evaluation includes behavioral precedent and persona continuity as well as recall quality.
-
-## 中文简介
-
-Eidema 是一个面向 AI 应用的记忆与人格项目，起源于 Amadeus，并以独立复用为设计目标。
-
-**第一版先解决记忆。** 人格沿用宿主现有配置；关系状态、互动习惯成长与自动人格演化后置。用户应能跨会话召回、查看、纠正和遗忘记忆，后台形成与整理应具有清楚的范围和成本边界。
-
-先看[记忆系统的架构与实现现状](docs/architecture-and-status.md)：显式记忆哪些已经可用，温路径、冷路径和人格哪些还没有实现。
-
-M1 已实现 Python + SQLite 显式记忆生命周期、FTS 与多语言语义召回。
-语义能力缺失或索引未就绪会明确报告降级，不冒充完整召回。安装及接口见
-[M1 契约](docs/m1-api.md)；自动形成、候选采用与人格成长仍后置。
-
-初版先服务本地 Amadeus，并保留其他宿主接入能力。[数据与 runtime 讨论稿](docs/design/v1-data-runtime-proposal.md)记录技术方向；[初版数据模型](docs/design/v1-data-model.md)细化同一 SQLite 数据库内各表的字段与关系，表结构和 API 尚未冻结。
-
-删除聊天保留此前明确保存的记忆，遗忘是独立操作。保存凭据由 Host 核准，与记忆一起存入 Eidema。当前可将回复偏好手动保存为笔记；候选审查、稳定采用和每轮视图仍属设计。人设定义及 Host 执行的语言、TTS、权限等设置仍由宿主管理。[检索与上下文方案](docs/design/v1-retrieval-context.md)说明候选、采用视图与主模型上下文的关系。
-
-当前初稿暂留待进一步思考。[Benchmark 参考](docs/design/benchmark-references.md)记录可借鉴指标与覆盖缺口；[热、温、冷路径讨论](docs/design/runtime-paths-discussion.md)保留记忆与人格共同影响提取、注入和交互的方向，尚不冻结架构。
-
-### Exclusive source-policy recovery ownership
-
-`source_policy_recovery_owner(path)` is a maintenance context manager for an
-existing file-backed store. It acquires the same nonblocking singular owner as
-`MemoryStore` and yields the resolved path. It does not open SQLite, initialize
-schema, migrate, checkpoint or clean up data. A live core owner causes
-`MemoryConflict("store_already_owned")`; missing/in-memory stores are rejected.
-The Host must verify readable consistent core authority and configured identity,
-preserve original database/policy files and SQLite auxiliaries, and rebuild only
-derived source policy under this context. It never authorizes clearing unknown
-exclusions, rebinding another identity, or repairing unreadable core data.
-
-## Historical public progress — 2026-11-11
-
-The following documentation was merged from the public branch. It describes the
-2026-11-11 research and publication boundaries; the independently installable local
-SDK described above has progressed beyond that dated public report.
-
-- [Current progress and implementation boundaries (中文)](docs/progress/2026-11-11-status.md)
-- [Important decisions and their limits (中文)](docs/progress/2026-11-11-decisions.md)
-- [Selected measurements, denominators and caveats (中文)](docs/progress/2026-11-11-evidence.md)
-- [Next implementation steps (中文)](docs/progress/2026-11-11-next-steps.md)
-- [Reading Anthropic's “The components of agent memory” (中文)](docs/research/2026-11-11-agent-memory-components.md)
+[Apache-2.0](LICENSE) for the SDK. Embedding and generation models have their
+own licenses and are configured separately.
