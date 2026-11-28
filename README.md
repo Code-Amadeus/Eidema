@@ -113,3 +113,15 @@ The Host must verify readable consistent core authority and configured identity,
 preserve original database/policy files and SQLite auxiliaries, and rebuild only
 derived source policy under this context. It never authorizes clearing unknown
 exclusions, rebinding another identity, or repairing unreadable core data.
+
+## Historical public progress — 2026-11-11
+
+The following documentation was merged from the public branch. It describes the
+2026-11-11 research and publication boundaries; the independently installable local
+SDK described above has progressed beyond that dated public report.
+
+- [Current progress and implementation boundaries (中文)](docs/progress/2026-11-11-status.md)
+- [Important decisions and their limits (中文)](docs/progress/2026-11-11-decisions.md)
+- [Selected measurements, denominators and caveats (中文)](docs/progress/2026-11-11-evidence.md)
+- [Next implementation steps (中文)](docs/progress/2026-11-11-next-steps.md)
+- [Reading Anthropic's “The components of agent memory” (中文)](docs/research/2026-11-11-agent-memory-components.md)

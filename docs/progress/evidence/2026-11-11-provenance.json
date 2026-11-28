@@ -1,0 +1,103 @@
+{
+  "snapshot_date": "2026-11-11",
+  "repository": "Code-Amadeus/Eidema",
+  "scope": "Selected aggregate evidence; not a complete reproducibility bundle.",
+  "disclosure": {
+    "raw_requests": false,
+    "raw_responses": false,
+    "audio": false,
+    "databases": false,
+    "private_conversations": false,
+    "absolute_machine_paths": false
+  },
+  "interpretation": {
+    "semantic_review": "Agent review; some design and arm identities known. Not independent human blind review.",
+    "synthetic_data": true,
+    "production_strategy_changed": false
+  },
+  "local_reports": [
+    {
+      "path": "docs/reviews/2026-11-10-hot-path-candidate-freeze.md",
+      "sha256": "fff8247dbac350e7a03c359d700c7be51a1142a9cee33e8dcd763c374ce050b2",
+      "public_artifact": false
+    },
+    {
+      "path": "docs/reviews/2026-11-10-hp-f1-review-disposition.md",
+      "sha256": "26ce67b765f5d7a0837dfa0ed0cdf92bac61a680a7538893a51898070dcefe81",
+      "public_artifact": false
+    },
+    {
+      "path": "docs/experiments/warm-w1-family-holdout-results-20261111.md",
+      "sha256": "8f2a42b52c81713d402815eef4700161c319aac1c1661c43a49588a646f58a45",
+      "public_artifact": false
+    },
+    {
+      "path": "docs/experiments/warm-w1p-announced-results-20261111.md",
+      "sha256": "371378276299017b02d0f1791a8e699e51ad8482546f0be833cc8b1861c08336",
+      "public_artifact": false
+    },
+    {
+      "path": "docs/experiments/warm-w1b-subject-check-results-20261111.md",
+      "sha256": "e775521a52f30f77164f14dc9984a3f5fd1f160fc4151985da9e6f84a54b37a9",
+      "public_artifact": false
+    },
+    {
+      "path": "docs/experiments/formation-representation-results-20261111.md",
+      "sha256": "43f4e8571743b4fcf309b471973649124942c3c1f78600d6d71dd069568c3560",
+      "public_artifact": false
+    },
+    {
+      "path": "docs/experiments/formation-v2-offline-results-20261111.md",
+      "sha256": "910b850124997c4973fd7a068b12d8a6074e11b7836e1d11d8aa6b193d763134",
+      "public_artifact": false
+    },
+    {
+      "path": "docs/experiments/formation-contract-ab-protocol-20261111.md",
+      "sha256": "6aae1ccef0a1d1ccbc97e09a6595cdbccb2aee21957e1199f4ad6c189883b957",
+      "public_artifact": false
+    }
+  ],
+  "sealed_archives": [
+    {
+      "id": "memory-formation-materials-20261111",
+      "manifest_sha256": "452a0be208b57b84d93188b8c6f5ef9d55082995e5a928f781fa368bc7421cfd",
+      "description": "16 exposed development families; 96 synthetic sources; not a new confirmation set"
+    },
+    {
+      "id": "memory-formation-runtime-20261111",
+      "wire_manifest_sha256": "20f2ee040c240e3a9925edc6dc8d8df06f24fed2e19751ab7211f8efebda893c",
+      "runtime_code_sha256": "4b32612e25da91abff9b19e6fad04440630645cfbc981878aa6ac5b21389f954",
+      "result_manifest_sha256": "90bcd29eaad4f653242bf57ea22cd5b494047f52c1a245d89e8eccda6af20422",
+      "mechanical_summary_sha256": "b74c62f30456c5b162c1328b9fe06890b3a2dcd50da5897d761ff7cc7e2f9842",
+      "formal_requests": 32
+    },
+    {
+      "id": "memory-formation-v2-offline-20261111",
+      "final_code_sha256": "44a547401ef29fbbe9be6a5c1b1beb1a0180934b0fb18c029481a8b28861a4d2",
+      "delivery_manifest_sha256": "c6aa011041565b969d7f54cb993b9ba4bfcab002eb8808cd0f5dc0c6b005ad6e",
+      "fixture_sha256": "bc4792f5e631a7e67a4e7d3c61b16f0e49b4bed236ebb1d9cbb0367be202f82f",
+      "new_generation_calls": 0
+    },
+    {
+      "id": "memory-formation-contract-ab-20261111",
+      "manifest_sha256": "f6773ff2e8bafbca04ce53732e1b6fb98badc27ae8299dc2c8c6d5e1a1b2ae02",
+      "code_sha256": "684bfb4b62e1a326fbb437ee75c7e5a6f2b6f5610de50801ebf15a046e1bb452",
+      "status": "user_deferred_do_not_send",
+      "prepared_requests": 64,
+      "formal_requests": 0
+    }
+  ],
+  "source_helper": {
+    "local_commit": "28835d102718fb40767d4c0684aa4b8db911b753",
+    "public_code_in_this_update": false,
+    "focused_tests_passed": 61,
+    "full_tests_passed": 124,
+    "parent_independent_full_rerun": true,
+    "production_integration": false
+  },
+  "notes": [
+    "Local report paths are identifiers, not links to artifacts published in this commit.",
+    "Hashes support comparison against the retained local archive; hashes alone do not make the absent archive independently reproducible.",
+    "No external experiment may be resumed solely because this summary is published."
+  ]
+}
