@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/Code-Amadeus/Eidema/releases/tag/v0.2.0-alpha.1">0.2 Alpha</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="#architecture">Architecture</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="https://github.com/Code-Amadeus/Amadeus">Amadeus</a> ·
   <a href="./README.zh.md">中文</a>
@@ -79,7 +80,9 @@ scopes from the host's authenticated user, character and optional project. Use
 coverage before relying on it. See the [note lifecycle API](docs/m1-api.md) and
 [original-source retrieval API](docs/retrieval-api.md).
 
-## How it fits into a host
+## Architecture
+
+[![Eidema architecture showing the Host, embedded SDK and model adapters](assets/architecture-overview-crt.svg)](docs/architecture.md)
 
 | Component | Responsibility |
 | --- | --- |
@@ -89,10 +92,8 @@ coverage before relying on it. See the [note lifecycle API](docs/m1-api.md) and
 
 This is the memory-focused Alpha. Persona definitions stay in the host.
 Automatic memory use in ordinary Amadeus chat and learned persona changes
-remain research work. The [persistent Host example](docs/persistent-host.md)
-shows how to wire a separate application. [Evidence delivery](docs/evidence-api.md)
-and the [maintenance runtime](docs/runtime-api.md) document the integration
-contracts.
+remain research work. See the [architecture and source map](docs/architecture.md)
+and the [persistent Host example](docs/persistent-host.md) for integration.
 
 ## Benchmarks
 
@@ -107,11 +108,19 @@ when it obtains new authorized evidence.
 | LongMemEval-S, independent holdout main set | 26/38 (68.4%) | **29/38 (76.3%)** |
 | Amadeus synthetic development dialogue | — | **18/24 (75.0%)** prior live score, preserved by replay |
 
+For the 79-question run, each initial pack had a 1,024 research-token limit.
+Local lookup was **65 / 84 ms p50 / p95**. The explicit remote selection
+stage was **1.95 / 2.87 s**. All 185 API requests used **1,215,688 input /
+10,212 output tokens** in total, with an estimated uncached cost upper bound of
+about **US$1.57**. In the paired holdout, the three additional grounded answers
+came with **34% more input tokens** across the 45 cases. These stage timings
+describe explicit recall.
+
 The public runs use selected LongMemEval-S subsets and a project grounding rubric.
 Quality depends on the host, evidence budget and answer model. The published
 Eidema wheel separately passed **974 SDK tests**. See the
-[benchmark report](docs/benchmarks.md) for category results, settings,
-measurement boundaries and remaining gaps.
+[benchmark report](docs/benchmarks.md) for the paired quality, cost and latency
+measurements.
 
 ## License
 

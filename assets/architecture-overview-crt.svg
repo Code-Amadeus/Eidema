@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="958" viewBox="0 0 1600 958"
+     role="img" aria-labelledby="title description" xml:lang="en">
+  <title id="title">Eidema public architecture</title>
+  <desc id="description">A local Host owns conversations, identity, permissions, reply delivery, and scheduling. Its embedded Eidema SDK stores versioned evidence in SQLite, searches locally, and runs separate bounded formation and comparison tasks. The Host supplies the embedding and generation adapters.</desc>
+  <defs>
+    <linearGradient id="background" x2="1" y2="1">
+      <stop stop-color="#040e0a"/>
+      <stop offset="1" stop-color="#091b13"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#8bd8af" opacity=".05"/>
+    </pattern>
+    <marker id="request-head" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="13" markerHeight="13"
+            markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#72dfad"/>
+    </marker>
+    <marker id="evidence-head" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="13" markerHeight="13"
+            markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b4dcc7"/>
+    </marker>
+    <marker id="provider-head" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="13" markerHeight="13"
+            markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#e5bc79"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif; fill: #c0d6c9; }
+      .title { font-size: 48px; font-weight: 700; fill: #edf8f0; }
+      .subtitle { font-size: 25px; fill: #a5c5b2; }
+      .column { font-size: 18px; letter-spacing: 1.4px; font-weight: 700; fill: #89c9a8; }
+      .card-title { font-size: 29px; font-weight: 670; fill: #effaf3; }
+      .body { font-size: 23px; }
+      .note { font-size: 20px; fill: #a6c5b3; }
+      .adapter-title { font-size: 28px; font-weight: 670; fill: #f5e7ce; }
+      .adapter-text { font-size: 22px; fill: #ddd2bb; }
+      .panel { fill: #091f16; stroke: #355f49; stroke-width: 1.5; }
+      .card { fill: #0d281c; stroke: #456d55; stroke-width: 1.6; }
+      .active { stroke: #67c599; }
+      .adapter { fill: #30281a; stroke: #9e8454; stroke-width: 1.6; }
+      .edge { fill: none; stroke-width: 2.8; stroke-linejoin: round; }
+      .request { stroke: #72dfad; marker-end: url(#request-head); }
+      .evidence { stroke: #b4dcc7; stroke-dasharray: 8 6; marker-end: url(#evidence-head); }
+      .provider { stroke: #e5bc79; marker-end: url(#provider-head); }
+      .junction { stroke: #e5bc79; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="958" rx="24" fill="url(#background)"/>
+  <rect width="1600" height="958" rx="24" fill="url(#grid)"/>
+  <text x="42" y="65" class="title">Eidema · Public Architecture</text>
+  <text x="44" y="110" class="subtitle">An embedded memory SDK with host-owned authority and versioned evidence.</text>
+
+  <path d="M46 151H105" class="edge request"/>
+  <text x="122" y="158" class="note">Requests / control</text>
+  <path d="M417 151H476" class="edge evidence"/>
+  <text x="493" y="158" class="note">Verified evidence</text>
+  <path d="M809 151H868" class="edge provider"/>
+  <text x="885" y="158" class="note">Host-configured model calls</text>
+
+  <rect x="42" y="189" width="368" height="683" rx="20" class="panel"/>
+  <rect x="458" y="189" width="684" height="683" rx="20" class="panel"/>
+  <rect x="1190" y="189" width="368" height="683" rx="20" class="panel"/>
+  <text x="62" y="227" class="column">HOST APPLICATION</text>
+  <text x="480" y="227" class="column">EIDEMA SDK · IN THE HOST PROCESS</text>
+  <text x="1208" y="227" class="column">HOST-SUPPLIED ADAPTERS</text>
+
+  <g aria-label="Host authority and presentation">
+    <rect x="62" y="258" width="324" height="121" rx="14" class="card"/>
+    <text x="80" y="296" class="card-title">Committed sessions</text>
+    <text x="80" y="332" class="body">Canonical chat and versions</text>
+    <text x="80" y="359" class="note">Identity, scope, grants and clocks</text>
+
+    <rect x="62" y="416" width="324" height="141" rx="14" class="card active"/>
+    <text x="80" y="455" class="card-title">Chat and delivery</text>
+    <text x="80" y="491" class="body">Explicit lookup when needed</text>
+    <text x="80" y="519" class="note">Role reply, history and speech</text>
+    <text x="80" y="544" class="note">Recheck evidence before use</text>
+
+    <rect x="62" y="609" width="324" height="146" rx="14" class="card"/>
+    <text x="80" y="648" class="card-title">Memory scheduler</text>
+    <text x="80" y="685" class="body">Warm batches after commit</text>
+    <text x="80" y="714" class="note">Lower-frequency cold runs</text>
+    <text x="80" y="740" class="note">Idle and budget gates</text>
+  </g>
+
+  <g aria-label="Local SDK">
+    <rect x="480" y="258" width="640" height="121" rx="14" class="card"/>
+    <text x="501" y="296" class="card-title">Source delivery and note lifecycle</text>
+    <text x="501" y="332" class="body">Committed source revisions, permissions and citations</text>
+    <text x="501" y="359" class="note">Save, inspect, correct and forget</text>
+
+    <rect x="480" y="416" width="640" height="141" rx="14" class="card active"/>
+    <text x="501" y="455" class="card-title">Hot · Lookup and evidence</text>
+    <text x="501" y="491" class="body">Scoped FTS5 and optional semantic retrieval</text>
+    <text x="501" y="519" class="note">Assemble current source versions within a budget</text>
+    <text x="501" y="544" class="note">Record the evidence and prior replies actually used</text>
+
+    <rect x="480" y="609" width="310" height="146" rx="14" class="card"/>
+    <text x="498" y="648" class="card-title">Warm · Formation</text>
+    <text x="498" y="685" class="body">Propose cited memories</text>
+    <text x="498" y="716" class="note">Host decides what to adopt</text>
+
+    <rect x="810" y="609" width="310" height="146" rx="14" class="card"/>
+    <text x="828" y="648" class="card-title">Cold · Comparison</text>
+    <text x="828" y="685" class="body">Compare current and past</text>
+    <text x="828" y="716" class="note">Queue conflicts for review</text>
+
+    <rect x="480" y="791" width="640" height="56" rx="12" class="card"/>
+    <text x="502" y="826" class="body">SQLite · Versioned state, read dependencies and indexes</text>
+  </g>
+
+  <g aria-label="Host-configured model adapters">
+    <text x="1208" y="286" class="note">Hosts choose models, endpoints</text>
+    <text x="1208" y="315" class="note">and allowed data.</text>
+
+    <rect x="1208" y="416" width="332" height="141" rx="14" class="adapter"/>
+    <text x="1226" y="455" class="adapter-title">Embedding adapter</text>
+    <text x="1226" y="493" class="adapter-text">Optional semantic search</text>
+    <text x="1226" y="525" class="note">Amadeus uses local Jina ONNX Q4</text>
+
+    <rect x="1208" y="609" width="332" height="146" rx="14" class="adapter"/>
+    <text x="1226" y="648" class="adapter-title">Background provider</text>
+    <text x="1226" y="685" class="adapter-text">Separate generation requests</text>
+    <text x="1226" y="716" class="note">Amadeus can opt in to Flash Low</text>
+    <text x="1226" y="742" class="note">Only permitted source text is sent</text>
+  </g>
+
+  <g aria-label="Control and data flows">
+    <path d="M386 318H480" class="edge request"/>
+    <path d="M386 456H480" class="edge request"/>
+    <path d="M480 519H386" class="edge evidence"/>
+    <path d="M386 663H432V582H635V609" class="edge request"/>
+    <path d="M635 582H965V609" class="edge request"/>
+
+    <path d="M1120 488H1208" class="edge provider"/>
+    <path d="M635 755V773H1166V680H1208" class="edge provider"/>
+    <path d="M1120 680H1166" class="edge junction"/>
+  </g>
+
+  <rect x="42" y="897" width="1516" height="42" rx="10" fill="#06140e" stroke="#355f49"/>
+  <text x="62" y="924" class="note">The Host decides when to recall and what to send. Eidema tracks which versions can still be used.</text>
+</svg>
