@@ -257,7 +257,8 @@ def test_known_output_dependencies_inherit_into_ordinary_history_and_fence_mutat
             assert set(asdict(references[0])) == {"memory_id", "row_version"}
             store.register_recall_use(ACCESS, references, source=ordinary_output, now_ms=3)
         finally:
-            store._db.set_authorizer(None)
+            # Python 3.10 requires a callable here.
+            store._db.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
         inherited = store.recall_use_dependencies(ACCESS, (ordinary_output,), now_ms=4)
         assert inherited == references
         prepare = store.prepare_mutation(ACCESS, saved.memory_id, 1,
