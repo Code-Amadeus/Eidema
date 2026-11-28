@@ -436,7 +436,7 @@ unknown irreversible exclusions. The Host owns those recovery decisions.
 
 ## SQLite schema and read-only Host recovery
 
-Eidema 0.2.0a1 creates schema 19. `MemoryStore` upgrades supported schemas
+Eidema 0.2.0a1 and 0.2.0a2 create schema 19. `MemoryStore` upgrades supported schemas
 1 through 18 to schema 19. The optional read-only
 [`policy_metadata` reader](../src/eidema/policy_metadata.py) supports schemas
 18 and 19 and returns policy metadata without migrating the store. Keep an

@@ -19,12 +19,12 @@ import sqlite3
 import struct
 import threading
 import time
-from typing import Sequence
+from typing import Callable, Sequence, TYPE_CHECKING
 from uuid import uuid4
 
 import numpy as np
 
-from .embeddings import Embedder, normalized
+from .embeddings import Embedder, LookupQuery, _check_lookup_query, _embed_query, normalized
 from .sources import _identity, _validate_source
 from .models import (
     AccessScope, MemoryScope, SourceSpan, SourceRetirement, Memory, MemoryDetail, OperationResult,
@@ -32,6 +32,10 @@ from .models import (
     MemoryConflict, MemoryNotFound, MemoryValidationError, ForgetTarget, ForgetPreview,
     MutationPreview, SourcePolicySnapshot,
 )
+
+if TYPE_CHECKING:
+    from .candidates import CandidateReference
+    from .evidence import OutputAncestry, OutputReadSet
 
 
 _MAX_RECALL_CHARS = 1_000_000
@@ -1083,31 +1087,49 @@ WHERE task_id IN (SELECT task_id FROM completed);
         finally:
             self._index_lock.release()
 
+    def prepare_lookup_query(self, query: str, *, recent_context: Sequence[str] = ()) -> LookupQuery:
+        """Pin a query and current embedding model without encoding it yet."""
+        if (not isinstance(query, str) or len(query) > self._max_text_chars
+                or not isinstance(recent_context, (list, tuple)) or len(recent_context) > 100
+                or any(not isinstance(value, str) for value in recent_context)
+                or sum(map(len, recent_context)) > _MAX_RECALL_CHARS):
+            raise MemoryValidationError("invalid_lookup_query")
+        with self._lock:
+            self._check()
+            return LookupQuery(self, query, tuple(recent_context))
+
     def recall(self, access: AccessScope, query: str, *, now_ms: int,
                limit: int = 8, max_chars: int = 4096,
                recent_context: Sequence[str] = (),
                minimum_semantic_score: float | None = None,
                ranking: str = "hybrid", purpose: str = "ordinary",
-               _query_embedding=None, max_vectors: int | None = None,
-               explicit_notes_only: bool = False, _reference_eligible=None) -> RecallResult:
+               lookup_query: LookupQuery | None = None, max_vectors: int | None = None,
+               explicit_notes_only: bool = False,
+               reference_filter: Callable[[RecallReference], bool] | None = None) -> RecallResult:
+        """Recall current notes, with an optional read-only plan filter.
+
+        The trusted filter runs before the result quotas and grants no access,
+        availability or delivery authority. It must not mutate the Store.
+        """
         self._access(access)
         if (not isinstance(query, str) or len(query) > self._max_text_chars
                 or not 1 <= limit <= 100 or not 0 <= max_chars <= _MAX_RECALL_CHARS
                 or ranking not in ("hybrid", "semantic_first")
                 or type(explicit_notes_only) is not bool
-                or (_reference_eligible is not None and not callable(_reference_eligible))
+                or (reference_filter is not None and not callable(reference_filter))
                 or (max_vectors is not None and (type(max_vectors) is not int or not 0 <= max_vectors <= 1_000_000))
                 or (minimum_semantic_score is not None
                     and (isinstance(minimum_semantic_score, bool)
                          or not isinstance(minimum_semantic_score, (int, float))
                          or not -1 <= minimum_semantic_score <= 1))):
             raise MemoryValidationError("invalid_recall_options")
+        _check_lookup_query(lookup_query, self, query, recent_context)
         candidate_limit = max(20, limit * 4)
         where, params = self._where(access)
         where += " AND " + self._eligibility(purpose)
         if explicit_notes_only:
             where += " AND m.retention='explicit' AND NOT EXISTS (SELECT 1 FROM origins o WHERE o.memory_id=m.memory_id AND o.candidate_id IS NOT NULL)"
-        if _reference_eligible is not None:
+        if reference_filter is not None:
             # A dependent entry nominates whole necessary originals. Apply the
             # existing source lookup necessary condition before the unchanged
             # lexical/vector shortlist. The exact SDK plan below still checks
@@ -1153,12 +1175,8 @@ WHERE task_id IN (SELECT task_id FROM completed);
                     embedder = self._embedder
                     if embedder is None:
                         raise ValueError("embedder_changed")
-                    if _query_embedding is None:
-                        prepare = getattr(embedder, "prepare_query", None)
-                        prepared = prepare(query, context=recent_context) if prepare else query
-                        raw = embedder.embed_query(prepared)
-                    else:
-                        raw = _query_embedding(embedder, query, recent_context)
+                    raw = (_embed_query(embedder, query, recent_context) if lookup_query is None
+                           else lookup_query._vector_for(embedder))
                     query_vector = normalized(raw, embedder.dimensions)
                 except Exception:
                     semantic_error = "failed"
@@ -1233,7 +1251,7 @@ WHERE task_id IN (SELECT task_id FROM completed);
                     # Trusted composition may require evidence-deliverable
                     # references. Use its existing SDK authority before final
                     # item/character quotas, without widening the ranked pool.
-                    if (_reference_eligible is not None and _reference_eligible(
+                    if (reference_filter is not None and reference_filter(
                             RecallReference(mid, row["row_version"])) is not True):
                         continue
                     m = self._memory(row)
@@ -1378,11 +1396,17 @@ WHERE task_id IN (SELECT task_id FROM completed);
         Raw-source/candidate bodies retain the unified-read-set boundary.
         The strict recall_use_dependencies API remains unchanged.
         """
-        return tuple((source, reads.memories) for source, reads in self._filter_recall_use_read_sets(
+        return tuple((source, reads.memories) for source, reads in self.filter_output_read_sets(
             access, sources, now_ms=now_ms, purpose=purpose))
 
-    def _filter_recall_use_read_sets(self, access, sources, *, now_ms, purpose="ordinary"):
-        """Keep the exact ancestry the ordinary-memory check already traversed."""
+    def filter_output_read_sets(
+        self, access: AccessScope, sources: Sequence[SourceSpan], *, now_ms: int, purpose: str = "ordinary",
+    ) -> tuple[tuple[SourceSpan, OutputReadSet], ...]:
+        """Return current, known output revisions with memory-only ancestry.
+
+        Each output is checked independently. A missing, invalid or raw-source
+        dependent output contributes no evidence to this history filter.
+        """
         self._access(access)
         self._purpose_bit(purpose)
         if not isinstance(now_ms, int) or isinstance(now_ms, bool) or now_ms < 0:
@@ -1445,6 +1469,41 @@ WHERE task_id IN (SELECT task_id FROM completed);
                 "WHERE user_id=? AND namespace=? AND record_key=? UNION ALL "
                 "SELECT revision FROM recall_uses WHERE user_id=? AND namespace=? AND record_key=?)",
                 (*args, *args)).fetchone()[0] or 0
+
+    def resolve_output_ancestry(
+        self, access: AccessScope, outputs: Sequence[SourceSpan], *, purpose: str | None = "lookup",
+        candidates: Sequence[CandidateReference] = (),
+    ) -> OutputAncestry:
+        """Resolve stored authority and the exact output revisions to recheck.
+
+        `purpose=None` checks lineage without granting an output new uses.
+        Callers still validate any Host-side sources against their snapshots.
+        """
+        from .evidence import OutputAncestry, OutputReadSet, _read_set
+
+        self._access(access)
+        if purpose is not None:
+            self._purpose_bit(purpose)
+        inputs = _read_set(OutputReadSet(outputs=tuple(outputs), candidates=tuple(candidates)))
+        current = set()
+        with self._lock:
+            self._check()
+            reads = self._output_dependencies(
+                access, inputs.outputs, purpose, candidates=inputs.candidates, current_outputs=current)
+        return OutputAncestry(reads, self._sort_sources(current))
+
+    def output_read_set(self, access: AccessScope, source: SourceSpan, *,
+                        purpose: str = "lookup") -> OutputReadSet:
+        """Inspect the sealed direct reads for one authorized output revision."""
+        self._source(source)
+        if source is None or source.start_cp is not None:
+            raise MemoryValidationError("recall_use_requires_whole_source")
+        self._purpose_bit(purpose)
+        with self._lock:
+            ancestry = self.resolve_output_ancestry(access, (source,), purpose=purpose)
+            if source not in ancestry.current_outputs:
+                raise MemoryNotFound("output_use_not_found")
+            return self._output_direct_reads(access.user_id, source)
 
     def _output_direct_reads(self, user_id, source):
         from .evidence import OutputReadSet

@@ -35,6 +35,22 @@ explicit lookup-review path. No proposal state changes. A Memory must be
 current and lookup-eligible. A source must independently retain raw lookup
 permission; derived ordinary permission grants no raw access.
 
+## Preflight and output lineage
+
+As of 0.2.0a2, `EvidenceDelivery.can_deliver(access, reference)` checks
+whether a lookup reference has a current plan in the Store. It reads no
+canonical body and reserves no delivery capacity. To filter ranked notes
+before the return quota, use it as a trusted `MemoryStore.recall`
+`reference_filter`. Apply the normal Host freshness check at actual delivery.
+
+`store.resolve_output_ancestry(access, outputs, purpose="lookup")` returns the
+resolved `read_set` and exact `current_outputs` to recheck against native
+Host records. Use `purpose=None` when checking lineage without granting a new
+use. `store.output_read_set(access, output)` inspects the sealed direct reads
+for a current output revision. `store.filter_output_read_sets` returns the
+still-valid, memory-only history allowed for ordinary recall. Keep the Host's
+own checks of its pending withdrawals, source versions and receiver authority.
+
 The initial API supports raw delivery and all history inheriting raw reads only
 for `purpose="lookup"`. `ordinary` fails explicitly. Memory-only M1 ordinary
 use continues to work. All external receiver/use permission must be supplied by

@@ -29,6 +29,26 @@ class OutputReadSet:
     candidates: tuple[CandidateReference, ...] = ()
 
 
+@dataclass(frozen=True)
+class OutputAncestry:
+    """Validated lineage and its current Host output revisions."""
+    read_set: OutputReadSet
+    current_outputs: tuple[SourceSpan, ...]
+
+
+def _validate_reference(reference):
+    if isinstance(reference, CandidateReference):
+        _identity(reference.candidate_id)
+        _integer(reference.row_version, "row_version", 1)
+    elif isinstance(reference, RecallReference):
+        _identity(reference.memory_id)
+        _integer(reference.row_version, "row_version", 1)
+    elif isinstance(reference, SourceInput):
+        _validate_input(reference)
+    else:
+        raise MemoryValidationError("invalid_evidence_reference")
+
+
 def _read_set(value):
     if not isinstance(value, OutputReadSet):
         raise MemoryValidationError("invalid_output_read_set")
@@ -133,6 +153,25 @@ class EvidenceDelivery:
         self._store = store
         self._maintenance = Maintenance(store)
         self._candidates = Candidates(store)
+
+    def can_deliver(self, access: AccessScope, reference: RecallReference | SourceInput, *,
+                    include_notes: bool = True) -> bool:
+        """Preflight a lookup reference against current Store authority only.
+
+        A pass reserves neither a budget slot nor a Host source version.
+        The reader still checks canonical sources at actual delivery.
+        """
+        self._store._access(access)
+        if type(include_notes) is not bool:
+            raise MemoryValidationError("invalid_evidence_options")
+        with self._store._lock:
+            self._store._check()
+            try:
+                _validate_reference(reference)
+                self._plan(access, reference, "lookup", False, include_notes)
+            except (MemoryConflict, MemoryNotFound, MemoryValidationError):
+                return False
+            return True
 
     def _plan(self, access, reference, purpose, review_pending, include_notes=False):
         db = self._store._db
@@ -282,16 +321,7 @@ class EvidenceDelivery:
                 raise MemoryValidationError("invalid_evidence_append_options")
         references += tuple(append_references)
         for ref in references:
-            if isinstance(ref, CandidateReference):
-                _identity(ref.candidate_id)
-                _integer(ref.row_version, "row_version", 1)
-            elif isinstance(ref, RecallReference):
-                _identity(ref.memory_id)
-                _integer(ref.row_version, "row_version", 1)
-            elif isinstance(ref, SourceInput):
-                _validate_input(ref)
-            else:
-                raise MemoryValidationError("invalid_evidence_reference")
+            _validate_reference(ref)
         if len(set(references)) > limits.max_references:
             raise MemoryValidationError("evidence_reference_limit")
         self._allowed(authorized)

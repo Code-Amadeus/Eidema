@@ -5,6 +5,8 @@ import math
 from pathlib import Path
 from typing import Protocol, Sequence
 
+from .models import MemoryValidationError
+
 
 class Embedder(Protocol):
     version: str
@@ -23,6 +25,63 @@ class Embedder(Protocol):
     def prepare_query(self, query: str, *, context: Sequence[str] = ()) -> str:
         """Fit current input first, then optional context, to the model tokenizer."""
         ...
+
+
+def _embed_query(embedder, query, context):
+    prepare = getattr(embedder, "prepare_query", None)
+    return embedder.embed_query(prepare(query, context=context) if prepare else query)
+
+
+class LookupQuery:
+    """One Store-bound lookup shared by the note and original indices.
+
+    Create this with `MemoryStore.prepare_lookup_query` and pass it to both
+    searches in one serialized lookup. Encoding is lazy and uses the search's
+    existing model lock and wait budget. Scope and authority stay per search.
+    """
+
+    def __init__(self, store, query, context):
+        self._store, self._query, self._context = store, query, context
+        self._model = store._embedder
+        self._profile = (self._model.version, self._model.dimensions) if self._model is not None else None
+        self._vector = None
+        self._failed = False
+
+    @property
+    def model_is_current(self) -> bool:
+        model = self._model
+        return self._store._embedder is model and (
+            model is None or (model.version, model.dimensions) == self._profile)
+
+    @property
+    def supports_passage_split(self) -> bool:
+        return callable(getattr(self._model, "split_passage", None))
+
+    def passage_splitter(self):
+        """Return only the splitter for the still-current matched model."""
+        if self.model_is_current and self.supports_passage_split:
+            return self._model.split_passage
+        return None
+
+    def _vector_for(self, embedder):
+        if embedder is not self._model or not self.model_is_current:
+            raise ValueError("lookup_embedder_changed")
+        if self._failed:
+            raise ValueError("lookup_embedding_failed")
+        if self._vector is None:
+            try:
+                self._vector = tuple(_embed_query(embedder, self._query, self._context))
+            except Exception:
+                self._failed = True
+                raise
+        return self._vector
+
+
+def _check_lookup_query(value, store, query, context):
+    if value is not None and (not isinstance(value, LookupQuery) or value._store is not store
+            or value._query != query or not isinstance(context, (tuple, list))
+            or value._context != tuple(context)):
+        raise MemoryValidationError("lookup_query_mismatch")
 
 
 def normalized(vector: Sequence[float], dimensions: int) -> list[float]:

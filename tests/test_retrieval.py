@@ -92,6 +92,58 @@ def counts(store):
     return tuple(store._db.execute("SELECT count(*) FROM " + table).fetchone()[0] for table in ("retrieval_documents", "retrieval_embeddings"))
 
 
+@pytest.mark.parametrize("fail_encoding", [False, True])
+def test_prepared_lookup_is_lazy_and_shared_across_indices(setup, monkeypatch, fail_encoding):
+    store, maintenance, _, retrieval = setup
+    embedder = SyntheticEmbedder()
+    store.configure_embedder(embedder)
+    calls = []
+    original_encode = embedder.embed_query
+
+    def encode(query):
+        calls.append(query)
+        if fail_encoding:
+            raise ValueError("synthetic encoding failure")
+        return original_encode(query)
+
+    monkeypatch.setattr(embedder, "embed_query", encode)
+    question, history = "tea", ("Earlier context",)
+    lookup = store.prepare_lookup_query(question, recent_context=history)
+    assert not retrieval.lookup_sources(ACCESS, question, recent_context=history, lookup_query=lookup).items
+    assert not store.recall(ACCESS, question, now_ms=2, recent_context=history, max_vectors=16,
+                            lookup_query=lookup).candidates
+    assert calls == []
+
+    cache(maintenance, retrieval, "tea source")
+    saved(store, text="tea note")
+    retrieval.run_index_batch()
+    store.run_index_batch()
+    originals = retrieval.lookup_sources(ACCESS, question, recent_context=history, lookup_query=lookup).items
+    notes = store.recall(ACCESS, question, now_ms=2, recent_context=history, max_vectors=16,
+                         lookup_query=lookup).candidates
+    assert [item.text for item in originals] == ["tea source"]
+    assert [item.text for item in notes] == ["tea note"]
+    expected = None if fail_encoding else 1.0
+    assert originals[0].semantic_score == notes[0].semantic_score == expected
+    assert calls == [question] and embedder.prepared == (question, history)
+    assert lookup.passage_splitter()("original") == ["original"]
+
+    with pytest.raises(MemoryValidationError, match="lookup_query_mismatch"):
+        store.recall(ACCESS, "different", now_ms=2, recent_context=history, lookup_query=lookup)
+    with pytest.raises(MemoryValidationError, match="lookup_query_mismatch"):
+        retrieval.lookup_sources(ACCESS, question, recent_context=(), lookup_query=lookup)
+    with MemoryStore(":memory:") as second_store:
+        with pytest.raises(MemoryValidationError, match="lookup_query_mismatch"):
+            second_store.recall(ACCESS, question, now_ms=2, recent_context=history, lookup_query=lookup)
+
+    # A replacement with the same profile is still a different model owner.
+    store.configure_embedder(SyntheticEmbedder())
+    assert not lookup.model_is_current and lookup.passage_splitter() is None
+    after_swap = retrieval.lookup_sources(ACCESS, question, recent_context=history,
+                                          lookup_query=lookup).items
+    assert after_swap[0].lexical_match and after_swap[0].semantic_score is None
+
+
 def test_default_lookup_is_closed_and_formation_and_lookup_are_independent(setup):
     store, m, _, r = setup
     event = SourceChange(1, A, "upsert", True, "policy")

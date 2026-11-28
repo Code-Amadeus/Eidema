@@ -82,6 +82,20 @@ def h(tmp_path):
 FIXTURE=json.loads((Path(__file__).parent/"fixtures/evidence-selected-p4.json").read_text(encoding="utf-8"))
 
 
+def test_lookup_preflight_uses_current_store_authority_without_reading_a_body(h):
+    note = h.saved()
+    raw = h.feed("raw")
+    pin = h.pin(raw)
+    assert h.e.can_deliver(A, note)
+    assert h.e.can_deliver(A, pin)
+    assert not h.e.can_deliver(replace(A, character_id="other-role"), note)
+    assert not h.e.can_deliver(A, replace(note, row_version=2))
+    h.feed(raw, lookup=False)
+    assert not h.e.can_deliver(A, pin)
+    assert h.e.can_deliver(A, note)
+    assert not h.calls
+
+
 @pytest.mark.parametrize("case",FIXTURE["cases"],ids=lambda c:c["case"])
 def test_selected_p4_delivers_exact_declared_records_without_rewriting(h,case):
     assert FIXTURE["source_sha256"]=="919abea2109c0581bee14d65a5cb8f7ea97f7750210636220c5d8ed8b68ea14b"

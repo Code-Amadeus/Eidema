@@ -8,6 +8,21 @@ formation/review model, starts a loop, or connects a production Host. Scope is a
 access boundary, never speaker/subject attribution. The Host interprets original
 authors, roleplay and source context from canonical identities.
 
+## Share query encoding across indices
+
+In 0.2.0a2, a Host that searches saved notes and permitted originals for the
+same question can use `store.prepare_lookup_query(question)` and pass the
+returned `lookup_query` to both `Retrieval.lookup_sources` and `store.recall`.
+Pass the same question and optional recent context to both searches.
+
+The query is bound to one Store and the model that was current at preparation.
+It is encoded only if an eligible vector search needs it, under that search's
+existing lock and wait budget. Both searches keep their own scope, purpose and
+fallback coverage. If the model changes, the prepared query cannot claim scores
+from it. A Host combining results can check `model_is_current` and use
+`passage_splitter()` for matched excerpts from the same model. Create a fresh
+query for each lookup.
+
 ## Pin and materialize a permitted original
 
 ```python

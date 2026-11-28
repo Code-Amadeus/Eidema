@@ -1,5 +1,5 @@
 """Explicit memory with host-owned authority and SQLite-owned durability."""
-from .embeddings import Embedder, LocalE5Embedder, prepare_embedding_query
+from .embeddings import Embedder, LocalE5Embedder, LookupQuery, prepare_embedding_query
 from .models import (
     AccessScope, MemoryScope, SourceSpan, SourceRetirement, Memory, MemoryDetail, OperationResult,
     RecallReference, RecallCandidate, RecallCoverage, RecallResult, StoreStatus, IndexResult,
@@ -28,7 +28,7 @@ from .executor import (
 )
 from .comparisons import Comparisons, ComparisonView, ComparisonResult, ComparisonExecutor, ColdReflectionExecutor, parse_comparison_v1
 from .evidence import (EvidenceDelivery, EvidenceLimits, EvidenceGroup, EvidenceResult,
-                       OutputReadSet, RecordedTime, format_recorded_time)
+                       OutputReadSet, OutputAncestry, RecordedTime, format_recorded_time)
 
 from .grouped import GroupedCompanionExecutor
 from .runtime import MaintenanceRuntime, RuntimeConfig, RuntimeLane, RuntimeReport
@@ -38,11 +38,11 @@ __all__ = [
     "MaintenanceRuntime", "RuntimeConfig", "RuntimeLane", "RuntimeReport", "ReformationEvent", "ReformationBlock",
     "SourceOutbox", "SourceDelivery",
     "CommitCoordinate", "CommitEvidence", "CommittedUseReader", "UsedCompanions",
-    "EvidenceDelivery", "EvidenceLimits", "EvidenceGroup", "EvidenceResult", "OutputReadSet", "RecordedTime", "format_recorded_time",
+    "EvidenceDelivery", "EvidenceLimits", "EvidenceGroup", "EvidenceResult", "OutputReadSet", "OutputAncestry", "RecordedTime", "format_recorded_time",
     "Comparisons", "ComparisonDraft", "Comparison", "ComparisonView", "ComparisonResult", "ComparisonExecutor", "ColdReflectionExecutor", "parse_comparison_v1",
     "GroupedCompanionExecutor", "SourceCapacityExceeded", "FormationExecutor", "ExecutorLimits", "SourceContent", "FormationSource", "PreparedCall",
     "ProviderResult", "AdoptionDecision", "StepReport", "parse_formation_v2",
-    "MemoryStore", "Embedder", "LocalE5Embedder", "AccessScope", "MemoryScope",
+    "MemoryStore", "Embedder", "LocalE5Embedder", "LookupQuery", "AccessScope", "MemoryScope",
     "SourceSpan", "SourceRetirement", "Memory", "MemoryDetail", "OperationResult", "RecallReference", "RecallCandidate",
     "RecallCoverage", "RecallResult", "StoreStatus", "IndexResult", "MemoryError",
     "MemoryConflict", "MemoryNotFound", "MemoryValidationError", "ForgetTarget", "ForgetPreview",
