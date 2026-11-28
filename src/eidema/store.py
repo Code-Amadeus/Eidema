@@ -24,7 +24,7 @@ from uuid import uuid4
 
 import numpy as np
 
-from .embeddings import Embedder, LookupQuery, _check_lookup_query, _embed_query, normalized
+from .embeddings import Embedder, EmbedderInfo, LookupQuery, _check_lookup_query, _embed_query, normalized
 from .sources import _identity, _validate_source
 from .models import (
     AccessScope, MemoryScope, SourceSpan, SourceRetirement, Memory, MemoryDetail, OperationResult,
@@ -255,7 +255,7 @@ class MemoryStore:
             self._db.execute("PRAGMA wal_autocheckpoint=256")
             existing = self._db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_state'").fetchone()
             version = self._db.execute("SELECT schema_version FROM store_state").fetchone()[0] if existing else None
-            if version not in (None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19):
+            if version is not None and version not in range(1, 21):
                 raise MemoryValidationError("unsupported_schema")
             # Schema 4 widens the attempt outcome CHECK without relabeling old
             # completions. Rebuild only that control table, preserving its rows,
@@ -350,7 +350,7 @@ WHERE task_id IN (SELECT task_id FROM completed);
                 self._db.execute("PRAGMA foreign_keys=OFF")
                 self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
-                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=19 WHERE singleton=1;")
+                self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=20 WHERE singleton=1;")
                 if version != 19 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise MemoryValidationError("migration_foreign_key_failure")
                 self._db.execute("COMMIT")
@@ -383,6 +383,14 @@ WHERE task_id IN (SELECT task_id FROM completed);
                 self._reset_retrieval_embeddings(embedder)
         if self._cleanup_pending():
             self.cleanup()
+
+    @property
+    def embedder_info(self) -> EmbedderInfo | None:
+        with self._lock:
+            self._check()
+            model = self._embedder
+            return None if model is None else EmbedderInfo(
+                model.version, model.dimensions, callable(getattr(model, "split_passage", None)))
 
     def configure_embedder(self, embedder: Embedder | None) -> None:
         """Attach a Host-loaded resource offloop; version changes require reindex.

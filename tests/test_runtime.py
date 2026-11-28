@@ -1,5 +1,7 @@
 """Deterministic scheduler contracts. Providers/embeddings are synthetic only."""
 from dataclasses import replace
+from contextlib import closing
+import sqlite3
 import sqlite3
 
 import pytest
@@ -8,7 +10,7 @@ from eidema import (
     MaintenanceRuntime, RuntimeConfig, RuntimeLane, SourceDelivery, StreamProgress,
     FormationExecutor, ColdReflectionExecutor, ExecutorLimits, ProviderResult,
     SourceChange, SourceSpan, Usage, MemoryConflict, MemoryValidationError,
-    AccessScope, MemoryNotFound,
+    AccessScope, MemoryNotFound, MemoryStore, Maintenance,
 )
 from test_executor import Harness, Provider, Embedder, ACCESS, SCOPE, TEXT, QUOTE, response
 
@@ -16,28 +18,28 @@ from test_executor import Harness, Provider, Embedder, ACCESS, SCOPE, TEXT, QUOT
 class RuntimeHarness:
     def __init__(self, tmp_path, *, embedder=None, config=None):
         self.h = Harness(tmp_path / "memory.sqlite", embedder=embedder)
-        self.host_path = tmp_path / "host.sqlite"
-        self.db = sqlite3.connect(self.host_path, isolation_level=None)
         self.syncs = []
         self.lanes = (RuntimeLane("warm", ACCESS, "stream", "pipeline", self.h.executor),)
         self.config = config or RuntimeConfig(enabled=True, quiet_ms=0)
         self.h.provider.result = ProviderResult(response([]), actual=Usage())
         self.open_runtime()
 
+    @property
+    def db(self):
+        return self.h.store._db
+
     def sync(self, lane, *, limit):
-        assert not self.db.in_transaction and not self.h.store._db.in_transaction
+        assert not self.db.in_transaction
         self.syncs.append((lane.key, limit))
         progress = self.h.m.progress(lane.access, lane.stream_id, lane.pipeline_version)
         return SourceDelivery(lane.stream_id, progress.received_position, progress, 0, True)
 
     def open_runtime(self):
-        self.runtime = MaintenanceRuntime(self.db, self.h.store, self.lanes, runtime_id="synthetic-runtime",
+        self.runtime = MaintenanceRuntime(self.h.store, self.lanes, runtime_id="synthetic-runtime",
             sync=self.sync, clock=lambda: self.h.now, config=self.config)
         self.runtime.initialize()
 
     def reopen_host(self):
-        self.db.close()
-        self.db = sqlite3.connect(self.host_path, isolation_level=None)
         self.open_runtime()
 
     def second_lane(self):
@@ -56,7 +58,6 @@ class RuntimeHarness:
         return self.runtime.tick(window_id="window")
 
     def close(self):
-        self.db.close()
         self.h.store.close()
 
 
@@ -73,7 +74,7 @@ def test_constructor_is_pure_and_disabled_tick_synchronizes_without_body_or_mode
     class Bomb:
         def __getattribute__(self, key):
             raise AssertionError(key)
-    MaintenanceRuntime(Bomb(), Bomb(), (), runtime_id="unused", sync=Bomb(), clock=Bomb())
+    MaintenanceRuntime(Bomb(), (), runtime_id="unused", sync=Bomb(), clock=Bomb())
     r.h.feed()
     r.runtime.config = RuntimeConfig()
     report = r.tick()
@@ -106,7 +107,6 @@ def test_disabled_metadata_delivery_applies_withdrawal_to_old_candidate(r):
 
 
 def test_outer_transaction_is_preserved_and_connection_settings_are_untouched(r):
-    r.db.row_factory = lambda cursor, row: dict(enumerate(row))
     factory = r.db.row_factory
     before = r.db.execute("PRAGMA foreign_keys").fetchone()
     r.runtime.initialize()
@@ -126,16 +126,16 @@ def test_outer_transaction_is_preserved_and_connection_settings_are_untouched(r)
 
 def test_lane_bindings_reject_duplicates_foreign_access_and_rebinding(r):
     with pytest.raises(MemoryConflict, match="duplicate_runtime_lane"):
-        MaintenanceRuntime(r.db, r.h.store, r.lanes * 2, runtime_id="duplicate", sync=r.sync, clock=lambda: 10).initialize()
+        MaintenanceRuntime(r.h.store, r.lanes * 2, runtime_id="duplicate", sync=r.sync, clock=lambda: 10).initialize()
     changed = replace(r.lanes[0], pipeline_version="another")
     with pytest.raises(MemoryConflict, match="runtime_binding_conflict"):
-        MaintenanceRuntime(r.db, r.h.store, (changed,), runtime_id="synthetic-runtime", sync=r.sync, clock=lambda: 10).initialize()
+        MaintenanceRuntime(r.h.store, (changed,), runtime_id="synthetic-runtime", sync=r.sync, clock=lambda: 10).initialize()
     foreign = replace(r.lanes[0], access=AccessScope("foreign", "character-a", "project-a"))
     with pytest.raises(MemoryValidationError, match="unauthorized_scope"):
-        MaintenanceRuntime(r.db, r.h.store, (foreign,), runtime_id="foreign", sync=r.sync, clock=lambda: 10).initialize()
+        MaintenanceRuntime(r.h.store, (foreign,), runtime_id="foreign", sync=r.sync, clock=lambda: 10).initialize()
     for config in (RuntimeConfig(enabled=1), RuntimeConfig(quiet_ms=True), RuntimeConfig(sync_limit=1001)):
         with pytest.raises(MemoryValidationError):
-            MaintenanceRuntime(r.db, r.h.store, r.lanes, runtime_id="invalid", sync=r.sync, clock=lambda: 10, config=config).initialize()
+            MaintenanceRuntime(r.h.store, r.lanes, runtime_id="invalid", sync=r.sync, clock=lambda: 10, config=config).initialize()
 
 
 def test_quiet_time_and_dirty_anchor_survive_reopen_without_freezing_a_task(r):
@@ -150,6 +150,54 @@ def test_quiet_time_and_dirty_anchor_survive_reopen_without_freezing_a_task(r):
     r.h.now = 110
     assert r.tick().unit == "formation"
     assert len(r.h.provider.calls) == 1
+
+
+def test_schema19_legacy_scheduler_import_preserves_pending_work_once(tmp_path):
+    core = tmp_path / "memory.sqlite"
+    legacy = tmp_path / "memory.maintenance.sqlite3"
+    r = RuntimeHarness(tmp_path, config=RuntimeConfig(enabled=True, quiet_ms=100))
+    try:
+        r.h.feed()
+        assert r.tick().stage == "coalescing"
+        with closing(sqlite3.connect(legacy)) as old:
+            for table in ("eidema_runtime", "eidema_runtime_lanes"):
+                ddl = r.db.execute("SELECT sql FROM sqlite_master WHERE name=?", (table,)).fetchone()[0]
+                old.execute(ddl)
+                rows = [tuple(row) for row in r.db.execute("SELECT * FROM " + table)]
+                old.executemany("INSERT INTO " + table + " VALUES(" + ",".join("?" for _ in rows[0]) + ")", rows)
+            old.commit()
+    finally:
+        r.close()
+    legacy_bytes = legacy.read_bytes()
+    with closing(sqlite3.connect(core)) as old, old:
+        old.execute("DROP TABLE eidema_runtime_lanes")
+        old.execute("DROP TABLE eidema_runtime")
+        old.execute("UPDATE store_state SET schema_version=19")
+
+    # Build the adapter before initialize, as normal Hosts do.
+    store = MemoryStore(core)
+    try:
+        r.h.store = store
+        r.h.m = Maintenance(store)
+        r.h.provider.store = store
+        r.h.reader.store = store
+        r.h.executor = FormationExecutor(store, r.h.reader, r.h.provider,
+            authorized=lambda: True, clock=lambda: r.h.now)
+        r.lanes = (replace(r.lanes[0], executor=r.h.executor),)
+        runtime_id = "synthetic-runtime"
+        assert r.db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 20
+        assert MaintenanceRuntime.import_legacy_checkpoint(store, legacy, runtime_id=runtime_id)
+        assert MaintenanceRuntime.bound_lane_keys(store, runtime_id) == ("warm",)
+        r.open_runtime()
+        r.h.now = 109
+        report = r.tick()
+        assert report.stage == "coalescing" and report.wake_at_ms == 110
+        r.h.now = 110
+        assert r.tick().step.generated and len(r.h.provider.calls) == 1
+        assert not MaintenanceRuntime.import_legacy_checkpoint(store, legacy, runtime_id=runtime_id)
+        assert legacy.read_bytes() == legacy_bytes and not tuple(r.db.execute("PRAGMA foreign_key_check"))
+    finally:
+        r.close()
 
 
 def test_successive_sparse_batches_each_receive_a_fresh_quiet_interval(r):
@@ -209,12 +257,10 @@ def test_round_robin_survives_restart_and_a_tick_generates_at_most_once(r):
     second, provider = r.second_lane()
     # A distinct runtime ID gives the finalized two-lane binding its own cursor.
     r.lanes += (second,)
-    r.runtime = MaintenanceRuntime(r.db, r.h.store, r.lanes, runtime_id="two-lanes", sync=r.sync, clock=lambda: r.h.now, config=r.config)
+    r.runtime = MaintenanceRuntime(r.h.store, r.lanes, runtime_id="two-lanes", sync=r.sync, clock=lambda: r.h.now, config=r.config)
     r.runtime.initialize()
     assert r.tick().lane_key == "warm"
-    r.db.close()
-    r.db = sqlite3.connect(r.host_path, isolation_level=None)
-    r.runtime = MaintenanceRuntime(r.db, r.h.store, r.lanes, runtime_id="two-lanes", sync=r.sync, clock=lambda: r.h.now, config=r.config)
+    r.runtime = MaintenanceRuntime(r.h.store, r.lanes, runtime_id="two-lanes", sync=r.sync, clock=lambda: r.h.now, config=r.config)
     r.runtime.initialize()
     assert r.tick().lane_key == "second"
     assert len(r.h.provider.calls) == len(provider.calls) == 1
@@ -228,7 +274,7 @@ def test_blocked_lane_does_not_prepare_or_starve_runnable_sibling(r, gate):
         r.h.allowed = False
     else:
         r.h.ready = False
-    runtime = MaintenanceRuntime(r.db, r.h.store, (*r.lanes, second), runtime_id="two-lanes", sync=r.sync, clock=lambda: r.h.now, config=r.config)
+    runtime = MaintenanceRuntime(r.h.store, (*r.lanes, second), runtime_id="two-lanes", sync=r.sync, clock=lambda: r.h.now, config=r.config)
     runtime.initialize()
     report = runtime.tick(window_id="window")
     assert report.lane_key == "second" and report.unit == "formation"
@@ -310,7 +356,7 @@ def test_cold_cadence_precedes_reader_and_prepare_and_survives_store_restart(tmp
     try:
         r.h.executor = ColdReflectionExecutor(r.h.store, r.h.reader, r.h.provider, max_runs=max_runs, authorized=lambda: True, clock=lambda: r.h.now)
         r.lanes = (RuntimeLane("cold", ACCESS, "stream", "pipeline", r.h.executor),)
-        r.runtime = MaintenanceRuntime(r.db, r.h.store, r.lanes, runtime_id="cold-runtime", sync=r.sync, clock=lambda: r.h.now, config=r.config)
+        r.runtime = MaintenanceRuntime(r.h.store, r.lanes, runtime_id="cold-runtime", sync=r.sync, clock=lambda: r.h.now, config=r.config)
         r.runtime.initialize()
         for index in range(max_runs):
             r.h.feed("cold-" + str(index))
@@ -323,7 +369,7 @@ def test_cold_cadence_precedes_reader_and_prepare_and_survives_store_restart(tmp
     try:
         r.h.executor = ColdReflectionExecutor(r.h.store, r.h.reader, r.h.provider, max_runs=max_runs, authorized=lambda: True, clock=lambda: r.h.now)
         r.lanes = (RuntimeLane("cold", ACCESS, "stream", "pipeline", r.h.executor),)
-        r.runtime = MaintenanceRuntime(r.db, r.h.store, r.lanes, runtime_id="cold-runtime", sync=r.sync, clock=lambda: r.h.now, config=r.config)
+        r.runtime = MaintenanceRuntime(r.h.store, r.lanes, runtime_id="cold-runtime", sync=r.sync, clock=lambda: r.h.now, config=r.config)
         r.runtime.initialize()
         report = r.tick()
         assert report.stage == "cadence" and not r.h.reader.calls and not r.h.provider.prepares
@@ -435,7 +481,7 @@ def test_mechanical_completion_reports_pending_semantic_review_separately(tmp_pa
 def test_lane_errors_are_sanitized_and_independent_work_remains_runnable(r, boundary):
     r.h.feed()
     second, provider = r.second_lane()
-    runtime = MaintenanceRuntime(r.db, r.h.store, (*r.lanes, second), runtime_id="errors", sync=r.sync, clock=lambda: r.h.now, config=r.config)
+    runtime = MaintenanceRuntime(r.h.store, (*r.lanes, second), runtime_id="errors", sync=r.sync, clock=lambda: r.h.now, config=r.config)
     runtime.initialize()
     secret = "synthetic private source body must never enter a report"
     if boundary == "sync":
@@ -462,7 +508,7 @@ def test_missing_window_does_not_block_other_lanes_resolved_postwork(r):
     r.h.feed()
     second, provider = r.second_lane()
     second.executor.step(ACCESS, "second", "pipeline-second", window_id="window")
-    runtime = MaintenanceRuntime(r.db, r.h.store, (*r.lanes, second), runtime_id="missing-window", sync=r.sync, clock=lambda: r.h.now, config=r.config)
+    runtime = MaintenanceRuntime(r.h.store, (*r.lanes, second), runtime_id="missing-window", sync=r.sync, clock=lambda: r.h.now, config=r.config)
     runtime.initialize()
     report = runtime.tick(window_id="not-configured")
     assert report.observations[0] == ("warm", "budget", "budget_not_found")
@@ -473,7 +519,7 @@ def test_missing_window_does_not_block_other_lanes_resolved_postwork(r):
 def test_adapter_exception_after_generation_still_consumes_the_tick_unit(r):
     r.h.feed()
     second, provider = r.second_lane()
-    runtime = MaintenanceRuntime(r.db, r.h.store, (*r.lanes, second), runtime_id="unit-error", sync=r.sync, clock=lambda: r.h.now, config=r.config)
+    runtime = MaintenanceRuntime(r.h.store, (*r.lanes, second), runtime_id="unit-error", sync=r.sync, clock=lambda: r.h.now, config=r.config)
     runtime.initialize()
     step = r.h.executor.step
     def lose_return(*args, **kwargs):
@@ -507,4 +553,4 @@ def test_append_lane_preserves_pending_work_dirty_anchor_and_accounting(r):
     assert r.h.m.task(ACCESS, first.step.task_id).state == "done"
     for lanes in (r.lanes[:1], tuple(reversed(r.lanes)), (replace(r.lanes[0], key="rebound"), r.lanes[1])):
         with pytest.raises(MemoryConflict, match="runtime_binding_conflict"):
-            MaintenanceRuntime(r.db, r.h.store, lanes, runtime_id="synthetic-runtime", sync=r.sync, clock=lambda: r.h.now, config=r.config).initialize()
+            MaintenanceRuntime(r.h.store, lanes, runtime_id="synthetic-runtime", sync=r.sync, clock=lambda: r.h.now, config=r.config).initialize()

@@ -157,6 +157,36 @@ class Comparisons:
                 used += size
             return ComparisonResult(tuple(result), omitted)
 
+    def find_authorized_change(self, access: AccessScope, excerpt: SourceSpan, *, direction: str,
+                               expected_policy: tuple[str, str, str], purpose: str = "lookup"
+                               ) -> tuple[RecallReference, Comparison] | None:
+        """Return a unique published change under an exact Host policy binding."""
+        match_end = {"previous": "right", "next": "left"}.get(direction)
+        if match_end is None:
+            return None
+        selected = []
+        with self._store._lock:
+            found = self.find(access, [excerpt], purpose=purpose)
+            if found.budget_omitted:
+                return None
+            for row in found.items:
+                relation = row.comparison
+                if relation.kind != "reported_change" or excerpt not in (relation.left, relation.right):
+                    continue
+                ref = RecallReference(row.memory.memory_id, row.memory.row_version)
+                policy = self._store._db.execute(
+                    "SELECT a.policy_id,a.policy_version,a.pipeline_version "
+                    "FROM memories m JOIN derived_authorizations a ON a.authorization_id=m.authorization_id "
+                    "WHERE m.memory_id=? AND m.row_version=? AND a.enabled=1 "
+                    "AND m.authorization_generation=a.generation AND m.state='active' AND m.invalid_reason IS NULL",
+                    (ref.memory_id, ref.row_version),
+                ).fetchone()
+                if policy is None or tuple(policy) != expected_policy:
+                    return None
+                if getattr(relation, match_end) == excerpt:
+                    selected.append((ref, relation))
+        return selected[0] if len(selected) == 1 else None
+
     def discard(self, access: AccessScope, reference: RecallReference, *, operation_id: str,
                 item_id: str, now_ms: int) -> OperationResult:
         self._store._access(access)

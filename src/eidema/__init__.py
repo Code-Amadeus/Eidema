@@ -1,5 +1,5 @@
 """Explicit memory with host-owned authority and SQLite-owned durability."""
-from .embeddings import Embedder, LocalE5Embedder, LookupQuery, prepare_embedding_query
+from .embeddings import Embedder, EmbedderInfo, LocalE5Embedder, LookupQuery, prepare_embedding_query
 from .models import (
     AccessScope, MemoryScope, SourceSpan, SourceRetirement, Memory, MemoryDetail, OperationResult,
     RecallReference, RecallCandidate, RecallCoverage, RecallResult, StoreStatus, IndexResult,
@@ -23,7 +23,7 @@ from .retrieval import (
     Retrieval, RetrievalReference, RetrievalItem, RetrievalCoverage, RetrievalResult, RetrievalIndexResult,
 )
 from .executor import (
-    FormationExecutor, ExecutorLimits, SourceCapacityExceeded, SourceContent, FormationSource, PreparedCall,
+    FormationExecutor, FormationStopped, ExecutorLimits, SourceCapacityExceeded, SourceContent, FormationSource, PreparedCall,
     ProviderResult, AdoptionDecision, StepReport, parse_formation_v2,
 )
 from .comparisons import Comparisons, ComparisonView, ComparisonResult, ComparisonExecutor, ColdReflectionExecutor, parse_comparison_v1
@@ -33,16 +33,18 @@ from .evidence import (EvidenceDelivery, EvidenceLimits, EvidenceGroup, Evidence
 from .grouped import GroupedCompanionExecutor
 from .runtime import MaintenanceRuntime, RuntimeConfig, RuntimeLane, RuntimeReport
 from .reformation import ReformationEvent, ReformationBlock
+from .lookup import LookupEngine, LookupAssembly, LookupPack, RankedLookup, SourcePort, SourceView, ExcerptChoicePlan
 
 __all__ = [
+    "LookupEngine", "LookupAssembly", "LookupPack", "RankedLookup", "SourcePort", "SourceView", "ExcerptChoicePlan",
     "MaintenanceRuntime", "RuntimeConfig", "RuntimeLane", "RuntimeReport", "ReformationEvent", "ReformationBlock",
     "SourceOutbox", "SourceDelivery",
     "CommitCoordinate", "CommitEvidence", "CommittedUseReader", "UsedCompanions",
     "EvidenceDelivery", "EvidenceLimits", "EvidenceGroup", "EvidenceResult", "OutputReadSet", "OutputAncestry", "RecordedTime", "format_recorded_time",
     "Comparisons", "ComparisonDraft", "Comparison", "ComparisonView", "ComparisonResult", "ComparisonExecutor", "ColdReflectionExecutor", "parse_comparison_v1",
-    "GroupedCompanionExecutor", "SourceCapacityExceeded", "FormationExecutor", "ExecutorLimits", "SourceContent", "FormationSource", "PreparedCall",
+    "GroupedCompanionExecutor", "SourceCapacityExceeded", "FormationExecutor", "FormationStopped", "ExecutorLimits", "SourceContent", "FormationSource", "PreparedCall",
     "ProviderResult", "AdoptionDecision", "StepReport", "parse_formation_v2",
-    "MemoryStore", "Embedder", "LocalE5Embedder", "LookupQuery", "AccessScope", "MemoryScope",
+    "MemoryStore", "Embedder", "EmbedderInfo", "LocalE5Embedder", "LookupQuery", "AccessScope", "MemoryScope",
     "SourceSpan", "SourceRetirement", "Memory", "MemoryDetail", "OperationResult", "RecallReference", "RecallCandidate",
     "RecallCoverage", "RecallResult", "StoreStatus", "IndexResult", "MemoryError",
     "MemoryConflict", "MemoryNotFound", "MemoryValidationError", "ForgetTarget", "ForgetPreview",

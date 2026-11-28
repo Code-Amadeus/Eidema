@@ -32,3 +32,25 @@ jobs:
           python -c "import sqlite3; print(sqlite3.sqlite_version); db = sqlite3.connect(':memory:'); db.execute('CREATE VIRTUAL TABLE probe USING fts5(text)'); db.execute('INSERT INTO probe(probe, rank) VALUES (?, 1)', ('secure-delete',))"
       - name: Run SDK tests
         run: uv run --managed-python --python ${{ matrix.python }} --extra test python -m pytest -q
+      - name: Run optional offline ONNX contract
+        if: matrix.python == '3.12'
+        run: uv run --managed-python --python ${{ matrix.python }} --extra test --extra onnx python -m pytest -q tests/test_onnx.py
+
+  reproducible-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Compare two clean wheel builds
+        run: |
+          python -m pip install build setuptools==84.2.1 wheel==0.47.0
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          export PYTHONHASHSEED=0
+          for copy in a b; do
+            mkdir -p "$RUNNER_TEMP/eidema-$copy/source" "$RUNNER_TEMP/eidema-$copy/dist"
+            git -c core.autocrlf=false archive HEAD | tar -x -C "$RUNNER_TEMP/eidema-$copy/source"
+            python -m build --no-isolation --wheel --outdir "$RUNNER_TEMP/eidema-$copy/dist" "$RUNNER_TEMP/eidema-$copy/source"
+          done
+          cmp "$RUNNER_TEMP/eidema-a/dist/"*.whl "$RUNNER_TEMP/eidema-b/dist/"*.whl

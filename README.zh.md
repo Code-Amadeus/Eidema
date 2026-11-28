@@ -25,7 +25,9 @@ python -m pip install "https://github.com/Code-Amadeus/Eidema/releases/download/
 
 [最小 Python 示例](README.md#quick-start)演示保存笔记后重开数据库并查回。基础示例只用本地词法检索，无需模型或 API 密钥。要接入自己的应用，从[笔记生命周期](docs/m1-api.md)、[原话检索](docs/retrieval-api.md)和[持久宿主示例](docs/persistent-host.md)开始。
 
-0.2 Alpha 使用 SQLite schema 19。笔记、作用域、检索和依据是主要接入接口。形成、比较和调度仍是 0.x 实验接口。设计、实验、进度与评审目录保留各阶段的研究快照。[SDK 测试](https://github.com/Code-Amadeus/Eidema/actions/workflows/ci.yml)
+Eidema 0.2.0a3 使用 SQLite schema 20。笔记、作用域、检索和依据是主要接入接口。形成、比较和调度仍是 0.x 实验接口。设计、实验、进度与评审目录保留各阶段的研究快照。[SDK 测试](https://github.com/Code-Amadeus/Eidema/actions/workflows/ci.yml)
+
+`LookupEngine` 交付经宿主复核的笔记和会话原话。宿主提供原话读取、权限检查和角色提示。需要用本机 CPU 运行已有 ONNX 权重时，可安装 `eidema[onnx]`。[检索和 ONNX 接入说明](docs/retrieval-api.md)
 
 ## 架构
 

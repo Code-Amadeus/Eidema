@@ -98,7 +98,7 @@ def executor(host, clock, session="session-1", *, provider=None, adoption=False,
 
 def runtime(host, clock, lanes, *, runtime_id="continuous-reference", enabled=True, quiet_ms=0, max_wait_ms=20, batch_events=1):
     from eidema import MaintenanceRuntime, RuntimeConfig
-    result = MaintenanceRuntime(host.db, host.store, lanes, runtime_id=runtime_id,
+    result = MaintenanceRuntime(host.store, lanes, runtime_id=runtime_id,
         sync=host.sync_lane, clock=clock,
         config=RuntimeConfig(enabled=enabled, quiet_ms=quiet_ms, max_wait_ms=max_wait_ms, batch_events=batch_events))
     result.initialize()

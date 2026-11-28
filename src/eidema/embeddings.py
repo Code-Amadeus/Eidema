@@ -1,6 +1,7 @@
 """Replaceable local embeddings. Importing Eidema never loads a model."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 import math
 from pathlib import Path
 from typing import Protocol, Sequence
@@ -25,6 +26,13 @@ class Embedder(Protocol):
     def prepare_query(self, query: str, *, context: Sequence[str] = ()) -> str:
         """Fit current input first, then optional context, to the model tokenizer."""
         ...
+
+
+@dataclass(frozen=True)
+class EmbedderInfo:
+    version: str
+    dimensions: int
+    supports_passage_split: bool
 
 
 def _embed_query(embedder, query, context):

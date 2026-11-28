@@ -15,7 +15,7 @@ lane = RuntimeLane(
     target_uses=("lookup",), materialize_raw=True,
 )
 runtime = MaintenanceRuntime(
-    host_connection, store, (lane,), runtime_id="host-runtime-1",
+    store, (lane,), runtime_id="host-runtime-1",
     sync=host.sync_lane, clock=host.now_ms,
     config=RuntimeConfig(),  # enabled=False
 )
@@ -88,15 +88,35 @@ unknown or live reserved task is held by default. Explicit lane
 exact current attempt ID. A live reservation is never cancelled. Abandonment
 retains costs/quota and exposes a formation coverage gap.
 
-The borrowed Host connection contains only `eidema_runtime` and
-`eidema_runtime_lanes`: lane binding, round-robin/clock/coalescing checkpoints and
-postprocessed position/current task/chunk ordinal. No source body, statement,
-attempt outcome or usage balance is copied. Existing Store tasks, attempts and
-candidate rows remain authoritative. Keep the runtime ID/checkpoint lifetime
-bound to the same receiver Store; replacing a receiver requires a fresh runtime
-checkpoint. `initialize` and `tick` reject an existing outer Host transaction and
-never commit caller writes. Short owned transactions finish before callbacks;
-connection PRAGMAs and `row_factory` are preserved.
+Schema 20 stores lane binding, round-robin order, clock anchors and postwork
+progress in the same SQLite file as the source, task and attempt ledgers.
+`initialize` and `tick` reject an outer write transaction. Host callbacks run
+outside short SDK write transactions.
+
+For an older installation, use
+`MaintenanceRuntime.import_legacy_checkpoint(store, path, runtime_id=...)`
+before initializing the runtime. It opens the old scheduler file read-only
+and records the imported cursor exactly once. Keep the old file with the
+pre-upgrade backup. `bound_lane_keys` returns the durable lane order so a
+restarting Host can recreate adapters, including already bound paused lanes.
+An invalid legacy checkpoint blocks scheduling for that runtime. Replacing a
+receiver Store requires a fresh runtime checkpoint.
+
+The scheduler checks cadence and the budget before probing resources for new
+formation. When a due unit is deferred with `resource_busy`, wait for a Host
+ready event or poll the in-memory resource probe before reentering `tick`.
+An issued provider request can settle even when the foreground has become busy.
+When only indexing remains and no embedder is configured, the checkpoint stays
+pending while other work can advance. Wake the runtime after attaching an
+embedder.
+
+`FormationExecutor` accepts two optional Host hooks. The
+`prepare_inputs(access, task, max_sources)` hook returns the prepared task
+and its canonical reader. The `source_guard(access, task, contents)` hook
+returns a context manager which validates the exact inputs at dispatch,
+candidate commit and publication. For resumed publication, `contents` is
+absent and the Host reopens the task's recorded revisions. A guard can raise
+`FormationStopped(stage, code)` with a bounded result reason.
 
 `Maintenance.list_resolved_tasks(access, stream_id, pipeline_version,
 after_position=0, limit=100)` pages `done` and `abandoned` tasks in strictly

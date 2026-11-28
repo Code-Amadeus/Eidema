@@ -1,4 +1,4 @@
-# Note lifecycle API · Eidema 0.2 Alpha (schema 19)
+# Note lifecycle API · Eidema 0.2 Alpha
 
 The Alpha supports explicit notes and source-dependent publication under an
 approved Host policy. See the [dependent publication API](derived-api.md), the
@@ -436,11 +436,12 @@ unknown irreversible exclusions. The Host owns those recovery decisions.
 
 ## SQLite schema and read-only Host recovery
 
-Eidema 0.2.0a1 and 0.2.0a2 create schema 19. `MemoryStore` upgrades supported schemas
-1 through 18 to schema 19. The optional read-only
-[`policy_metadata` reader](../src/eidema/policy_metadata.py) supports schemas
-18 and 19 and returns policy metadata without migrating the store. Keep an
-offline backup for rollback and open the database with its matching SDK version.
+Eidema 0.2.0a3 creates schema 20 and upgrades schemas 1 through 19 in place.
+Version 20 adds two scheduler checkpoint tables. Existing source policies,
+notes, candidates, receipts and embeddings retain the same identities. The
+stdlib-only [policy metadata reader](../src/eidema/policy_metadata.py) can read
+schemas 18, 19 and 20 without opening the SDK. To roll back to a schema 19 SDK,
+restore a consistent pre-upgrade copy. [Scheduler migration](runtime-api.md).
 
 ### Migration history through schema 12
 

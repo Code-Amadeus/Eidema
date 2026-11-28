@@ -1,4 +1,4 @@
-# Original lookup and pending review · Eidema 0.2 Alpha (schema 19)
+# Original lookup and pending review · Eidema 0.2 Alpha
 
 `Retrieval(store)` provides two explicit, purpose-separated search entrances over
 the existing `MemoryStore` owner. `lookup_sources` returns permitted original
@@ -8,9 +8,44 @@ formation/review model, starts a loop, or connects a production Host. Scope is a
 access boundary, never speaker/subject attribution. The Host interprets original
 authors, roleplay and source context from canonical identities.
 
+## Assemble explicit lookup
+
+`LookupEngine(store, source_port, clock=...)` ranks permitted originals and
+saved notes with one lazily encoded query. Supply the accepted question clock
+and current source coordinate to `rank`. Supply a reply token counter and its
+method name to `assemble`, which returns the reference payload, the exact
+`OutputReadSet`, a Host freshness token, and the groups available for supplement.
+`supplement` can add a permitted adjacent original or a bounded query result.
+The default first-pass budget is eight groups and 1,024 tokens. One explicitly
+requested follow-up can use nine groups and up to 1,536 tokens.
+
+The Host implements `SourcePort` and `SourceView`. These provide canonical
+revision reads, positions, the originating UTC offset, and verification of all
+admitted sources and prior outputs. Recheck the returned freshness token at
+publication and register the returned read set with `store.register_output_use`.
+Expired, missing or unauthorized versions should raise a typed conflict or
+not-found error. The SDK never manufactures a missing view of a source.
+
+Hosts can supply `choice_prompts=(rule, excerpt_rule)` for the optional
+`prepare_excerpt_choice` and `apply_excerpt_choice` flow. A choice can nominate
+source aliases only. The final read set keeps every source sent to the selector,
+including sources left out of its choices. The Host owns sending the request,
+the role prompt, and formatting of the final answer.
+
+## Offline ONNX embeddings
+
+Install `eidema[onnx]` and construct `eidema.onnx.OnnxTextEmbedder` with local
+model, tokenizer and tokenizer configuration files. Supply a model version,
+dimensions, token budgets, and any query/document prefixes. The supported graph
+uses int64 `input_ids` and `attention_mask` and returns a pooled sentence tensor
+at `output_name`. Inference is CPU-only. The adapter applies right padding and
+L2 normalizes the vectors in float32. It keeps passages lossless and reserves
+the query budget for the current question before adding prior context. A Host
+selects and verifies weights, licenses, and any pinned dependency versions.
+
 ## Share query encoding across indices
 
-In 0.2.0a2, a Host that searches saved notes and permitted originals for the
+A Host that searches saved notes and permitted originals for the
 same question can use `store.prepare_lookup_query(question)` and pass the
 returned `lookup_query` to both `Retrieval.lookup_sources` and `store.recall`.
 Pass the same question and optional recent context to both searches.

@@ -489,7 +489,8 @@ class Retrieval:
                        lookup_query: LookupQuery | None = None) -> RetrievalResult:
         return self._search(access, query, "source", limit, max_chars, candidate_limit, max_vectors, recent_context, query_wait_ms, lookup_query)
 
-    def _lookup_formation_sources(self, access, query, pins):
+    def lookup_formation_sources(self, access, query, pins):
+        """Rank an exact pool of permitted prior formation inputs."""
         return self._search(access, query, "source", 64, 262144, 64, 4096, (), 50,
                             _formation_pins=pins)
 

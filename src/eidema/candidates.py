@@ -382,14 +382,6 @@ def _invalidate_source_change(store, access, old, change):
 class Candidates:
     """Pending proposals and Host-confirmed, single-item explicit review."""
 
-    def _commit_guard(self, access):
-        """Host serialization after compilation, before the Store lock."""
-        return nullcontext()
-
-    def _publish_guard(self, access, candidate_id):
-        """Host authorization immediately before a single derived publication."""
-        return nullcontext()
-
     def __init__(self, store):
         self._store = store
         self._maintenance = Maintenance(store)
@@ -502,7 +494,7 @@ class Candidates:
     def publish_derived(self, access: AccessScope, candidate_id: str, expected_version: int, *,
                         authorization_id: str, expected_generation: int, operation_id: str,
                         item_id: str, memory_kind: str, now_ms: int,
-                        uses: tuple[str, ...] = ("lookup",)) -> OperationResult:
+                        uses: tuple[str, ...] = ("lookup",), guard=nullcontext) -> OperationResult:
         """Execute a trusted Host's already approved policy decision, atomically.
 
         Bodies and evidence come only from the pending DB row. This is dependent
@@ -514,7 +506,7 @@ class Candidates:
         mask, fp = self._derived_parameters(candidate_id, expected_version, authorization_id,
             expected_generation, memory_kind, uses)
         with ExitStack() as owned:
-            with self._publish_guard(access, candidate_id):
+            with guard():
                 owned.enter_context(self._store._lock)
                 self._store._check()
                 with self._store._transaction():
@@ -814,7 +806,7 @@ class Candidates:
 
     def commit(self, access: AccessScope, attempt_id: str, drafts: Sequence[CandidateDraft], *,
                canonical_texts: Mapping[SourceSpan, str], now_ms: int, actual: Usage | None = None,
-               isolate_quote_failures: bool = False) -> CandidateCommitResult:
+               isolate_quote_failures: bool = False, guard=nullcontext) -> CandidateCommitResult:
         """Submit one complete NONEMPTY result, pending review, never adoption.
 
         Final known usage is settled independently before structural validation.
@@ -848,7 +840,7 @@ class Candidates:
         # Freeze and locate outside the owner lock; no model or large quote scan
         # runs inside a write transaction. The fixed task is rechecked below.
         compiled, fingerprint, failures, failure_inputs = self._compile(task, drafts, canonical_texts, now_ms, isolate_quote_failures=isolate_quote_failures)
-        with self._commit_guard(access), self._store._lock:
+        with guard(), self._store._lock:
             self._store._check()
             with self._store._transaction():
                 attempt = self._maintenance._attempt_row(access, attempt_id)
