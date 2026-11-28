@@ -32,8 +32,9 @@ injected executor, including its checks after an in-flight provider response.
 
 `RuntimeLane(key, access, stream_id, pipeline_version, executor,
 target_uses=None, context=None, max_events=100, max_sources=100,
-materialize_raw=False, failure_policy="hold")` binds one pipeline. At most 64
-lanes share one Store. Keys and `(stream_id, pipeline_version)` pairs must be
+materialize_raw=False, failure_policy="hold")` binds one pipeline. A tick scans
+at most 64 lanes. Owners with more lanes continue the bounded sweep while
+`RuntimeReport.scan_remaining` is nonzero. Keys and `(stream_id, pipeline_version)` pairs must be
 unique. The persisted binding includes access scope, work class and target uses;
 reusing a runtime ID for changed identities fails. `initialize` may append new
 lanes while retaining the exact prior ordered prefix, preserving its round-robin,

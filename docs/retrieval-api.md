@@ -1,4 +1,4 @@
-# Original lookup and pending review (local unreleased schema 8)
+# Original lookup and pending review · Eidema 0.2 Alpha (schema 19)
 
 `Retrieval(store)` provides two explicit, purpose-separated search entrances over
 the existing `MemoryStore` owner. `lookup_sources` returns permitted original
@@ -252,7 +252,7 @@ Schema5 transactionally rebuilds the actual schema4 candidate CHECK and evidence
 foreign-key graph to permit materialized `ready`, preserves pending/invalidated
 rows, fingerprints, versions, tasks and budgets, and adds lookup defaults and
 three projection tables. Migrations from real schemas1..4 and rollback paths are
-covered by synthetic local tests. Package/dependency versions are unchanged.
+covered by synthetic local tests.
 No model-quality, Jina, 200 ms end-to-end, production-chat or external-provider
 claim follows from deterministic Embedder channel tests.
 
@@ -274,4 +274,4 @@ from fixed-input metadata refs, including after empty/failed formation, without
 another SourceReader/generate call. Current gates and per-source lookup checks
 still apply; completed refs do not consume another index batch slot. Formation-
 disabled but lookup-enabled sources still use this separate Retrieval entrance.
-Done task recovery never needs another Provider generation. Schema remains 7.
+Done task recovery reuses the existing task and does not issue Provider generation.

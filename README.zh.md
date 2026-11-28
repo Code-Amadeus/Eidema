@@ -25,6 +25,8 @@ python -m pip install "https://github.com/Code-Amadeus/Eidema/releases/download/
 
 [最小 Python 示例](README.md#quick-start)演示保存笔记后重开数据库并查回。基础示例只用本地词法检索，无需模型或 API 密钥。要接入自己的应用，从[笔记生命周期](docs/m1-api.md)、[原话检索](docs/retrieval-api.md)和[持久宿主示例](docs/persistent-host.md)开始。
 
+0.2 Alpha 使用 SQLite schema 19。笔记、作用域、检索和依据是主要接入接口。形成、比较和调度仍是 0.x 实验接口。设计、实验、进度与评审目录保留各阶段的研究快照。[SDK 测试](https://github.com/Code-Amadeus/Eidema/actions/workflows/ci.yml)
+
 ## 架构
 
 [![Eidema 架构图，包含宿主、Eidema 核心和模型适配器](assets/architecture-overview-crt.svg)](docs/architecture.md)
@@ -33,13 +35,15 @@ Amadeus 管理会话原文、用户与角色身份、权限、人格配置及对
 
 [架构与代码入口](docs/architecture.md)对应热查阅、温形成和冷比较的职责。
 
+Amadeus 使用的 Jina ONNX Q4 权重单独下载，适用 [CC-BY-NC-4.0 非商用许可](https://huggingface.co/jinaai/jina-embeddings-v5-text-nano-retrieval/blob/ac5d898c8d382b17167c33e5c8af644a3519b47d/README.md)。Eidema 的 Apache-2.0 wheel 支持纯词法检索，也可以使用宿主提供的嵌入模型。
+
 ## 使用成本
 
-SQLite 存储和本地检索无需调用 API。Amadeus Alpha 候选在用户启用后台形成后，使用 DeepSeek Flash Low 做形成和比较。**32 次合成后台请求**的回执显示，**70.5% 的输入 token 命中缓存**。按当前闲时价换算，合计约 **¥0.63**，每次约 **¥0.02**。[成本明细](docs/benchmarks.md#deepseek-flash-background-cost)
+SQLite 存储和本地检索无需调用 API。Amadeus Alpha 候选在用户启用后用 DeepSeek Flash Low 做后台形成。此前包含形成和比较的 **32 次合成后台请求**中，**70.5% 的输入 token 命中缓存**。按记录时的闲时价换算，合计约 **¥0.63**，每次约 **¥0.02**。[成本明细](docs/benchmarks.md#deepseek-flash-background-cost)
 
 ## 评测
 
-以下是 **Amadeus 显式回忆整链**的开发结果，含宿主选材、Eidema 和实际角色回答。两轮公开评测使用 LongMemEval-S 的不同子集，远端选材和角色实答均使用 OpenAI GPT-6.1 Terra。每次最多交付八组依据，允许一次有新依据的补查。
+以下是 **Amadeus 显式回忆整链**的开发结果，含宿主选材、Eidema 和实际角色回答。两轮公开评测使用 LongMemEval-S 的不同子集，远端选材和角色实答均使用 OpenAI GPT-6.1 Terra（推理等级 `none`）。每次最多交付八组依据，允许一次有新依据的补查。
 
 | 评测 | 较早方案 | 当前研究候选 |
 | --- | ---: | ---: |

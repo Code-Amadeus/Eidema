@@ -1,0 +1,34 @@
+name: SDK tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.11', '3.12', '3.13']
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install uv
+        run: python -m pip install uv==0.12.8
+      - name: Select managed Python with current SQLite
+        run: uv python install ${{ matrix.python }}
+      - name: Check SQLite FTS5 secure-delete support
+        run: >-
+          uv run --managed-python --python ${{ matrix.python }} --extra test
+          python -c "import sqlite3; print(sqlite3.sqlite_version); db = sqlite3.connect(':memory:'); db.execute('CREATE VIRTUAL TABLE probe USING fts5(text)'); db.execute('INSERT INTO probe(probe, rank) VALUES (?, 1)', ('secure-delete',))"
+      - name: Run SDK tests
+        run: uv run --managed-python --python ${{ matrix.python }} --extra test python -m pytest -q

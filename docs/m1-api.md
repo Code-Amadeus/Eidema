@@ -1,14 +1,11 @@
-# M1 Python contract (local unreleased schema12)
+# Note lifecycle API · Eidema 0.2 Alpha (schema 19)
 
-M1 implements independent explicit memories. Local schema7 additionally
-provides dependent publication of a trusted Host's already approved policy
-decision; see [derived-api.md](derived-api.md). Separate facades provide
-Host-authorized original lookup and pending-candidate review projections; see
-[retrieval-api.md](retrieval-api.md). Automatic execution, semantic adoption
-qualification, standing instructions and persona growth remain deferred. The
-approved [M1 scope](m1-scope.md) governs the older design proposals.
+The Alpha supports explicit notes and source-dependent publication under an
+approved Host policy. See the [dependent publication API](derived-api.md), the
+[original lookup and candidate review API](retrieval-api.md), and the optional
+[Host-driven runtime](runtime-api.md) for separately scheduled formation.
 
-Local schema7 also supports Host-confirmed `Candidates.accept/reject`; see
+Hosts can explicitly review proposals with `Candidates.accept/reject`; see
 [candidate-api.md](candidate-api.md). Acceptance saves one independent explicit
 M1 memory with the candidate's exact text/condition and inherited stream scope,
 using an explicitly chosen M1 kind. This does not certify fact or identity.
@@ -35,8 +32,8 @@ fingerprints contain only decision/ID/version/kind and can remain after forget;
 formation batch and ordinary M1 content-derived fingerprints are erased.
 
 Install into a Python 3.10+ environment with `python -m pip install -e .`. Core
-requires NumPy and SQLite with FTS5 secure-delete (SQLite 3.42+). The tested runtime
-is Python 3.12 / SQLite 3.49.1. `pip install -e '.[local-embeddings]'` adds the
+requires NumPy and SQLite with FTS5 secure-delete (SQLite 3.42+).
+`pip install -e '.[local-embeddings]'` adds the
 optional local e5 adapter dependencies; installing dependencies and obtaining
 model weights are explicit deployment actions, never runtime downloads.
 
@@ -437,10 +434,17 @@ SQLite auxiliaries, then rebuild a derived policy under the held owner. The
 interface does not repair core, authorize rebinding a user, or permit dropping
 unknown irreversible exclusions. The Host owns those recovery decisions.
 
-## Schema 12 (local unreleased) and read-only Host bootstrap
+## SQLite schema and read-only Host recovery
 
-The local unreleased source tree, still package version 0.1.3, creates schema12.
-Opening schema1 through11 with `MemoryStore` transactionally adds the required
+Eidema 0.2.0a1 creates schema 19. `MemoryStore` upgrades supported schemas
+1 through 18 to schema 19. The optional read-only
+[`policy_metadata` reader](../src/eidema/policy_metadata.py) supports schemas
+18 and 19 and returns policy metadata without migrating the store. Keep an
+offline backup for rollback and open the database with its matching SDK version.
+
+### Migration history through schema 12
+
+The earlier migration from schemas 1 through 11 added the required
 committed-source/maintenance and pending-candidate tables and (for schema 1)
 `recall_uses`, then updates `store_state.schema_version` to12. Schema12 adds
 content-free sealed output bindings, exact raw source snapshots and direct
@@ -504,11 +508,9 @@ and Host-policy publication checks remain unchanged. The single field/version
 migrate atomically while preserving prior controls, content, roles, fingerprints,
 cold timestamps, costs, FTS and embedding rows. See
 [purpose-bound formation](design/v1-purpose-bound-formation.md).
-Earlier local 0.1.3 schema2 through11 implementations do not support schema12. Unsupported
-versions are rejected with `unsupported_schema` before applying schema SQL.
-Eidema 0.1.2's schema-1 guard rejects upgraded stores; do not downgrade or change
-the version marker to force an older reader. Preserve an offline backup before
-an application deployment if rollback is required.
+Unsupported versions are rejected with `unsupported_schema` before applying
+schema SQL. Historical stores retain their explicit note, source and operation
+identities during migration.
 
 The schema-2 output-dependency table remains content-free:
 
@@ -526,10 +528,8 @@ CREATE INDEX recall_uses_memory ON recall_uses(memory_id);
 ```
 
 Each row represents a whole output source revision, with implicit NULL start/end
-coordinates. The existing Host read-only bootstrap/recovery supports only schemas
-1 and2; it must not migrate or be silently connected to schema3 or later. Host
-support/deployment for newer schemas requires a separate reviewed integration. The existing
-`exclusions` table remains authoritative for forgotten source policy. For schema
+coordinates. The `exclusions` table remains authoritative for forgotten source
+policy. For schema
 2 through 6, the historical retirement projection unions the obsolete-origin query
 (the `memory_sources` relation in schema6) with:
 
@@ -580,6 +580,6 @@ cannot restore stale vectors. Indexing does not grant recall/delivery purpose.
 The [bounded formation executor](executor-api.md) passes only its batch's memory
 references and shares a per-Store nonblocking formation lock. Host resource
 coordination still owns device/provider contention; no scheduler, downloader,
-production policy or model SDK is installed. Current local schema12 includes
-cold execution controls and optional prospective task uses; neither opens a
+production policy or model SDK is installed. Cold execution controls and
+optional prospective task uses are available; neither opens a
 production chat path or changes M1 publication/explicit-save authority.

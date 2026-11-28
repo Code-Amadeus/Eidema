@@ -81,6 +81,15 @@ scopes from the host's authenticated user, character and optional project. Use
 coverage before relying on it. See the [note lifecycle API](docs/m1-api.md) and
 [original-source retrieval API](docs/retrieval-api.md).
 
+## API status
+
+The 0.2 Alpha wheel uses SQLite schema 19. Start with the note lifecycle,
+scope, retrieval and evidence APIs. Formation, comparison and their scheduler
+are experimental APIs in the 0.x series. The design, experiment, progress and
+review directories contain dated research snapshots. See
+[SDK tests](https://github.com/Code-Amadeus/Eidema/actions/workflows/ci.yml) for
+the supported test matrix.
+
 ## Architecture
 
 [![Eidema architecture showing the Host, embedded SDK and model adapters](assets/architecture-overview-crt.svg)](docs/architecture.md)
@@ -96,20 +105,24 @@ Automatic memory use in ordinary Amadeus chat and learned persona changes
 remain research work. See the [architecture and source map](docs/architecture.md)
 and the [persistent Host example](docs/persistent-host.md) for integration.
 
+Amadeus uses separately downloaded Jina ONNX Q4 weights under
+[CC-BY-NC-4.0](https://huggingface.co/jinaai/jina-embeddings-v5-text-nano-retrieval/blob/ac5d898c8d382b17167c33e5c8af644a3519b47d/README.md).
+Eidema's Apache-2.0 wheel can use lexical search or a Host-supplied embedder.
+
 ## API cost
 
 SQLite storage and local retrieval make zero API calls. The Amadeus Alpha
-candidate uses DeepSeek Flash Low for opt-in background formation and
-comparison. In a **32-request synthetic run**, DeepSeek reported a **70.5%
-input cache hit rate**. At current off-peak prices, the recorded usage works
+candidate uses DeepSeek Flash Low for opt-in background formation. An earlier
+**32-request synthetic run** covering formation and comparison reported a **70.5%
+input cache hit rate**. At the recorded off-peak prices, that usage works
 out to about **CN¥0.63 total**, or **CN¥0.02 per background request**.
 [Cost breakdown](docs/benchmarks.md#deepseek-flash-background-cost).
 
 ## Benchmarks
 
 These measurements cover the **Amadeus explicit-recall research integration**
-with local Jina ONNX Q4 retrieval and OpenAI GPT-6.1 Terra for remote evidence
-selection and answer generation.
+with local Jina ONNX Q4 retrieval and OpenAI GPT-6.1 Terra (`none`) for remote
+evidence selection and answer generation.
 The host sends up to eight evidence groups and permits one supplemental lookup
 when it obtains new authorized evidence.
 
