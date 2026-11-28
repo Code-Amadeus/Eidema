@@ -11,7 +11,7 @@ supply its own records, scopes, models, and scheduler through the same SDK.
 | Boundary | Owns |
 | --- | --- |
 | **Host** | Canonical conversations, authenticated identity, character and project scope, permissions, clocks, and the timing of provider requests. The host builds the role prompt and controls output, history and speech delivery. |
-| **Eidema** | Saved notes, committed source coordinates and policy revisions, candidates, operation receipts, and dependency records in SQLite. FTS5 and embedding projections can be rebuilt from authorized material. |
+| **Eidema** | Saved notes, committed source coordinates and policy revisions, candidates, operation receipts, output dependencies and scheduler checkpoints in one SQLite file. FTS5 and embedding projections can be rebuilt from authorized material. |
 | **Adapters** | Embedding inference and generation. An application can choose local models, a remote provider, or lexical search alone. The host decides what can leave its machine. |
 
 A source coordinate pins a committed revision and can identify an exact quote.
@@ -44,7 +44,8 @@ boundaries](design/persistent-agent-scheduling.md).
 | --- | --- |
 | Note lifecycle and durable schema | [`store.py`](../src/eidema/store.py), [`schema.sql`](../src/eidema/schema.sql), [note API](m1-api.md) |
 | Authorized source ingestion and recovery | [`delivery.py`](../src/eidema/delivery.py), [`maintenance.py`](../src/eidema/maintenance.py), [delivery API](source-delivery-api.md) |
-| Local retrieval and evidence assembly | [`retrieval.py`](../src/eidema/retrieval.py), [`source_vectors.py`](../src/eidema/source_vectors.py), [`evidence.py`](../src/eidema/evidence.py), [evidence API](evidence-api.md) |
+| Local retrieval and evidence assembly | [`lookup.py`](../src/eidema/lookup.py), [`retrieval.py`](../src/eidema/retrieval.py), [`source_vectors.py`](../src/eidema/source_vectors.py), [`evidence.py`](../src/eidema/evidence.py), [evidence API](evidence-api.md) |
+| Optional local ONNX embeddings | [`onnx.py`](../src/eidema/onnx.py), [embedding setup](retrieval-api.md#offline-onnx-embeddings) |
 | Candidates and background jobs | [`candidates.py`](../src/eidema/candidates.py), [`executor.py`](../src/eidema/executor.py), [`comparisons.py`](../src/eidema/comparisons.py), [`runtime.py`](../src/eidema/runtime.py) |
 | Application integration | [Persistent Host example](../examples/persistent_host.py), [integration guide](persistent-host.md), [runtime API](runtime-api.md) |
 

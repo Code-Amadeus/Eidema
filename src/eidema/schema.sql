@@ -4,7 +4,26 @@ CREATE TABLE IF NOT EXISTS store_state (
     change_seq INTEGER NOT NULL DEFAULT 0,
     cleanup_pending INTEGER NOT NULL DEFAULT 0
 );
-INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,19);
+INSERT OR IGNORE INTO store_state(singleton,schema_version) VALUES(1,20);
+
+CREATE TABLE IF NOT EXISTS eidema_runtime (
+    runtime_id TEXT PRIMARY KEY,
+    binding TEXT NOT NULL,
+    next_lane INTEGER NOT NULL CHECK(next_lane >= 0),
+    last_clock_ms INTEGER CHECK(last_clock_ms >= 0)
+);
+CREATE TABLE IF NOT EXISTS eidema_runtime_lanes (
+    runtime_id TEXT NOT NULL REFERENCES eidema_runtime(runtime_id) ON DELETE CASCADE,
+    lane_key TEXT NOT NULL,
+    observed_received INTEGER NOT NULL DEFAULT 0 CHECK(observed_received >= 0),
+    first_dirty_ms INTEGER CHECK(first_dirty_ms >= 0),
+    last_change_ms INTEGER CHECK(last_change_ms >= 0),
+    postprocessed_position INTEGER NOT NULL DEFAULT 0 CHECK(postprocessed_position >= 0),
+    post_task_id TEXT,
+    post_offset INTEGER NOT NULL DEFAULT 0 CHECK(post_offset >= 0),
+    post_reformation_task_id TEXT,
+    PRIMARY KEY(runtime_id,lane_key)
+);
 CREATE TABLE IF NOT EXISTS memories (
     memory_id TEXT PRIMARY KEY,
     root_id TEXT NOT NULL,

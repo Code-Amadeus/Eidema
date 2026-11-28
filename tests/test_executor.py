@@ -706,7 +706,9 @@ def test_raw_recovery_metadata_does_not_read_bodies_and_revoked_member_does_not_
         sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_READ and table == "retrieval_documents" and column in ("body", "lexical_text") else sqlite3.SQLITE_OK)
     try:
         assert len(h.r.source_references(ACCESS, task.inputs)) == 2
-    finally: h.store._db.set_authorizer(None)
+    finally:
+        # Python 3.10 requires a callable here.
+        h.store._db.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
     h.feed(lookup=False)
     assert len(h.r.source_references(ACCESS, task.inputs)) == 1
     h.store.configure_embedder(Embedder())

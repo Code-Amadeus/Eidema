@@ -18,7 +18,7 @@ from uuid import uuid4
 import numpy as np
 
 from .candidates import Candidates, CandidateEvidence, CandidateReference
-from .embeddings import normalized
+from .embeddings import LookupQuery, _check_lookup_query, _embed_query, normalized
 from .maintenance import Maintenance, SourceInput, _integer
 from .models import AccessScope, MemoryScope, SourceSpan, MemoryConflict, MemoryNotFound, MemoryValidationError
 from .sources import _identity
@@ -486,23 +486,24 @@ class Retrieval:
 
     def lookup_sources(self, access: AccessScope, query: str, *, limit=8, max_chars=4096,
                        candidate_limit=100, max_vectors=SOURCE_VECTOR_SCAN_LIMIT, recent_context=(), query_wait_ms=250,
-                       _query_embedding=None) -> RetrievalResult:
-        return self._search(access, query, "source", limit, max_chars, candidate_limit, max_vectors, recent_context, query_wait_ms, _query_embedding)
+                       lookup_query: LookupQuery | None = None) -> RetrievalResult:
+        return self._search(access, query, "source", limit, max_chars, candidate_limit, max_vectors, recent_context, query_wait_ms, lookup_query)
 
-    def _lookup_formation_sources(self, access, query, pins):
+    def lookup_formation_sources(self, access, query, pins):
+        """Rank an exact pool of permitted prior formation inputs."""
         return self._search(access, query, "source", 64, 262144, 64, 4096, (), 50,
                             _formation_pins=pins)
 
     def lookup_sources_with_matches(
         self, access: AccessScope, query: str, *, match_limit: int, limit=8, max_chars=4096,
         candidate_limit=100, max_vectors=SOURCE_VECTOR_SCAN_LIMIT, recent_context=(),
-        query_wait_ms=250, _query_embedding=None,
+        query_wait_ms=250, lookup_query: LookupQuery | None = None,
     ) -> tuple[RetrievalResult, tuple[SourceMatch, ...]]:
         """Return the regular first read and wider semantic provenance from one scan."""
         _integer(match_limit, "match_limit", 1, 64)
         matches = []
         result = self._search(access, query, "source", limit, max_chars, candidate_limit, max_vectors,
-                              recent_context, query_wait_ms, _query_embedding,
+                              recent_context, query_wait_ms, lookup_query,
                               match_limit=match_limit, match_output=matches)
         return result, tuple(matches)
 
@@ -571,7 +572,7 @@ class Retrieval:
                 yield batch, np.frombuffer(b"".join(blobs), dtype="<f4").reshape(-1, dimensions)
 
     def _search(self, access, query, kind, limit, max_chars, candidate_limit, max_vectors, context,
-                query_wait_ms, _query_embedding=None, *, match_limit=0, match_output=None, _formation_pins=None):
+                query_wait_ms, lookup_query=None, *, match_limit=0, match_output=None, _formation_pins=None):
         self._store._access(access)
         self._budgets(limit, max_chars)
         _integer(candidate_limit, "candidate_limit", 1, 1000)
@@ -582,6 +583,7 @@ class Retrieval:
                 or any(not isinstance(text, str) for text in context)
                 or sum(map(len, context)) > MAX_SOURCE_CHARS):
             raise MemoryValidationError("invalid_retrieval_query")
+        _check_lookup_query(lookup_query, self._store, query, context)
         where, parameters = self._store._where(access, "s")
         if _formation_pins is not None:
             where += (
@@ -641,12 +643,8 @@ class Retrieval:
                 try:
                     if not self._model_current(self._store, embedder, version, dimensions):
                         raise ValueError("embedder_changed")
-                    if _query_embedding is None:
-                        prepare = getattr(embedder, "prepare_query", None)
-                        prepared = prepare(query, context=context) if prepare else query
-                        raw = embedder.embed_query(prepared)
-                    else:
-                        raw = _query_embedding(embedder, query, context)
+                    raw = (_embed_query(embedder, query, context) if lookup_query is None
+                           else lookup_query._vector_for(embedder))
                     query_vector = normalized(raw, dimensions)
                 except Exception:
                     error = "failed"

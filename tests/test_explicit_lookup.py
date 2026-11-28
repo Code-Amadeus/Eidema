@@ -227,12 +227,12 @@ def test_real_schema1_preserves_current_tables_and_rejects_future_schema(tmp_pat
         store.register_recall_use(old_access, store.recall(old_access, "synthetic", now_ms=2).candidates,
                                   source=SourceSpan("synthetic-host", "answer", 1), now_ms=2)
     with sqlite3.connect(db) as connection:
-        connection.execute("UPDATE store_state SET schema_version=20")
+        connection.execute("UPDATE store_state SET schema_version=21")
         connection.execute("DROP TABLE recall_uses")
     with pytest.raises(MemoryValidationError, match="unsupported_schema"):
         MemoryStore(db)
     with sqlite3.connect(db) as connection:
-        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 20
+        assert connection.execute("SELECT schema_version FROM store_state").fetchone()[0] == 21
         assert not connection.execute("SELECT 1 FROM sqlite_master WHERE name='recall_uses'").fetchone()
 
 
@@ -257,7 +257,8 @@ def test_known_output_dependencies_inherit_into_ordinary_history_and_fence_mutat
             assert set(asdict(references[0])) == {"memory_id", "row_version"}
             store.register_recall_use(ACCESS, references, source=ordinary_output, now_ms=3)
         finally:
-            store._db.set_authorizer(None)
+            # Python 3.10 requires a callable here.
+            store._db.set_authorizer(lambda *_: sqlite3.SQLITE_OK)
         inherited = store.recall_use_dependencies(ACCESS, (ordinary_output,), now_ms=4)
         assert inherited == references
         prepare = store.prepare_mutation(ACCESS, saved.memory_id, 1,

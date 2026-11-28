@@ -19,7 +19,7 @@ def schema19_rows(table, rows):
     suffix={'source_states':(0,), 'source_changes':(0,),
         'formation_tasks':(None,None,None,None), 'candidates':(None,), 'operations':(None,)}
     if table=='store_state':
-        return [(row[0],19,*row[2:]) for row in rows]
+        return [(row[0],20,*row[2:]) for row in rows]
     return [(*row,*suffix.get(table,())) for row in rows]
 
 

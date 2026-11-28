@@ -341,7 +341,7 @@ def test_genuine_schema12_migration_link_preservation_and_atomic_rollback(tmp_pa
         monkeypatch.setattr(module, "files", real_files)
     for repeat in range(2):
         with MemoryStore(path) as store:
-            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 19
+            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 20
             assert store._db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             if repeat == 0:

@@ -3,7 +3,7 @@
 The trusted reader owns current committed-use evidence and source projection.
 No old report body/identity is consumed here. Ordinary flat execution is unchanged.
 """
-from .executor import FormationExecutor, SourceCapacityExceeded, _Stop
+from .executor import FormationExecutor, SourceCapacityExceeded, FormationStopped
 from .models import SourceContent, MemoryConflict, MemoryNotFound, MemoryValidationError
 
 
@@ -42,7 +42,7 @@ class GroupedCompanionExecutor(FormationExecutor):
 
         def gates():
             self._allowed()
-            self._resource()
+            self.require_resources()
             self._check_budget(self.maintenance.budget_status(planning["window_id"]), self._now())
             self._current(access, task)
 
@@ -73,7 +73,7 @@ class GroupedCompanionExecutor(FormationExecutor):
                     capacity(error, pin, self.limits.source_chars-chars, self.limits.source_bytes-size)
                     report.update(code="mandatory_capacity_exceeded", chars=chars+error.chars,
                                   utf8_bytes=size+error.utf8_bytes)
-                    raise _Stop("blocked", "source_limit_exceeded") from None
+                    raise FormationStopped("blocked", "source_limit_exceeded") from None
                 cached[pin] = content
                 chars += len(content.text)
                 size += len(content.text.encode("utf-8"))
@@ -147,7 +147,7 @@ class GroupedCompanionExecutor(FormationExecutor):
                 if (task is None or task.cursor_before != original.cursor_before
                         or task.cursor_after != original.cursor_after
                         or dict(zip(task.inputs, task.input_roles)) != expected):
-                    raise _Stop("deferred", "companion_source_snapshot_changed")
+                    raise FormationStopped("deferred", "companion_source_snapshot_changed")
                 for proposal in proposals:
                     self.reader.validate_used_companions(access, proposal)
                 gates()
@@ -160,4 +160,4 @@ class GroupedCompanionExecutor(FormationExecutor):
             return task, read_current
         except (OSError, MemoryConflict, MemoryNotFound, MemoryValidationError, UnicodeError) as error:
             report.update(code="admission_failed", error_type=type(error).__name__)
-            raise _Stop("failed", "source_reader_failed") from None
+            raise FormationStopped("failed", "source_reader_failed") from None

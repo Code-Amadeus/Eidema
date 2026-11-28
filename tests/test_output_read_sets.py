@@ -99,8 +99,19 @@ def test_withdraw_does_not_revoke_independent_explicit_memory_only_output(h):
     memory_output=SourceSpan("output","memory-only",1)
     h.store.register_recall_use(A,[saved],source=memory_output,now_ms=3)
     raw_output,_=h.output("raw",sources=[h.pin(raw)])
+    assert h.store.output_read_set(A, memory_output) == OutputReadSet(memories=(saved,))
+    resolved = h.store.resolve_output_ancestry(A, (raw_output, memory_output))
+    assert set(resolved.current_outputs) == {raw_output, memory_output}
+    assert resolved.read_set.memories == (saved,) and resolved.read_set.sources == (h.pin(raw),)
+    with pytest.raises(MemoryConflict, match="lookup_only"):
+        h.store.resolve_output_ancestry(A, (raw_output,), purpose="ordinary")
     h.feed(raw,text="chat text",action="withdraw",formation=False,lookup=False)
     unavailable(h,raw_output)
+    with pytest.raises(MemoryConflict):
+        h.store.output_read_set(A, raw_output)
+    unknown = SourceSpan("output", "independent-host-history", 1)
+    assert h.store.filter_output_read_sets(A, (raw_output, memory_output, unknown), now_ms=5) == (
+        (memory_output, OutputReadSet(memories=(saved,), outputs=(memory_output,))),)
     assert h.store.recall_use_dependencies(A,[memory_output],now_ms=5)==(saved,)
     assert h.store.detail(A,saved.memory_id).memory.text=="independent explicit"
 
@@ -404,7 +415,7 @@ def test_real_schema11_migration_rollback_reopen_and_legacy_set_sealing(tmp_path
         monkeypatch.setattr(module,'files',real_files)
     for _ in range(2):
         with MemoryStore(path) as store:
-            assert store._db.execute('SELECT schema_version FROM store_state').fetchone()[0]==19
+            assert store._db.execute('SELECT schema_version FROM store_state').fetchone()[0]==20
             assert not store._db.execute('PRAGMA foreign_key_check').fetchall()
             for table,rows in before.items():
                 expected=[(1,19,*rows[0][2:])] if table=='store_state' else rows

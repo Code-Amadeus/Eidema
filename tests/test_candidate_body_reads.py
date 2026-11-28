@@ -383,7 +383,7 @@ def test_actual_schema13_upgrade_and_legacy_rows_are_transactional(tmp_path, mon
         monkeypatch.setattr(module, "files", real_files)
     for _ in range(2):
         with MemoryStore(path) as store:
-            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 19
+            assert store._db.execute("SELECT schema_version FROM store_state").fetchone()[0] == 20
             assert not store._db.execute("PRAGMA foreign_key_check").fetchall()
             for table, rows in before.items():
                 expected = [(1, 19, *rows[0][2:])] if table == "store_state" else rows

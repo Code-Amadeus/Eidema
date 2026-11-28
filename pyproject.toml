@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eidema"
-version = "0.2.0a1"
+version = "0.2.0a3"
 description = "Local explicit memory lifecycle and hybrid recall for host applications"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,6 +14,7 @@ dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 local-embeddings = ["sentence-transformers>=3"]
+onnx = ["onnxruntime>=1.20", "tokenizers>=0.20"]
 test = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
