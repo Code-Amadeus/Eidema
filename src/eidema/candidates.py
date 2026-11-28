@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from collections import deque
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from dataclasses import asdict, dataclass, replace
 from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
@@ -386,6 +386,10 @@ class Candidates:
         """Host serialization after compilation, before the Store lock."""
         return nullcontext()
 
+    def _publish_guard(self, access, candidate_id):
+        """Host authorization immediately before a single derived publication."""
+        return nullcontext()
+
     def __init__(self, store):
         self._store = store
         self._maintenance = Maintenance(store)
@@ -509,15 +513,17 @@ class Candidates:
         _integer(now_ms, "now_ms")
         mask, fp = self._derived_parameters(candidate_id, expected_version, authorization_id,
             expected_generation, memory_kind, uses)
-        with self._store._lock:
-            self._store._check()
-            with self._store._transaction():
-                result = self._publish_derived_in_transaction(access, candidate_id, expected_version,
-                    authorization_id=authorization_id, expected_generation=expected_generation,
-                    operation_id=operation_id, item_id=item_id, memory_kind=memory_kind,
-                    now_ms=now_ms, mask=mask, fingerprint=fp)
-                if result.replayed:
-                    return result
+        with ExitStack() as owned:
+            with self._publish_guard(access, candidate_id):
+                owned.enter_context(self._store._lock)
+                self._store._check()
+                with self._store._transaction():
+                    result = self._publish_derived_in_transaction(access, candidate_id, expected_version,
+                        authorization_id=authorization_id, expected_generation=expected_generation,
+                        operation_id=operation_id, item_id=item_id, memory_kind=memory_kind,
+                        now_ms=now_ms, mask=mask, fingerprint=fp)
+                    if result.replayed:
+                        return result
             clean = self._store.cleanup()
             return replace(result, cleanup_pending=not clean)
 

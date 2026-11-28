@@ -204,7 +204,7 @@ class EvidenceDelivery:
             raise MemoryConflict("evidence_not_authorized")
 
     @staticmethod
-    def _payload(records, groups, notes=None):
+    def _payload(records, groups, notes=None, metadata=None):
         try:
             aliases = {item.source: "s" + str(i) for i, item in enumerate(records)}
             note_aliases = {reference:index for index, reference in enumerate(notes or {})}
@@ -220,6 +220,10 @@ class EvidenceDelivery:
             payload = {"completeness": "declared_material_only", "records": visible, "groups": visible_groups}
             if notes is not None:
                 payload["entries"] = list(notes.values())
+            if metadata is not None:
+                if not isinstance(metadata, dict) or {"completeness", "records", "groups", "entries"}.intersection(metadata):
+                    raise ValueError("append metadata cannot replace core evidence")
+                payload.update(metadata)
             return json.dumps(payload, ensure_ascii=False,
                               separators=(", ", ": ") if notes is not None else (",", ":"), sort_keys=True)
         except Exception:
@@ -237,11 +241,17 @@ class EvidenceDelivery:
 
     def assemble(self, access: AccessScope, references, *, purpose: str = "lookup",
                  review_pending: bool = False, limits: EvidenceLimits, reader,
-                 authorized, count_tokens, now_ms: int, include_notes: bool = False) -> EvidenceResult:
+                 authorized, count_tokens, now_ms: int, include_notes: bool = False,
+                 append_references=(), append_max_tokens: int | None = None,
+                 append_excluded_source: SourceSpan | None = None,
+                 append_metadata=None) -> EvidenceResult:
         """Deliver indivisible groups in caller order with exact payload budgets.
 
         Only complete groups and their records/highlights enter JSON. Omitted
         group statuses are Host diagnostics outside that consumer payload.
+        An optional second ordered list only appends new-original groups to this
+        selection. Both lists share one distinct-plan cap and reader cache;
+        first-pass omissions may be reconsidered without another canonical read.
         """
         self._store._access(access)
         self._store._purpose_bit(purpose)
@@ -257,6 +267,20 @@ class EvidenceDelivery:
         if not isinstance(references, (list, tuple)) or len(references) > limits.max_references:
             raise MemoryValidationError("evidence_reference_limit")
         references = tuple(references)
+        base_count = len(references)
+        appending = append_max_tokens is not None
+        if (not isinstance(append_references, (list, tuple))
+                or len(append_references) > limits.max_references
+                or (append_metadata is not None and not callable(append_metadata))
+                or (not appending and (append_references or append_excluded_source is not None or append_metadata is not None))):
+            raise MemoryValidationError("invalid_evidence_append_options")
+        if appending:
+            _integer(append_max_tokens, "append_max_tokens", limits.max_tokens, 2**63-1)
+        if append_excluded_source is not None:
+            _validate_source(append_excluded_source)
+            if append_excluded_source.start_cp is not None:
+                raise MemoryValidationError("invalid_evidence_append_options")
+        references += tuple(append_references)
         for ref in references:
             if isinstance(ref, CandidateReference):
                 _identity(ref.candidate_id)
@@ -268,28 +292,53 @@ class EvidenceDelivery:
                 _validate_input(ref)
             else:
                 raise MemoryValidationError("invalid_evidence_reference")
+        if len(set(references)) > limits.max_references:
+            raise MemoryValidationError("evidence_reference_limit")
         self._allowed(authorized)
-        plans, results = [], []
+        plans, results, planned = [], [], {}
         with self._store._lock:
             self._store._check()
             for ref in references:
-                try:
-                    plans.append(self._plan(access, ref, purpose, review_pending, include_notes))
-                    results.append(None)
-                except (MemoryConflict, MemoryNotFound, MemoryValidationError) as error:
-                    plans.append(None)
-                    results.append(EvidenceGroup(ref, "unavailable", str(error)))
+                if appending and ref in planned:
+                    plan, failure = planned[ref]
+                else:
+                    try:
+                        plan = self._plan(access, ref, purpose, review_pending, include_notes)
+                        failure = None
+                    except (MemoryConflict, MemoryNotFound, MemoryValidationError) as error:
+                        plan, failure = None, EvidenceGroup(ref, "unavailable", str(error))
+                    if appending:
+                        planned[ref] = plan, failure
+                plans.append(plan)
+                results.append(failure)
         cached, failures, records, selected, selected_plans = {}, {}, {}, [], []
         notes = {} if include_notes else None
+        append_fields = None
         read_count = read_chars = read_bytes = 0
         payload = self._payload({}, [], notes)
         measured = self._measure(payload, count_tokens)
         if any(v > bound for v, bound in zip(measured, (limits.max_chars, limits.max_bytes, limits.max_tokens))):
             raise MemoryValidationError("delivery_metadata_budget_exceeded")
         for index, (ref, plan) in enumerate(zip(references, plans)):
+            if index == base_count and append_metadata is not None:
+                append_fields = append_metadata(payload, tuple(records))
+                payload = self._payload(records, selected, notes, append_fields)
+                measured = self._measure(payload, count_tokens)
             if plan is None:
                 continue
             inputs, edges, entry = plan
+            appended = index >= base_count
+            if appended:
+                if any(ref == chosen for chosen, _ in selected_plans):
+                    results[index] = EvidenceGroup(ref, "omitted", "already_selected")
+                    continue
+                if any(item.source == append_excluded_source for item in inputs):
+                    results[index] = EvidenceGroup(ref, "omitted", "excluded_source")
+                    continue
+                if not any(item.source not in {pin.source for pin in records} for item in inputs):
+                    results[index] = EvidenceGroup(ref, "omitted", "no_new_sources")
+                    continue
+            token_limit = append_max_tokens if appended else limits.max_tokens
             if len(selected) >= limits.max_groups:
                 results[index] = EvidenceGroup(ref, "omitted", "group_budget")
                 continue
@@ -361,15 +410,22 @@ class EvidenceDelivery:
             proposed_notes = dict(notes) if notes is not None else None
             if entry is not None:
                 proposed_notes[ref] = entry
-            proposed_payload = self._payload(proposed, [*selected, group], proposed_notes)
+            proposed_payload = self._payload(proposed, [*selected, group], proposed_notes, append_fields if appended else None)
             proposed_size = self._measure(proposed_payload, count_tokens)
-            if any(v > bound for v, bound in zip(proposed_size, (limits.max_chars, limits.max_bytes, limits.max_tokens))):
+            if any(v > bound for v, bound in zip(proposed_size, (limits.max_chars, limits.max_bytes, token_limit))):
                 results[index] = EvidenceGroup(ref, "omitted", "payload_budget")
                 continue
             records, notes, payload, measured = proposed, proposed_notes, proposed_payload, proposed_size
             selected.append(group)
             selected_plans.append((ref, plan))
             results[index] = EvidenceGroup(ref, "complete", None, tuple(item.source for item in inputs), edges, "g" + str(len(selected)-1))
+        if base_count == len(references) and append_metadata is not None:
+            append_fields = append_metadata(payload, tuple(records))
+            payload = self._payload(records, selected, notes, append_fields)
+            measured = self._measure(payload, count_tokens)
+        if any(v > bound for v, bound in zip(measured, (limits.max_chars, limits.max_bytes,
+                append_max_tokens if appending else limits.max_tokens))):
+            raise MemoryValidationError("delivery_metadata_budget_exceeded")
         self._allowed(authorized)
         with self._store._lock:
             self._store._check()

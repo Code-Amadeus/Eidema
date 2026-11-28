@@ -6,6 +6,7 @@ This facade borrows the store's sole connection, owner and transaction lock.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from typing import Literal, Sequence
 from uuid import uuid4
 
@@ -898,6 +899,101 @@ class Maintenance:
         if tuple(effective) != frozen:
             raise MemoryConflict("context_inputs_conflict")
 
+    def _validated_context(self, access, inputs, context_inputs, scope, target_mask, retirements, *, inherited=False):
+        accepted = []
+        by_identity = {(i.source.namespace, i.source.record_key): i for i in inputs}
+        for item in context_inputs:
+            key = item.source.namespace, item.source.record_key
+            if key in by_identity:
+                if by_identity[key] != item:
+                    raise MemoryConflict("context_snapshot_stale" if inherited else "context_snapshot_conflict")
+                continue
+            try:
+                current = self._formation_row(access, item.source, retirements)
+                if (current["state_version"], current["policy_revision"], current["recorded_at_ms"]) != (item.state_version, item.policy_revision, item.recorded_at_ms):
+                    raise MemoryConflict("stale_source_input")
+                target_allowed = self._planning_allows(access, current, scope, target_mask)
+            except (MemoryValidationError, MemoryNotFound, MemoryConflict):
+                if inherited:
+                    raise MemoryConflict("context_snapshot_stale") from None
+                raise
+            if not target_allowed:
+                raise MemoryConflict("context_target_uses_not_allowed")
+            accepted.append(item)
+        return accepted
+
+    def attach_context(self, access, task_id, inputs, *, max_sources):
+        """Freeze a complete proposal on the exact, still unattempted incremental task."""
+        proposed = _context_inputs(inputs)
+        _integer(max_sources, "max_sources", 1, _MAX_BATCH)
+        with self._store._lock:
+            self._store._check()
+            with self._store._transaction():
+                task = self._task(self._task_row(access, task_id))
+                if task.state != "pending" or task.attempts or task.reason != "source_delta":
+                    raise MemoryConflict("task_not_unattempted")
+                if not self._current(access, task):
+                    raise MemoryConflict("context_snapshot_stale")
+                if "context" in task.input_roles:
+                    if len(task.inputs) > max_sources:
+                        raise MemoryValidationError("source_limit_exceeded")
+                    self._match_context(task, proposed or ())
+                    return task
+                stream = self._stream(access, task.stream_id)
+                scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
+                selected = self._validated_context(
+                    access, task.inputs, proposed or (), scope, _target_use_mask(task.target_uses) or 0,
+                    self._store.source_retirements(access)
+                )
+                if len(task.inputs) + len(selected) > max_sources:
+                    raise MemoryValidationError("source_limit_exceeded")
+                self._db.executemany(
+                    "INSERT INTO formation_inputs(task_id,ordinal,namespace,record_key,revision,state_version,"
+                    "policy_revision,recorded_at_ms,input_role) VALUES(?,?,?,?,?,?,?,?,?)",
+                    ((task_id, i, p.source.namespace, p.source.record_key, p.source.revision,
+                      p.state_version, p.policy_revision, p.recorded_at_ms, "context")
+                     for i,p in enumerate(selected, len(task.inputs)))
+                )
+                return self._task(self._task_row(access, task_id))
+
+    def formation_context_pool(self, access, task, cutoff, *, allowed_stream_ids=None):
+        """Nominate recorded-eligible sources within any Host-approved stream set."""
+        if allowed_stream_ids is not None:
+            if not isinstance(allowed_stream_ids, (tuple, list)):
+                raise MemoryValidationError("invalid_formation_context_streams")
+            for stream_id in allowed_stream_ids:
+                _identity(stream_id)
+        with self._store._lock:
+            self._store._check()
+            stream = self._stream(access, task.stream_id)
+            scope = MemoryScope(stream["scope_kind"], stream["user_id"], stream["character_id"], stream["project_id"])
+            mask = _target_use_mask(task.target_uses) or 0
+            where, params = self._store._where(access, "s")
+            if allowed_stream_ids is not None:
+                where += " AND q.stream_id IN (SELECT value FROM json_each(?))"
+                params = (*params, json.dumps(allowed_stream_ids))
+            pool = self._db.execute(
+                "SELECT q.* FROM source_states q JOIN source_streams s ON q.stream_id=s.stream_id WHERE "
+                + where + " AND q.action='upsert' AND q.formation_allowed=1 AND q.recorded_at_ms<? "
+                "AND (q.stream_id<>? OR q.state_version<=?) "
+                "ORDER BY q.recorded_at_ms DESC,q.namespace,q.record_key LIMIT 2048",
+                (*params, cutoff, task.stream_id, task.cursor_before),
+            ).fetchall()
+            current = {p.source for p in task.inputs}
+            retired = self._store.source_retirements(access)
+            selected = []
+            for row in pool:
+                source = SourceSpan(row["namespace"], row["record_key"], row["revision"])
+                if source in current or not self._policy_allows(access, source, retired):
+                    continue
+                try:
+                    if not self._planning_allows(access, row, scope, mask):
+                        continue
+                except (MemoryNotFound, MemoryConflict, MemoryValidationError):
+                    continue
+                selected.append(SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"]))
+            return tuple(selected)
+
     def prepare(self, access: AccessScope, stream_id: str, pipeline_version: str, *,
                 max_events: int = 100, max_sources: int = 100, max_attempts: int = 1,
                 context_inputs: Sequence[SourceInput] | None = None,
@@ -1016,26 +1112,10 @@ class Maintenance:
                         inputs.append(SourceInput(source, row["state_version"], row["policy_revision"], row["recorded_at_ms"]))
                 roles = ["incremental"] * len(inputs)
                 if inputs:
-                    by_identity = {(i.source.namespace, i.source.record_key): i for i in inputs}
-                    for item in context_inputs or ():
-                        key = item.source.namespace, item.source.record_key
-                        if key in by_identity:
-                            if by_identity[key] != item:
-                                raise MemoryConflict("context_snapshot_stale" if inherited else "context_snapshot_conflict")
-                            continue
-                        try:
-                            current = self._formation_row(access, item.source, retirements)
-                            if (current["state_version"], current["policy_revision"], current["recorded_at_ms"]) != (item.state_version, item.policy_revision, item.recorded_at_ms):
-                                raise MemoryConflict("stale_source_input")
-                            target_allowed = self._planning_allows(access, current, scope, target_mask)
-                        except (MemoryValidationError, MemoryNotFound, MemoryConflict):
-                            if inherited:
-                                raise MemoryConflict("context_snapshot_stale") from None
-                            raise
-                        if not target_allowed:
-                            raise MemoryConflict("context_target_uses_not_allowed")
-                        inputs.append(item)
-                        roles.append("context")
+                    context = self._validated_context(access, inputs, context_inputs or (), scope,
+                                                      target_mask, retirements, inherited=inherited)
+                    inputs.extend(context)
+                    roles.extend(["context"] * len(context))
                     if len(inputs) > max_sources:
                         raise MemoryValidationError("source_limit_exceeded")
                 task_id = uuid4().hex

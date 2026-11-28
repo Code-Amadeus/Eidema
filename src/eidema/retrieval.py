@@ -9,6 +9,7 @@ from __future__ import annotations
 from contextlib import closing
 from dataclasses import dataclass, replace
 import heapq
+import json
 import math
 import struct
 from typing import Literal, Sequence
@@ -33,6 +34,12 @@ class RetrievalReference:
     document_key: str
     target_kind: Literal["source", "candidate"]
     target_version: int
+
+
+@dataclass(frozen=True)
+class SourceMatch:
+    reference: RetrievalReference
+    chunk_scores: tuple[float, ...]
 
 
 @dataclass(frozen=True)
@@ -482,6 +489,23 @@ class Retrieval:
                        _query_embedding=None) -> RetrievalResult:
         return self._search(access, query, "source", limit, max_chars, candidate_limit, max_vectors, recent_context, query_wait_ms, _query_embedding)
 
+    def _lookup_formation_sources(self, access, query, pins):
+        return self._search(access, query, "source", 64, 262144, 64, 4096, (), 50,
+                            _formation_pins=pins)
+
+    def lookup_sources_with_matches(
+        self, access: AccessScope, query: str, *, match_limit: int, limit=8, max_chars=4096,
+        candidate_limit=100, max_vectors=SOURCE_VECTOR_SCAN_LIMIT, recent_context=(),
+        query_wait_ms=250, _query_embedding=None,
+    ) -> tuple[RetrievalResult, tuple[SourceMatch, ...]]:
+        """Return the regular first read and wider semantic provenance from one scan."""
+        _integer(match_limit, "match_limit", 1, 64)
+        matches = []
+        result = self._search(access, query, "source", limit, max_chars, candidate_limit, max_vectors,
+                              recent_context, query_wait_ms, _query_embedding,
+                              match_limit=match_limit, match_output=matches)
+        return result, tuple(matches)
+
     def review_candidates(self, access: AccessScope, query: str, *, limit=8, max_chars=4096,
                           candidate_limit=100, max_vectors=100_000, recent_context=(), query_wait_ms=250) -> RetrievalResult:
         return self._search(access, query, "candidate", limit, max_chars, candidate_limit, max_vectors, recent_context, query_wait_ms)
@@ -537,7 +561,7 @@ class Retrieval:
         dimensions = embedder.dimensions
         vector_bytes = dimensions * np.dtype("<f4").itemsize
         cursor = self._db.execute(
-            "SELECT d.document_id,d.document_key,d.target_kind,d.target_version,e.vector"
+            "SELECT d.document_id,d.document_key,d.target_kind,d.target_version,e.chunk_no,e.vector"
             + sql + " ORDER BY d.document_id,e.chunk_no LIMIT ?", (*params, limit))
         with closing(cursor):
             while batch := cursor.fetchmany(256):
@@ -546,7 +570,8 @@ class Retrieval:
                     raise ValueError("invalid_embedding")
                 yield batch, np.frombuffer(b"".join(blobs), dtype="<f4").reshape(-1, dimensions)
 
-    def _search(self, access, query, kind, limit, max_chars, candidate_limit, max_vectors, context, query_wait_ms, _query_embedding=None):
+    def _search(self, access, query, kind, limit, max_chars, candidate_limit, max_vectors, context,
+                query_wait_ms, _query_embedding=None, *, match_limit=0, match_output=None, _formation_pins=None):
         self._store._access(access)
         self._budgets(limit, max_chars)
         _integer(candidate_limit, "candidate_limit", 1, 1000)
@@ -558,6 +583,15 @@ class Retrieval:
                 or sum(map(len, context)) > MAX_SOURCE_CHARS):
             raise MemoryValidationError("invalid_retrieval_query")
         where, parameters = self._store._where(access, "s")
+        if _formation_pins is not None:
+            where += (
+                " AND (d.namespace,d.record_key,d.revision,d.target_version) IN "
+                "(SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),"
+                "json_extract(value,'$[2]'),json_extract(value,'$[3]') FROM json_each(?))"
+            )
+            pins = [(p.source.namespace,p.source.record_key,p.source.revision,p.state_version)
+                    for p in _formation_pins]
+            parameters = (*parameters, json.dumps(pins, separators=(",", ":")))
         base = " FROM retrieval_documents d JOIN source_streams s ON s.stream_id=d.stream_id WHERE " + where + " AND d.target_kind=?"
         parameters = (*parameters, kind)
         lexical = []
@@ -594,6 +628,8 @@ class Retrieval:
                     available_vectors = self._db.execute("SELECT count(*)" + vector_sql, vector_parameters).fetchone()[0]
         error = None
         scores = {}
+        match_chunks = {} if match_output is not None else None
+        retain = max(candidate_limit, match_limit)
         scanned = semantic_omitted = 0
         vectors_omitted = available_vectors if max_vectors == 0 else 0
         # No query embedding can help an empty/pending corpus or a zero scan
@@ -638,17 +674,23 @@ class Retrieval:
                                             raise ValueError("invalid_embedding")
                                         seen.add(mid)
                                         scores[mid] = max(score, scores.get(mid, -2))
+                                        if match_chunks is not None:
+                                            match_chunks.setdefault(mid, []).append((row["chunk_no"], score))
                                         if mid not in references:
                                             new_rows[mid] = row
                                     # Keep bounded candidates without making references
                                     # for rows that never survive the current batch.
-                                    keep = heapq.nsmallest(candidate_limit, scores, key=lambda mid: (-scores[mid], mid))
+                                    keep = heapq.nsmallest(retain, scores, key=lambda mid: (-scores[mid], mid))
                                     scores = {mid: scores[mid] for mid in keep}
+                                    if match_chunks is not None:
+                                        # Only the trailing document can resume in the next ordered batch.
+                                        chunk_ids = keep if mid in scores else [*keep, mid]
+                                        match_chunks = {key: match_chunks[key] for key in chunk_ids}
                                     references = {mid: ref for mid, ref in references.items() if mid in scores or mid in lexical}
                                     for mid in keep:
                                         if mid not in references:
                                             references[mid] = self._reference(new_rows[mid])
-                            semantic_omitted = len(seen)-len(scores)
+                            semantic_omitted = len(seen)-min(candidate_limit,len(scores))
                             if scanned == max_vectors:
                                 total = self._db.execute("SELECT count(*)" + vector_sql, vector_parameters).fetchone()[0]
                                 vectors_omitted = total-scanned
@@ -660,10 +702,12 @@ class Retrieval:
             if embedder is not None and not self._model_current(self._store, embedder, version, dimensions):
                 error = "changed"
                 scores = {}
-            ordered = sorted(scores, key=lambda mid: (-scores[mid], mid))
-            ordered += [mid for mid in lexical if mid not in scores]
+            ranked = sorted(scores, key=lambda mid: (-scores[mid], mid))
+            primary = ranked[:candidate_limit]
+            primary_ids = set(primary)
+            ordered = primary + [mid for mid in lexical if mid not in primary_ids]
             result = self._assemble(access, [references[mid] for mid in ordered], kind, limit=limit, max_chars=max_chars,
-                                    scores={references[mid].document_key: score for mid, score in scores.items()},
+                                    scores={references[mid].document_key: scores[mid] for mid in primary},
                                     lexical={references[mid].document_key for mid in lexical})
             coverage = replace(result.coverage, semantic=error or result.coverage.semantic, scanned_vectors=scanned,
                                scan_limited=bool(vectors_omitted), vectors_omitted=vectors_omitted,
@@ -674,4 +718,9 @@ class Retrieval:
                 # A concurrent index commit after our initial snapshot does not
                 # turn a skipped query channel into a completed semantic scan.
                 coverage = replace(coverage, semantic=error or "partial")
+            if match_output is not None and error is None and not vectors_omitted:
+                for mid in ranked[:match_limit]:
+                    chunks = match_chunks[mid]
+                    if all(ordinal == i for i, (ordinal, _) in enumerate(chunks)):
+                        match_output.append(SourceMatch(references[mid], tuple(score for _, score in chunks)))
             return replace(result, coverage=coverage)
