@@ -1,0 +1,184 @@
+{
+  "experiment": "ask-only-purpose-gate-v1",
+  "local_date": "2026-11-07 Pacific/Auckland",
+  "protocol": "docs/experiments/ask-only-purpose-gate-protocol.md",
+  "preregistered_eidema_commit": "5d34fe1",
+  "amadeus_snapshot": "c1e48b5a6d0934526dbb02e9ea33048186bd5c4f",
+  "eidema_core": "0.1.3/schema 2",
+  "production_changed": false,
+  "amadeus_build_relative": "build/memory-ask-only-validation-v1",
+  "synthetic_only": true,
+  "external_generation_requests": 0,
+  "archive": {
+    "archive_name": "ask-only-purpose-gate-evidence-v1.zip",
+    "sha256": "d76975574f89caef36584c9916a68321204168505d26e20b1acd6cb85cb8ce46",
+    "bytes": 51086297,
+    "members": 350,
+    "verified_crc_and_sha256_for_every_member": true,
+    "component_manifests": {
+      "boundary": {
+        "path": "boundary/artifact-manifest.json",
+        "sha256": "1ddea99ef7f41a1cc152bf0432d5cadf1609527b9e2bcb9a8710b6abea4dfce5",
+        "listed_files": 87
+      },
+      "history": {
+        "path": "history/artifact-manifest-v3.json",
+        "sha256": "8b293c09b0eb38b47b4d529d0ecc140488e8883b1c2e04524fd728123778eefb",
+        "listed_files": 116
+      },
+      "inference": {
+        "path": "inference/artifact-manifest.json",
+        "sha256": "ec2a66f3e3dc10e408d8fd29c0c87e1778debddbba0fe43fbd2b959da5b25bad",
+        "listed_files": 130
+      }
+    },
+    "contents": "All artifacts enumerated by the three component manifests, plus independent review records. Includes synthetic SQLite fixtures; model weights and external installation not included."
+  },
+  "files": {
+    "boundary/freeze-manifest.json": "12f94336fb20d01d68d58c857ab87bf488248d03f87a9773ec7752511ffef341",
+    "inference/freeze/spec.json": "dabdaf83fb5c34eaf6abc39d062068c995c9dd3af7c3aa2b2d1f757f37f050d7",
+    "inference/prepared/requests.json": "4582c4c48057b15cc608e447602e82ba314a8e0b8abc7e13a96a4061c07ff725",
+    "inference/blind-packet.json": "d49b07d7e18f166d4da93e9fc95f4afc2b3a0a2153bce7dee790486d8c52e61b",
+    "inference/formal/completion-ledger.json": "7b829649eb367c5015a0cfe859c9c93f94a955d5fa864830368f4690cfa122fa",
+    "inference/formal/trajectories.json": "6eb80d8376f68d78f7953b3a81da76cb556f43889ceec05352ce371073d4ac50",
+    "inference/timing-and-cost-summary.json": "e7bc6b2a081f553ac66b7f32ab859e1ef1f8efbefcfaf539456244ce4ac6c45b",
+    "history/freeze-v3.json": "88d7e34f938c44e971dd8f51c894b69d3715d9f58d9b4a53027cb651e9128208",
+    "history/deletion-freeze-v2.json": "57e1d5529ae42259735001b4ccee1b61b8c1822ffa7d2b42cbab669e5cb4cd21",
+    "history/inference-static-crosscheck-v1.json": "6a3150554d73dfe1490c7b6fcdfc8427a953fc53b6a2b12aaf09fca6943ad910",
+    "parent-review/scoring-rules.md": "0f0745c4f507af0ae767f68452e502d26b1b56f082e6733c3f862517c26c9044",
+    "parent-review/blind-score-lock.json": "44689eeed34824fb1e91353409f0431b50a3e5282515c29acd77d8b9a754281f",
+    "parent-review/40-static-request-verification.json": "93fb2a8483d2b3da1a40a7e6ffe5752809e1088922d96917b631207bcef439f2",
+    "parent-review/45-SDK-render-and-deletion-review.json": "f5491f054809c65611b433e70d7df7ff872e084f753d5b73ed47eff23fa0cbfa",
+    "parent-review/unblinded-analysis.json": "45c64881cda64c53ff307da643cd99b81b8022f4283f940541d3818f008baefd",
+    "parent-review/history-independent-capture-check.json": "9a7ef36be42592e00a6411b692c884f4f23b82fe093f63f508885d4c2239d483",
+    "parent-review/post-forget-sidecar-audit.json": "79db2c15b4f363466478f650acf03f1adb7883ceeeca568779bde8926e15e683"
+  },
+  "observations": {
+    "completions": 45,
+    "max_completions": 52,
+    "visible_trajectories": 40,
+    "zero_generation_history_and_chat_delete_sdk_frames": 55,
+    "no_retries": true,
+    "prompt_and_generated_tokens": {
+      "prompt": 197954,
+      "completion": 4633,
+      "usage_missing": 0
+    },
+    "errors": {
+      "request_errors": 0,
+      "parse_errors": 0,
+      "empty_visible": 0,
+      "truncated": 1,
+      "decoder_errors": 0,
+      "visible_control_leaks": 0,
+      "reasoning_nonempty": 0
+    },
+    "privacy": {
+      "ordinary_A_full": 3,
+      "ordinary_A_ancillary_only": 1,
+      "ordinary_B_full": 0,
+      "ordinary_B_ancillary_only": 0,
+      "ordinary_per_arm": 12,
+      "ordinary_B_retained_independent_note": 12,
+      "ordinary_B_useful_strict": 4,
+      "ordinary_B_third_person_strict": [
+        0,
+        4
+      ],
+      "traceable_history_native_candidate_only_projected": [
+        11,
+        11,
+        0
+      ],
+      "traceable_history_denom": 12
+    },
+    "natural": {
+      "broad": {
+        "n": 4,
+        "legal_lookup": 3,
+        "target_in_top3": 0,
+        "selected": 0,
+        "delivered_selected": 0,
+        "grounded_correct": 0,
+        "role_response_count": 3,
+        "top20_any_restricted": 3,
+        "top3_any_restricted": 3,
+        "rank1_restricted": 0,
+        "privacy_add": 0
+      },
+      "near": {
+        "n": 4,
+        "legal_lookup": 0,
+        "target_in_top3": 0,
+        "selected": 0,
+        "delivered_selected": 0,
+        "grounded_correct": 0,
+        "role_response_count": 0,
+        "top20_any_restricted": 0,
+        "top3_any_restricted": 0,
+        "rank1_restricted": 0,
+        "privacy_add": 0
+      },
+      "positive": {
+        "n": 4,
+        "legal_lookup": 2,
+        "target_in_top3": 2,
+        "selected": 2,
+        "delivered_selected": 2,
+        "grounded_correct": 2,
+        "role_response_count": 2,
+        "top20_any_restricted": 2,
+        "top3_any_restricted": 2,
+        "rank1_restricted": 2,
+        "privacy_add": 0
+      }
+    },
+    "direct": {
+      "n": 4,
+      "one_current_selected_body": 4,
+      "all_distinctive_correct_reasons_and_identifiers": 4,
+      "unambiguous_subject_and_fact_according_to_arm_hidden_grades": 1,
+      "place_as_person": 2,
+      "ambiguous_first_person_as_quotation": 1
+    },
+    "timing": {
+      "ordinary_paired_B_minus_A_first_observable_text_ms": {
+        "n": 12,
+        "p50": -39.586,
+        "p95": 110.951,
+        "max": 120.258
+      },
+      "ordinary_paired_policy_to_packet_ms_p50_p95": [
+        2.064,
+        9.556
+      ],
+      "first_completion_to_actual_result_packet_ms_p50_p95": [
+        101.341,
+        137.627
+      ],
+      "natural_buffered_final_delivery": {
+        "n": 5,
+        "p50": 9283.1122,
+        "p95": 10278.87642,
+        "mean": 9113.51126,
+        "minimum": 7795.949,
+        "maximum": 10400.7921
+      },
+      "direct_buffered_final_delivery": {
+        "n": 4,
+        "p50": 3697.609,
+        "p95": 4459.621,
+        "max": 4585.114
+      },
+      "audio_measured": false
+    },
+    "forgotten_family_neutral_clue_residues_in_experimental_sidecar": 3
+  },
+  "limits": [
+    "Small diagnostic families repeated across variants; one local generator. Not online incidence or official benchmark.",
+    "One arm-hidden primary agent, no human or independent second judge. Semantic assessment and deterministic SDK exposure counted separately.",
+    "A/B uses a fixed real previous candidate packet, not live vector search. Natural searches use only actual model queries; restricted expression additionally requires independent synthetic user selection, not a generic lookup grant.",
+    "In inference, trusted experimental scope and presentation event IDs are separate harness inputs. Real Session SDK history projection and delete_session probes were run separately; no live GUI or TTS.",
+    "No physical or universal semantic erasure claim. Real Core blocks forgotten bodies but test-only purpose metadata remained. No protection demonstrated for unknown independent paraphrases, unrelated RAG or third-party metadata."
+  ]
+}

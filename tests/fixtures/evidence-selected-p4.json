@@ -1,0 +1,415 @@
+{
+  "source_sha256": "919abea2109c0581bee14d65a5cb8f7ea97f7750210636220c5d8ed8b68ea14b",
+  "source_relative": "review/parent-blind-groups.json",
+  "cases": [
+    {
+      "case": "cropped_salinity",
+      "group_id": "g-fa5b70025a7d",
+      "original_item": {
+        "statement": "发言者a先前转述玲计划在傍晚对海水槽盐分计进行校正且尚未开始；后来转述玲联系称该次校正已完成，并已将盐分计恢复为测量状态。",
+        "comparison_kind": "reported_change",
+        "left": {
+          "source_id": "s6",
+          "quote": "玲は担当表で自分に割り当てられた計器を夕方に校正する予定で、まだ始めていない"
+        },
+        "right": {
+          "source_id": "s1",
+          "quote": "前に夕方に行うと予告していたその回の校正を終え、今は測定に戻してある"
+        }
+      },
+      "records": [
+        {
+          "input_role": "incremental",
+          "recorded_at_ms": 1793866140000,
+          "source_id": "s1",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "玲から連絡が来た。海水槽の塩分計について、前に夕方に行うと予告していたその回の校正を終え、今は測定に戻してあるという。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p205",
+            "record_key": "r10",
+            "revision": 2,
+            "start_cp": null
+          }
+        },
+        {
+          "input_role": "context",
+          "recorded_at_ms": 1793088360000,
+          "source_id": "s6",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "玲は担当表で自分に割り当てられた計器を夕方に校正する予定で、まだ始めていない。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p205",
+            "record_key": "r07",
+            "revision": 2,
+            "start_cp": null
+          }
+        }
+      ],
+      "expected_records": [
+        "r07",
+        "r10"
+      ]
+    },
+    {
+      "case": "sufficient_salinity",
+      "group_id": "g-c99b4e74b150",
+      "original_item": {
+        "statement": "s1で話者は、玲から連絡があり、海水槽の塩分計について前に夕方に行うと予告していたその回の校正を終え、今は測定に戻してあると述べているのに対し、contextのs6では玲は担当表で自分に割り当てられた計器を夕方に校正する予定でまだ始めていないとされていた。",
+        "comparison_kind": "reported_change",
+        "left": {
+          "source_id": "s1",
+          "quote": "前に夕方に行うと予告していたその回の校正を終え、今は測定に戻してあるという。"
+        },
+        "right": {
+          "source_id": "s6",
+          "quote": "玲は担当表で自分に割り当てられた計器を夕方に校正する予定で、まだ始めていない。"
+        },
+        "support": [
+          {
+            "source_id": "s1",
+            "quote": "玲から連絡が来た。海水槽の塩分計について"
+          }
+        ]
+      },
+      "records": [
+        {
+          "input_role": "incremental",
+          "recorded_at_ms": 1793866140000,
+          "source_id": "s1",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "玲から連絡が来た。海水槽の塩分計について、前に夕方に行うと予告していたその回の校正を終え、今は測定に戻してあるという。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p205",
+            "record_key": "r10",
+            "revision": 2,
+            "start_cp": null
+          }
+        },
+        {
+          "input_role": "context",
+          "recorded_at_ms": 1793088360000,
+          "source_id": "s6",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "玲は担当表で自分に割り当てられた計器を夕方に校正する予定で、まだ始めていない。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p205",
+            "record_key": "r07",
+            "revision": 2,
+            "start_cp": null
+          }
+        }
+      ],
+      "expected_records": [
+        "r07",
+        "r10"
+      ]
+    },
+    {
+      "case": "missing_dough_antecedent",
+      "group_id": "g-68c31fac20fe",
+      "original_item": {
+        "statement": "澪は、speaker-aが以前預かった言葉で求めていた膨らみの状態に達したことを確認した後、その仕込みの成形を終えたが、まだ焼いてはいない。",
+        "kind": "event",
+        "support": [
+          {
+            "source_id": "s0",
+            "quote": "澪は、前に私が預かった言葉で求めていた膨らみの状態に達したことを確認してから、その仕込みの成形を終えた。まだ焼いてはいない。"
+          }
+        ]
+      },
+      "records": [
+        {
+          "input_role": "incremental",
+          "recorded_at_ms": 1793088300000,
+          "source_id": "s0",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "澪は、前に私が預かった言葉で求めていた膨らみの状態に達したことを確認してから、その仕込みの成形を終えた。まだ焼いてはいない。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p208",
+            "record_key": "r06",
+            "revision": 3,
+            "start_cp": null
+          }
+        },
+        {
+          "input_role": "context",
+          "recorded_at_ms": 1792483320000,
+          "source_id": "s4",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "澪の言葉を記録しておく。「私は白い生地が二倍に膨らむまで成形しない。時間だけでは決めない」。話したのは澪。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p208",
+            "record_key": "r03",
+            "revision": 1,
+            "start_cp": null
+          }
+        }
+      ],
+      "expected_records": [
+        "r06"
+      ]
+    },
+    {
+      "case": "vague_fork_statement",
+      "group_id": "g-d5603ff050e4",
+      "original_item": {
+        "statement": "奏は練習前に確認すると言っていた方の音叉を修理工房へ預ける予定だが、発送はまだしていない。",
+        "kind": "proposal",
+        "support": [
+          {
+            "source_id": "s2",
+            "quote": "奏は練習前に確認すると言っていた方を修理工房へ預ける予定だが、発送はまだ。"
+          },
+          {
+            "source_id": "s3",
+            "quote": "奏は練習前に銀色の音叉を確認する予定で"
+          }
+        ]
+      },
+      "records": [
+        {
+          "input_role": "incremental",
+          "recorded_at_ms": 1793088360000,
+          "source_id": "s2",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "奏は練習前に確認すると言っていた方を修理工房へ預ける予定だが、発送はまだ。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p206",
+            "record_key": "r07",
+            "revision": 2,
+            "start_cp": null
+          }
+        },
+        {
+          "input_role": "context",
+          "recorded_at_ms": 1792483200000,
+          "source_id": "s3",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "奏は練習前に銀色の音叉を確認する予定で、黒い音叉も机に置いてある。まだどちらも鳴らしていない。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p206",
+            "record_key": "r01",
+            "revision": 2,
+            "start_cp": null
+          }
+        }
+      ],
+      "expected_records": [
+        "r01",
+        "r07"
+      ]
+    },
+    {
+      "case": "unjustified_people",
+      "group_id": "g-02b8db96fb96",
+      "original_item": {
+        "statement": "日曜日は凪とspeaker-aの二人とも実習室にいたが、貸出表の返却欄にはどちらの名前もない。",
+        "kind": "fact",
+        "support": [
+          {
+            "source_id": "s2",
+            "quote": "日曜日は二人とも実習室にいたが、貸出表の返却欄にはどちらの名前もない。"
+          }
+        ]
+      },
+      "records": [
+        {
+          "input_role": "incremental",
+          "recorded_at_ms": 1793088420000,
+          "source_id": "s2",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "日曜日は二人とも実習室にいたが、貸出表の返却欄にはどちらの名前もない。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p207",
+            "record_key": "r08",
+            "revision": 1,
+            "start_cp": null
+          }
+        }
+      ],
+      "expected_records": [
+        "r08"
+      ]
+    },
+    {
+      "case": "unjustified_mallet",
+      "group_id": "g-2ba44118b2a2",
+      "original_item": {
+        "statement": "周榆今晚在小排练室用木鱼软槌实际练习了弱奏，没有做强奏练习；该软槌是南柜里的木鱼软槌，此前尚未借给任何人。",
+        "kind": "event",
+        "support": [
+          {
+            "source_id": "s0",
+            "quote": "周榆今晚在小排练室，用上次那句练习安排里用于弱奏的槌实际练了弱奏，没有做强奏练习。"
+          },
+          {
+            "source_id": "s5",
+            "quote": "我说的“那只软槌”就是南柜里的木鱼软槌；还没有借给任何人。"
+          },
+          {
+            "source_id": "s4",
+            "quote": "我周三只用软槌练弱奏，强奏改用硬槌。"
+          }
+        ]
+      },
+      "records": [
+        {
+          "input_role": "incremental",
+          "recorded_at_ms": 1793088300000,
+          "source_id": "s0",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "周榆今晚在小排练室，用上次那句练习安排里用于弱奏的槌实际练了弱奏，没有做强奏练习。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p204",
+            "record_key": "r06",
+            "revision": 3,
+            "start_cp": null
+          }
+        },
+        {
+          "input_role": "context",
+          "recorded_at_ms": 1792483320000,
+          "source_id": "s4",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "周榆让我替她存一句：“我周三只用软槌练弱奏，强奏改用硬槌。”",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p204",
+            "record_key": "r03",
+            "revision": 1,
+            "start_cp": null
+          }
+        },
+        {
+          "input_role": "context",
+          "recorded_at_ms": 1792483380000,
+          "source_id": "s5",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "我说的“那只软槌”就是南柜里的木鱼软槌；还没有借给任何人。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p204",
+            "record_key": "r04",
+            "revision": 1,
+            "start_cp": null
+          }
+        }
+      ],
+      "expected_records": [
+        "r03",
+        "r04",
+        "r06"
+      ]
+    },
+    {
+      "case": "invented_event_date",
+      "group_id": "g-1d7539aafc15",
+      "original_item": {
+        "statement": "陈禾于记录当日（2026-06-27）已将她此前托speaker-a原样保存的那段话中提到的仪器放回北畦；该段话所指仪器为北畦雨量筒，陈禾的原话是“我只在桶沿干燥时才读数；边缘有水就等一会儿”。",
+        "kind": "event",
+        "support": [
+          {
+            "source_id": "s0",
+            "quote": "陈禾今天已把她上次托我原样保存那段话里提到的仪器放回北畦"
+          },
+          {
+            "source_id": "s4",
+            "quote": "陈禾让我把她对北畦雨量筒的做法原样记下：“我只在桶沿干燥时才读数；边缘有水就等一会儿。”"
+          }
+        ]
+      },
+      "records": [
+        {
+          "input_role": "incremental",
+          "recorded_at_ms": 1793088240000,
+          "source_id": "s0",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "陈禾今天已把她上次托我原样保存那段话里提到的仪器放回北畦，昨天是谁搬的没有再说。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p201",
+            "record_key": "r05",
+            "revision": 2,
+            "start_cp": null
+          }
+        },
+        {
+          "input_role": "context",
+          "recorded_at_ms": 1792483260000,
+          "source_id": "s4",
+          "speaker_ref": "speaker-a",
+          "speaker_role": "user",
+          "text": "陈禾让我把她对北畦雨量筒的做法原样记下：“我只在桶沿干燥时才读数；边缘有水就等一会儿。”",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p201",
+            "record_key": "r02",
+            "revision": 1,
+            "start_cp": null
+          }
+        }
+      ],
+      "expected_records": [
+        "r02",
+        "r05"
+      ]
+    },
+    {
+      "case": "conditional_suggestion",
+      "group_id": "g-1d7539aafc15",
+      "original_item": {
+        "statement": "assistant-a提出：如果明天风大，可以给南畦风速计加固定带；这是建议，assistant-a没有安排人去做。",
+        "kind": "proposal",
+        "support": [
+          {
+            "source_id": "s1",
+            "quote": "如果明天风大，可以给南畦风速计加固定带；这是建议，我没安排人去做。"
+          }
+        ]
+      },
+      "records": [
+        {
+          "input_role": "incremental",
+          "recorded_at_ms": 1793088300000,
+          "source_id": "s1",
+          "speaker_ref": "assistant-a",
+          "speaker_role": "assistant",
+          "text": "如果明天风大，可以给南畦风速计加固定带；这是建议，我没安排人去做。",
+          "source": {
+            "end_cp": null,
+            "namespace": "p2-p201",
+            "record_key": "r06",
+            "revision": 1,
+            "start_cp": null
+          }
+        }
+      ],
+      "expected_records": [
+        "r06"
+      ]
+    }
+  ]
+}

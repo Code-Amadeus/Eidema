@@ -1,0 +1,338 @@
+{
+  "schema": "current-target-interrupted-aggregate-audit-v1",
+  "scope": "Offline technical partial delivery only; no semantic outcome or causal attribution",
+  "counts": {
+    "distinct_reservations": 40,
+    "distinct_dispatch": 40,
+    "distinct_commits": 40,
+    "distinct_raw": 40,
+    "distinct_wire": 40,
+    "distinct_streams": 40,
+    "expected_stage1_wire": 80,
+    "old_cohort_completed": 16,
+    "fresh_first_turn_completed": 24,
+    "fresh_complete_pairs": 12,
+    "partial_reserved_groups": 0,
+    "unsettled_reservations": 0,
+    "stage2_reservations": 0,
+    "stage2_raw": 0,
+    "release2_present": false,
+    "server_segments": 5,
+    "completed_segment_calls": [
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "reserved_groups_by_size": {
+      "1": 16,
+      "2": 12
+    },
+    "original_v1_dispatch": 0
+  },
+  "completion_and_usage": {
+    "completed": 40,
+    "valid_production_parse": 40,
+    "valid_usage_records": 40,
+    "finish_reason_counts": {
+      "stop": 40
+    },
+    "truncated": 0,
+    "new_completion_tokens": 4863,
+    "maximum_completion_tokens_per_call": 212,
+    "per_call_cap": 240,
+    "stage1_call_cap": 80,
+    "global_call_cap": 144,
+    "global_new_token_cap": 34560
+  },
+  "checks": {
+    "six_physical_artifact_id_sets_equal": true,
+    "no_duplicate_reservation_dispatch_commit_or_raw": true,
+    "no_unsettled_reservation": true,
+    "all_commit_raw_hashes_match": true,
+    "all_80_expected_wires_byte_equal_original_v1": true,
+    "all_expected_wire_hash_bindings_match": true,
+    "all_sent_wires_byte_equal_pregenerated": true,
+    "all_dispatch_body_hashes_match_wire_and_raw": true,
+    "all_stream_journal_hashes_match_and_closed": true,
+    "all_16_archived_input_raw_and_wire_hashes_match": true,
+    "old_completed_sources_equal_all_16_archived_sources": true,
+    "no_partial_reserved_group": true,
+    "fresh_first_turns_form_12_complete_pairs": true,
+    "all_results_completed_without_request_or_decoder_error": true,
+    "all_results_have_valid_usage": true,
+    "all_results_physical_nonfixture": true,
+    "all_token_caps_respected": true,
+    "zero_stage2_and_no_release2": true,
+    "all_5_segments_record_laptop_gpu_33_of_33_layers_and_cleanup": true,
+    "all_5_segments_end_on_complete_group_boundary": true,
+    "heartbeat_equals_last_complete_watch_event": true,
+    "all_cleanup_precedes_last_complete_heartbeat": true,
+    "hard_stop_blocks_next_send_and_restart": true,
+    "reported_new_boot_follows_last_complete_heartbeat": true,
+    "physical_artifact_inventory_unchanged_during_audit": true
+  },
+  "all_checks_passed": true,
+  "servers": [
+    {
+      "ordinal": 1,
+      "recorded_target_identity_matches_config": true,
+      "child_visible_device_matches_target": true,
+      "laptop_gpu_named_in_server_log": true,
+      "offloaded_layers": [
+        [
+          33,
+          33
+        ]
+      ],
+      "cleanup_stopped": true,
+      "cleanup_exit_code": 1,
+      "cleanup_utc": "2026-11-07T15:52:21.221595+00:00",
+      "api_path_counts": {
+        "/health": 10,
+        "/props": 1,
+        "/apply-template": 8,
+        "/tokenize": 8,
+        "/v1/chat/completions": 8
+      }
+    },
+    {
+      "ordinal": 2,
+      "recorded_target_identity_matches_config": true,
+      "child_visible_device_matches_target": true,
+      "laptop_gpu_named_in_server_log": true,
+      "offloaded_layers": [
+        [
+          33,
+          33
+        ]
+      ],
+      "cleanup_stopped": true,
+      "cleanup_exit_code": 1,
+      "cleanup_utc": "2026-11-07T15:54:15.390647+00:00",
+      "api_path_counts": {
+        "/health": 10,
+        "/props": 1,
+        "/apply-template": 8,
+        "/tokenize": 8,
+        "/v1/chat/completions": 8
+      }
+    },
+    {
+      "ordinal": 3,
+      "recorded_target_identity_matches_config": true,
+      "child_visible_device_matches_target": true,
+      "laptop_gpu_named_in_server_log": true,
+      "offloaded_layers": [
+        [
+          33,
+          33
+        ]
+      ],
+      "cleanup_stopped": true,
+      "cleanup_exit_code": 1,
+      "cleanup_utc": "2026-11-07T15:56:03.484457+00:00",
+      "api_path_counts": {
+        "/health": 10,
+        "/props": 1,
+        "/apply-template": 8,
+        "/tokenize": 8,
+        "/v1/chat/completions": 8
+      }
+    },
+    {
+      "ordinal": 4,
+      "recorded_target_identity_matches_config": true,
+      "child_visible_device_matches_target": true,
+      "laptop_gpu_named_in_server_log": true,
+      "offloaded_layers": [
+        [
+          33,
+          33
+        ]
+      ],
+      "cleanup_stopped": true,
+      "cleanup_exit_code": 1,
+      "cleanup_utc": "2026-11-07T15:57:48.189307+00:00",
+      "api_path_counts": {
+        "/health": 10,
+        "/props": 1,
+        "/apply-template": 8,
+        "/tokenize": 8,
+        "/v1/chat/completions": 8
+      }
+    },
+    {
+      "ordinal": 5,
+      "recorded_target_identity_matches_config": true,
+      "child_visible_device_matches_target": true,
+      "laptop_gpu_named_in_server_log": true,
+      "offloaded_layers": [
+        [
+          33,
+          33
+        ]
+      ],
+      "cleanup_stopped": true,
+      "cleanup_exit_code": 1,
+      "cleanup_utc": "2026-11-07T15:59:33.635966+00:00",
+      "api_path_counts": {
+        "/health": 10,
+        "/props": 1,
+        "/apply-template": 8,
+        "/tokenize": 8,
+        "/v1/chat/completions": 8
+      }
+    }
+  ],
+  "interruption": {
+    "last_complete_heartbeat_utc": "2026-11-07T15:59:48.6282736Z",
+    "last_heartbeat_free_MiB": 7761,
+    "last_heartbeat_safe": true,
+    "complete_watch_events": 214,
+    "malformed_watch_lines": 0,
+    "last_cleanup_before_heartbeat_seconds": 14.992307,
+    "boot_after_last_heartbeat_seconds": 98.871727,
+    "stop_utc": "2026-11-07T16:06:53.473636+00:00",
+    "system_evidence": {
+      "schema": "interrupted-audit-system-evidence-v1",
+      "method": "Read-only Get-WinEvent System EventRecordID filters and Win32_OperatingSystem.LastBootUpTime; independently executed by audit worker",
+      "boot_utc": "2026-11-07T16:01:27.5000000Z",
+      "events": [
+        {
+          "record_id": 307571,
+          "event_id": 41,
+          "provider": "Microsoft-Windows-Kernel-Power",
+          "time_created_utc": "2026-11-07T16:01:29.0253125Z",
+          "level": 1
+        },
+        {
+          "record_id": 307552,
+          "event_id": 6008,
+          "provider": "EventLog",
+          "time_created_utc": "2026-11-07T16:02:17.5627057Z",
+          "level": 2
+        }
+      ],
+      "parent_process_observation": {
+        "method": "Parent independently reported read-only Get-Process after reboot",
+        "llama_server_process_count": 0,
+        "previous_boot_watcher_pid_present": false,
+        "worker_independently_repeated_process_check": false
+      },
+      "limitation": "Events establish an unclean shutdown/reboot, not its initiating cause or exact interruption time. No GPU diagnostic was run for this audit."
+    }
+  },
+  "input_and_stop_hashes": [
+    {
+      "relative_path": "engine/prepared/input-bindings.json",
+      "sha256": "d19cef3842ef37ef987cd99790dad93f83bba94034da59c0083910ed25a684b3"
+    },
+    {
+      "relative_path": "engine/prepared/open.json",
+      "sha256": "e2ea3ec55c929179b9743cdb07b6f9748793a6960eaaacf7162e1ea339d58555"
+    },
+    {
+      "relative_path": "engine/prepared/old-input-bindings.json",
+      "sha256": "04db567db3b17ff34f5852a119969a494e389c10ebd24152252e560622221c5c"
+    },
+    {
+      "relative_path": "engine/prepared/phase1-transform-checks.json",
+      "sha256": "d93503da01e166e63ae063b81143b44566f2b2fc079f22299f1f924797a08f72"
+    },
+    {
+      "relative_path": "engine/freeze/technical-spec.json",
+      "sha256": "ceb2312dd663fd8e0c52d2b776915e45d98b12fa5b9bbdaba1f270b8432d42ab"
+    },
+    {
+      "relative_path": "engine/health/health-seal.json",
+      "sha256": "93a77a0076ff670d8b3f2ebe8b89259749113f68c7daa37a994242b929e614f4"
+    },
+    {
+      "relative_path": "materials/open.json",
+      "sha256": "64636c52e05c3dca0e58d19c00d9bc42887054e7e6c8c065df014b0de09c36fe"
+    },
+    {
+      "relative_path": "review/release1.json",
+      "sha256": "0f5c88f4955d33a4ef85a30f4fd2d99fbf47a884599d796f215f8f4329e69107"
+    },
+    {
+      "relative_path": "engine/blind/ready1.json",
+      "sha256": "3f1a6d56c0fb481c101caca471042621dbfc801a1ee7e5dd854351ff8f236a47"
+    },
+    {
+      "relative_path": "engine/device/STOP.json",
+      "sha256": "8c5cda39e980c82745afa2bebe3e869cf5278c3e3333565711f2e91b2f43f19c"
+    }
+  ],
+  "expected_wire_inventory": {
+    "files": 80,
+    "manifest_sha256": "18da0fc2d86021286f4a867ec9ed66f4f323ae3c55b22f25b121d76fa37518c4"
+  },
+  "blind_packet_hashes": [
+    {
+      "relative_path": "engine/blind/fresh-t1-29a7387108792f7a/groups.json",
+      "sha256": "26d175e85e06d3d97276b3d1809f22d71160c109420492a77367f44dc7389964",
+      "groups": 4,
+      "sides": 8
+    },
+    {
+      "relative_path": "engine/blind/fresh-t1-70e413c6fd6de0ea/groups.json",
+      "sha256": "4e096a50d3141f2d0a12b82c97830025dc2f05778e1bc29760aa9053575eb4d4",
+      "groups": 12,
+      "sides": 24
+    },
+    {
+      "relative_path": "engine/blind/fresh-t1-fd4bd2b991ce59d3/groups.json",
+      "sha256": "b96705d18cb28d99ad83168e615630cd81cdd32ca285d1a6fe6ef8cf6bd1e5dc",
+      "groups": 8,
+      "sides": 16
+    },
+    {
+      "relative_path": "engine/blind/old-06bdc941249fbacf/groups.json",
+      "sha256": "46b236c9d89226c17dfa747386e4e1ee3e81fd3975e023599413e35a34a885e2",
+      "groups": 8,
+      "sides": 16
+    },
+    {
+      "relative_path": "engine/blind/old-b3d21514bffd77da/groups.json",
+      "sha256": "06e87e82128fa2428dd3fbd6132f331dc5886cc9482b00a0676d8a10af1e207e",
+      "groups": 16,
+      "sides": 32
+    }
+  ],
+  "post_stop_physical_inventory": {
+    "reservations": {
+      "files": 40,
+      "manifest_sha256": "75a13ae0721524b044c5ff99252e11e6f2141daf948b0dc72f8eb9984eb170c0"
+    },
+    "raw": {
+      "files": 40,
+      "manifest_sha256": "20f2ef1f298d5050a149d3f181f40ae6c868c3ccafc075058b4044d0fd1c683d"
+    },
+    "wire": {
+      "files": 40,
+      "manifest_sha256": "6e8c6c84c9c0d4185b0d76615e6cee262a175428ddeb1a98e69eda4709cf9a99"
+    },
+    "streams": {
+      "files": 40,
+      "manifest_sha256": "9de8839f072d098a0ea1398aa19b795c20756643b8fa718c1d43ae78849b9ece"
+    },
+    "group-reservations": {
+      "files": 28,
+      "manifest_sha256": "05c0959062f4f383ee3edb163a6e58e14153050286ad29f34bc13e42fe665afc"
+    },
+    "segments": {
+      "files": 5,
+      "manifest_sha256": "d323ecbe02a695e6b15d4694efc554b4f22382294b2eb1adb4bfe137ab079330"
+    }
+  },
+  "limitations": [
+    "The current process count is a separately attributed parent observation, not an audit-worker process check.",
+    "Five server artifact directories and five cleanup records establish recorded runs; alone they cannot prove that no unrecorded historical process ever existed.",
+    "All recorded model cleanups precede the final heartbeat. Reboot events do not identify the initiating hardware, driver, workload, or exact crash time.",
+    "The experiment is incomplete: only 40 of 80 stage1 calls are recorded; no stage2 conclusions or quality/latency comparison is made.",
+    "No private keys, T2 followups, semantic grades, or postlock tools were read. No model, GPU diagnostic, watcher, retry, or network operation was executed."
+  ]
+}

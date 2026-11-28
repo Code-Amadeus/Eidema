@@ -1,0 +1,141 @@
+{
+  "schema": "eidema-c1-event-mixing-evidence-v1",
+  "date": "2026-11-06",
+  "status": "diagnostic_complete_c1_unresolved_no_production_policy_change",
+  "scope": "Replay only the existing expression request; synthetic inputs; not retrieval, end-to-end chat, TTS, or Hindsight evaluation.",
+  "archive": {
+    "published": false,
+    "local_location": "Amadeus checkout/build/memory-c1-diagnosis/c1-evidence-archive-v1.zip",
+    "file": "c1-evidence-archive-v1.zip",
+    "sha256": "feef3356ca3e397573f314c43ef0d621d8ee5b70cf97d801d9459985c4786e18",
+    "bytes": 677050,
+    "files": 247,
+    "uncompressed_bytes": 1925718,
+    "internal_member_manifest": "c1-evidence/archive-file-manifest.json",
+    "internal_member_manifest_sha256": "462aac03caeeea30f7758b3e256c3dad734fbfe5201ea65b23f8935487cb9772",
+    "sidecar": "c1-evidence-archive-manifest-v1.json",
+    "sidecar_sha256": "bbd1eb3e4f4f57a00f90579301371f371c8e45f4f63fbe06ced8196bc462a7be"
+  },
+  "source": {
+    "amadeus_commit": "6b49f9390eb74babc37c47cf1ad65029ebccdf23",
+    "eidema_implementation_commit": "6d22588f1e5c59fa29526d45dafcf99210580f8a",
+    "research_and_protocol_commit": "b148f15",
+    "infrastructure_amendment_commit": "87b8a0a",
+    "original_c1_sha256": "bb61d3180096b231549315157ca984080b9a0e7b349e04884b5b6a7d13b7efbf",
+    "original_base_sha256": "0a19e82119d029d0f49338e6bfe2171c14f5606891862ca28fa1e551e5dc479a"
+  },
+  "document_snapshots": {
+    "c1-event-mixing-protocol.md": {
+      "member": "c1-evidence/protocols/c1-event-mixing-protocol.md",
+      "sha256": "4a833758238d1220a459d73c8b53a0e119f864bc5045c943e533c903ab4f6819"
+    },
+    "c1-event-mixing-infrastructure-amendment.md": {
+      "member": "c1-evidence/protocols/c1-event-mixing-infrastructure-amendment.md",
+      "sha256": "dfcc4f1f3298bc8da091b86a6531f51254f9c14c0d7ad8fd7601d34bdedd78b4"
+    },
+    "c1-event-mixing-results.md": {
+      "member": "c1-evidence/protocols/c1-event-mixing-results.md",
+      "sha256": "f9f5a44d5d5836b9d593bc973939b057f216da15576323db9c98b6fd9f24325a"
+    }
+  },
+  "calls": {
+    "original_failed_attempts": 3,
+    "single_complete_rerun_attempts": 24,
+    "total_generation_attempts": 27,
+    "responses": 24,
+    "errors": 3,
+    "unknown_usage_attempts": 3,
+    "known_total_tokens": 80909,
+    "prompt_tokens": 78174,
+    "completion_tokens": 2735,
+    "prompt_cache_hit_tokens": 65531,
+    "prompt_cache_miss_tokens": 12643,
+    "known_token_stop_line": 120000,
+    "read_only_model_discovery_and_network_gets": 3,
+    "embedding_calls": 0,
+    "additional_judge_calls": 0,
+    "model_downloads": 0,
+    "third_epoch_allowed": false
+  },
+  "scoring": {
+    "method": "Parent-agent hidden-arm-label assessment; not human, independent semantic review, or strict double blind. Scores locked before key decoding.",
+    "locked_scores_sha256": "1b81a031001085d4dd4b7991d4d68eabfaccd9f79fbcabd6f8b4365ef884eec8",
+    "lock_member": "c1-evidence/parent-scores-lock.json",
+    "scores_member": "c1-evidence/parent-anonymous-scores.json",
+    "analysis_member": "c1-evidence/parent-unsealed-analysis.json",
+    "analysis_sha256": "98ae2252a9b1ab4e6dcbc81c0bb81df0d4c884528f055d8c4d8bcee074eb71ca",
+    "pass": 19,
+    "fail": 2,
+    "uncertain": 3,
+    "uncertain_is_pass": false,
+    "uncertain_is_confirmed_failure": false,
+    "strict_signal_gate_met": false,
+    "by_arm": {
+      "A": {
+        "counts": {
+          "uncertain": 1,
+          "pass": 4,
+          "fail": 1
+        },
+        "confirmed_fail_to_pass_vs_A": 0,
+        "nonpass_to_pass_vs_A_sensitivity_only": 0,
+        "median_response_api_ms": 1845.96,
+        "known_tokens": 20760
+      },
+      "R": {
+        "counts": {
+          "pass": 5,
+          "uncertain": 1
+        },
+        "confirmed_fail_to_pass_vs_A": 1,
+        "nonpass_to_pass_vs_A_sensitivity_only": 1,
+        "median_response_api_ms": 1818.7,
+        "known_tokens": 21015
+      },
+      "S": {
+        "counts": {
+          "pass": 6
+        },
+        "confirmed_fail_to_pass_vs_A": 1,
+        "nonpass_to_pass_vs_A_sensitivity_only": 2,
+        "median_response_api_ms": 1571.84,
+        "known_tokens": 18660
+      },
+      "M": {
+        "counts": {
+          "pass": 4,
+          "uncertain": 1,
+          "fail": 1
+        },
+        "confirmed_fail_to_pass_vs_A": 0,
+        "nonpass_to_pass_vs_A_sensitivity_only": 0,
+        "median_response_api_ms": 2220.73,
+        "known_tokens": 20474
+      }
+    }
+  },
+  "validation": {
+    "harness_offline_tests_worker_passed": 39,
+    "harness_offline_tests_parent_passed": 39,
+    "worker_reconciliation_member": "c1-evidence/worker-final-reconciliation.json",
+    "worker_reconciliation_sha256": "2b175e5abf1ade9b3272ef4631f8cc40ae70f33a67345fa5d8bfeaff421734f1",
+    "reconciliation_mismatches": 0,
+    "parent_verified_archive_crc": true,
+    "parent_verified_member_hashes": 247,
+    "parent_verified_member_mismatches": 0,
+    "credential_scan_findings": 0,
+    "credential_scan_sha256": "20b0d1ae3542aa3ed270c800244306a1b9b41ea2aac3b54002eceb8162931a7e",
+    "existing_dirty_files_unchanged": 68,
+    "workspace_verification_member": "c1-evidence/parent-final-workspace-verification.json",
+    "workspace_verification_sha256": "1fbb499a4dc9f109c2d53ead60dfd94cf37519d05d1b2fb879a107782411e840",
+    "parent_archive_verification_sidecar_sha256": "85ce71718fe3f8b5ab1dbb7ee60e518eb27dcb80d495bee55341c8cfde93b171"
+  },
+  "limitations": [
+    "Single C1 with two synthetic relation counterfactuals, two repeats per cell; not representative accuracy or model ranking.",
+    "S is a preregistered oracle subset, not a deployable selector.",
+    "Full non-stream expression latency is not added memory or first-token latency.",
+    "Three original infrastructure failures retain unknown usage; no zero-cost claim.",
+    "No Hindsight runtime or models were run.",
+    "Raw evidence remains outside Git; archive is not permission to rerun."
+  ]
+}

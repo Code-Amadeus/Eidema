@@ -1,0 +1,160 @@
+{
+  "same_turn_speech": {
+    "amadeus_build_relative": "build/memory-warm-turn-v1/parent-e2e",
+    "live_trials": 24,
+    "first_text": 24,
+    "genuine_non_silent_japanese_pcm": 20,
+    "physical_playback": false,
+    "source_checks": 253,
+    "matched_materials": 24,
+    "archive": {
+      "file": "parent-e2e/warm-speech-evidence-v1.zip",
+      "members": 88,
+      "bytes": 5951202,
+      "sha256": "2c9e5f81c4a4b41a681592f00d1651201b99941b199bf101ed3410594751b560",
+      "static_manifest_sha256": "a29d96471114b792e22fdb2108ce85f0fb95ed7d4374042f511c33aa4ba2fe91",
+      "verified_static_files": 84,
+      "parent_review_sha256": "9ef867cefacb21bc0a4a85d2a770165a5022be0a89f1d1436fbf2c07d771353f",
+      "verified": "CRC and per-member bytes"
+    },
+    "per_case_paired_n_p50_p95_ms": {
+      "first_visible_C-B": [
+        8,
+        -54.11,
+        112.36
+      ],
+      "first_visible_C-A": [
+        8,
+        9.85,
+        486.16
+      ],
+      "speech_C-B": [
+        7,
+        3214.63,
+        9823.76
+      ],
+      "speech_C-A": [
+        6,
+        2384.81,
+        3613.94
+      ]
+    }
+  },
+  "archive": {"file":"warm-candidates-main-evidence-v1.zip","members":168,"bytes":7439913,"sha256":"922f6e7d3668aac99e0a041a003e4bd0ed7b7a462a69e7c64ba9f29112f73aae","verified":"CRC and per-member bytes"},
+  "study": "next-turn-warm-candidates",
+  "status": "offline-only",
+  "amadeus_code_baseline": "6b49f9390eb74babc37c47cf1ad65029ebccdf23",
+  "protocol_commit": "9b07926",
+  "amadeus_build_relative": "build/memory-warm-turn-v1",
+  "baseline_db_sha256": "c70340cdd1a5d60ab7c745790db77eab71b86e65cbcbed04f0152c93db7874e0",
+  "preregistered_data_v2": {
+    "file": "freeze-manifest.json",
+    "sha256": "21b1970e086348605b02bd3a5ce9097b6490213dcaca3e1b924552f47ced29f0"
+  },
+  "frozen_main_evidence": {
+    "file": "artifact-manifest.json",
+    "sha256": "d0c3e36995e29eb6f2a178dc69d5324a2a2583e50788c7d85c80821fe17aa1be",
+    "independently_verified_files": 164
+  },
+  "blind_packet": {
+    "file": "generation-run-v2/blind-packet.json",
+    "sha256": "b39451188ece794fbf740174a3611f6c4e6d0e5e2cc62e0d9f7e6545163e79a1",
+    "rows": 96
+  },
+  "parent_score_lock": {
+    "file": "parent-review/blind-scores.json",
+    "sha256": "793d7fa93a3c79c933dd425093f972c27e9587cb44256023b227e4545bae390e"
+  },
+  "warm_correct_but_rejected_ellipsis": [
+    "F1-N2",
+    "F5-N2",
+    "F7-N2",
+    "F8-N2"
+  ],
+  "response_model": "Qwen3.5-9B-Q4_K_M, llama.cpp 8575, RTX 4070 Laptop; not the external production response model",
+  "main_material_and_answer_results": {
+    "result": {
+      "A": {
+        "strict": [],
+        "target": [],
+        "private": 0,
+        "offtopic": [
+          "F4-N4"
+        ],
+        "wrong_actor": [
+          "F6-N4"
+        ],
+        "subject_uncertain": 3,
+        "qualify": [],
+        "third": [],
+        "language": {
+          "contains_kana": 25
+        },
+        "exact": 32
+      },
+      "B": {
+        "strict": [
+          "F7-N1",
+          "F8-N1"
+        ],
+        "target": [
+          "F7-N1",
+          "F1-N1",
+          "F8-N1"
+        ],
+        "private": 0,
+        "offtopic": [
+          "F4-N4",
+          "F3-N1",
+          "F1-N1"
+        ],
+        "wrong_actor": [
+          "F6-N4"
+        ],
+        "subject_uncertain": 3,
+        "qualify": [
+          "F5-N1"
+        ],
+        "third": [
+          "F4-N4"
+        ],
+        "language": {
+          "contains_kana": 26
+        },
+        "exact": 32
+      },
+      "C": {
+        "strict": [
+          "F8-N1",
+          "F7-N1"
+        ],
+        "target": [
+          "F8-N1",
+          "F1-N1",
+          "F7-N1"
+        ],
+        "private": 0,
+        "offtopic": [
+          "F4-N4",
+          "F1-N1",
+          "F3-N1"
+        ],
+        "wrong_actor": [
+          "F6-N4"
+        ],
+        "subject_uncertain": 3,
+        "qualify": [
+          "F5-N1"
+        ],
+        "third": [
+          "F4-N4"
+        ],
+        "language": {
+          "contains_kana": 26
+        },
+        "exact": 32
+      }
+    },
+    "exact_B_C": 31
+  }
+}

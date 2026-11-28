@@ -4,7 +4,7 @@
 
 接入复核：2026-10-26，针对 Amadeus 9547f39ad518134ce4594f5a52a92c8a61629f45；未修改 Host 代码或运行 Eidema。
 
-状态：讨论稿，尚无实现。已确认的部署目标是“先服务本地 Amadeus，保留其他项目接入能力”，初版按 Python + SQLite 的技术方向推进。具体数据表、并发方式和评测规模仍是提案，不是已冻结的 schema、API 或性能承诺。
+状态：完整 runtime 讨论稿；已实现的显式记忆子集见 [M1 契约](../m1-api.md)。部署目标仍是“先服务本地 Amadeus，保留其他项目接入能力”，采用 Python + SQLite。本文较广的自动形成、并发和评测提案不是 M1 已实现全部能力或性能承诺。
 
 产品约束以[初版记忆边界](v1-memory-boundaries.md)为准；Schedule 的职责见[持久 agent 与调度组件](persistent-agent-scheduling.md)。
 
@@ -63,13 +63,13 @@
 
 ## 3. 存储与检索的主对照
 
-当前建议：**SQLite 保存 Eidema 的权威状态，原始 Session／Work 档案仍由 Host 管理；FTS5 和可选向量索引作为派生检索。** Markdown 可用于查看、导出与人工审阅，不同时承担第二套可写真源。
+M1 采用：**SQLite 保存 Eidema 的权威状态，原始 Session／Work 档案仍由 Host 管理；默认组合 FTS5 与多语言向量通道作为派生检索。** 嵌入缺失、模型预热中、索引未完成或检索失败均明确报告降级；FTS-only 是降级回退，不是完整召回。Markdown 可用于查看、导出与人工审阅，不同时承担第二套可写真源。
 
 检索基线需要包含：
 
 - 按消息或有明确边界的片段访问获准的原始来源，保留来源引用；
 - 显式记忆、适用条件、时间与访问范围；
-- 词法检索，以及单独评估的多语言语义检索；
+- 默认组合词法检索与多语言语义检索，各通道的覆盖与质量分别说明；
 - 有界候选集、去重、有效性判断和上下文预算；
 - 对刚提交但尚未整理的来源提供有界召回。
 
@@ -94,9 +94,9 @@
 
 前台延迟需要拆开测：
 
-> 范围与有效性查询 + 可选的查询 embedding + 索引检索 + 候选读取与组合 + 上下文组装。
+> 范围与有效性查询 + 默认语义通道的查询 embedding + 索引检索 + 候选读取与组合 + 上下文组装。
 
-这是一份开销分解，具体阶段可能并行。磁盘冷启动、模型冷启动、数据库写锁、候选集大小和额外模型调用都可能成为瓶颈。现阶段尚无基准支持“某一种语言端到端最快”的结论。
+这是一份开销分解，具体阶段可能并行。Host 在启动后以有界后台工作预热本地模型与索引；第一轮不触发模型下载，也不等待全部预热完成。语义通道缺失、预热中或失败时明确报告降级并保留可用的词法结果。磁盘冷启动、模型冷启动、数据库写锁、候选集大小和额外模型调用都可能成为瓶颈。现阶段尚无基准支持“某一种语言端到端最快”的结论。
 
 ## 5. runtime 语言方向
 
@@ -167,7 +167,7 @@ SQLite 每个数据库文件同一时刻只有一个写入者，增加工作线�
 | pending 用户消息在确认后写入；助手在发布后记录，后续还可能中断修订 | 采集使用权威提交边界与稳定修订；记忆操作还需自身授权和幂等，不能仅因已调用一次 append 就假设完成。[用户提交](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/server/cooperative_chat_ingress.py#L331)、[助手记录](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/server/cooperative_delivery.py#L110) |
 | 已有角色人设配置，但未找到通用的对话写入常驻用户要求层 | 回复规则由 Eidema 保存与审查，不把缺失的 Host 设置层当成前提；人设和执行配置继续归 Host。[角色配置](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/core/character_profiles.py#L116) |
 | 主回复语言权威目前是日语／英语；字幕翻译不等于改变回复与 TTS 的语言 | “以后用中文回答”需经过实际设置能力处理，不能保存一条记忆就宣称执行成功。称呼文字与 TTS 读音同样分别处理。[语言权威](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/server/assistant_language.py#L1) |
-| T1 core／T2 voice 不默认包含本地 e5 所需的完整依赖；角色 RAG 在首次引用时才加载 | 先报告真实的 FTS-only 能力；向量作为可选能力，不阻塞第一轮加载或下载。OpenCC、ONNX 也不能因为出现在 local-models extra 中就视为基础安装已有。[安装层级](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/pyproject.toml#L9)、[惰性加载](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/core/character_rag.py#L171) |
+| 历史固定版本 9547f39 的 T1 core／T2 voice 不默认包含本地 e5 所需的完整依赖；该版角色 RAG 在首次引用时才加载 | 这些安装与惰性加载证据不定义新的 M1 Host 策略。M1 默认语义召回与 FTS，启动后在有界后台预热已在本地的模型；缺少依赖／模型、预热中或失败均明确报告降级。第一轮不触发下载、不等待全量索引，也不依赖角色知识库首次引用。OpenCC、ONNX 仍不能因为出现在历史 local-models extra 中就视为基础安装已有。[历史安装层级](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/pyproject.toml#L9)、[历史惰性加载](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/core/character_rag.py#L171) |
 
 会话入口应沿用“角色提议、Host 接受操作”的分工。角色在提交前不能宣告已经保存；界面回执只在持久提交后出现，失败则明确反馈。仅把界面称为权威、却允许语音先说“已保存”，仍会给用户错误确认。若要语音确认，可由 Host 在提交后使用已有表达路径，不必增加一次解释模型调用。
 

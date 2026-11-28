@@ -4,7 +4,7 @@
 
 修订：2026-10-26。补充采用视图、Host 投影与接入缺口；候选审查机制和容量参数仍待收敛。
 
-状态：设计提案，无运行时实现、索引安装或模型性能测试。Python + SQLite 已确定为初版方向；本文的候选数、分块、token 与时间预算是实验起点，不能作为已达成的性能指标。数据生命周期以修订后的[数据模型](v1-data-model.md)为准。
+状态：本文保留完整检索设计提案；已实现的显式记忆子集见 [M1 契约](../m1-api.md)。M1 默认组合多语言语义通道与 FTS，嵌入缺失／加载中／未完成必须报告降级，不能称为完整召回。原始来源检索、自动形成与候选采用仍后置。本文的候选数、分块、token 与时间预算是实验起点，不能作为已达成的性能指标。
 
 本文描述基础检索与装配提案。完整 runtime 还需讨论[热、温、冷路径与人格的关系](runtime-paths-discussion.md)，尤其是语境推理、临时关注方向以及什么时候适合注入或提及。当前初稿暂不继续冻结参数。
 
@@ -98,7 +98,7 @@ FTS5 的 BM25 是数值越小越靠前；分数没有跨问题统一的概率含
 
 首个待测模型选 Amadeus 已使用的 `intfloat/multilingual-e5-small`，减少初次接入变量；这不代表它已通过 Eidema 的跨语言测试。
 
-“已有使用路径”不等于所有安装都有该能力。已核查的 Amadeus T1／T2 不默认携带本地 e5 的完整依赖；渲染时的中文翻译也不是 Session 中可检索的双语来源。FTS-only、归一后的 FTS、向量可用时的混合路径须分别说明能力。ONNX 版 e5 属于后续打包候选，不能将 local-models extra 里的 onnxruntime 当作基础安装已有。[依赖声明](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/pyproject.toml#L46)、[翻译职责](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/server/chat_translation_runtime.py#L1)
+“已有使用路径”不等于所有安装都有该能力。历史固定版本 9547f39 的 Amadeus T1／T2 不默认携带本地 e5 的完整依赖；渲染时的中文翻译也不是 Session 中可检索的双语来源。这是历史安装证据，不是新的 M1 Host 策略：M1 默认组合多语言语义与 FTS，启动后以有界后台工作预热本地模型；缺失、预热中、未完成或失败均明确报告降级，FTS-only 只是回退。第一轮不触发下载，也不等待全量预热。ONNX 版 e5 属于后续打包候选，不能将历史 local-models extra 里的 onnxruntime 当作基础安装已有。[历史依赖声明](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/pyproject.toml#L46)、[历史翻译职责](https://github.com/Code-Amadeus/Amadeus/blob/9547f39ad518134ce4594f5a52a92c8a61629f45/server/chat_translation_runtime.py#L1)
 
 - 查询与文档使用同一个模型修订、池化、归一化和前缀规则。
 - 查询使用 `query: `，文档使用 `passage: `，中文与日文都保留这些前缀。

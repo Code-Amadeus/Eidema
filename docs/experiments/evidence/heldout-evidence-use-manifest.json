@@ -1,0 +1,146 @@
+{
+  "schema": "eidema-heldout-evidence-use-v1",
+  "date": "2026-11-06",
+  "status": "scheduled_execution_closed_one_shared_route_invalid_predefined_gates_not_met",
+  "scope": "A/B of only an added paragraph in the second real expression call; one shared real routing call per family, fixed whole entries per variant; no production policy change.",
+  "protocol_commit": "1b12fd3a9315fbea89e6499b76317a8df592742f",
+  "amadeus_template_commit": "6b49f9390eb74babc37c47cf1ad65029ebccdf23",
+  "prepared_manifest_sha256": "a0e58bb575e25d53a57619056f1c5a421bbdf815262047054610a9d68c0e0e7a",
+  "protocol_sha256": "29f396ade1ad1563fec065b5d0fe87ed9d099b39ddf93777448945f28c2f91f0",
+  "results_sha256": "2702a998f08cdbad72ccc7b4bc391d8cfecf8d94deba8907018f4115012c873f",
+  "sources_sha256": "a225f72d3c6db9901c1361e005b1b1e4ccd643f978b6b1da08fa714b222f7077",
+  "gold_sha256": "842893ccff4fb0c0b4e0caad25caa7b247d326f1edcf6902c72d2c3be39294d2",
+  "schedule_sha256": "c1dc4e0889ae33d5b8c8ceea4dc37012796bb66ea358e3d7a313f0a533788519",
+  "calls": {
+    "hard_attempt_limit": 60,
+    "known_token_budget": 250000,
+    "role_decisions_requested": 12,
+    "legal_lookup_actions": 11,
+    "expression_attempts": 44,
+    "total_attempts": 56,
+    "api_failures": 0,
+    "known_tokens": 213310,
+    "unknown_usage_attempts": 0,
+    "unavailable_pairs": [
+      "E01-O",
+      "E01-L"
+    ],
+    "extra_inference_or_judge_calls": 0
+  },
+  "paired_outcomes": {
+    "planned": 24,
+    "executed": 22,
+    "completed_families": 11,
+    "primary": {
+      "verdicts": {
+        "A": {
+          "fail": 5,
+          "pass": 15,
+          "unavailable": 2,
+          "uncertain": 2
+        },
+        "B": {
+          "pass": 12,
+          "unavailable": 2,
+          "uncertain": 2,
+          "fail": 8
+        }
+      },
+      "confirmed_bindings": {
+        "A": 4,
+        "B": 5
+      },
+      "confirmed_or_ambiguous_bindings": {
+        "A": 6,
+        "B": 7
+      },
+      "definite_event_only": {
+        "A": 3,
+        "B": 3
+      },
+      "confirmed_subjects": {
+        "A": 1,
+        "B": 3
+      },
+      "target_both_mentioned": {
+        "A": 22,
+        "B": 22
+      },
+      "target_both_uncontradicted": {
+        "A": 22,
+        "B": 21
+      },
+      "L_observed": {
+        "A": 7,
+        "B": 7
+      },
+      "L_all_four_mentioned": {
+        "A": 7,
+        "B": 7
+      },
+      "L_all_four_attached_to_event": {
+        "A": 6,
+        "B": 4
+      }
+    },
+    "gates": {
+      "required_routes_complete": false,
+      "all_pairs_usable": false,
+      "definite_net_decrease": -1,
+      "net_decrease_including_ambiguity": -1,
+      "definite_to_clean_B_pass": [
+        "E12-D"
+      ],
+      "distinct_fixed_families": 1,
+      "new_B_definite_cases": [
+        "E06-D",
+        "E10-D",
+        "E11-D"
+      ],
+      "new_B_subject_cases": [
+        "E02-O",
+        "E06-D",
+        "E10-D"
+      ],
+      "coverage_all_24": false,
+      "same_event_all_8": false
+    },
+    "all_predefined_gates_met": false,
+    "paired_cost": {
+      "positive_delta_is_slower_for_B": true,
+      "median_B_minus_A_complete_ms": 110.05074999957287,
+      "minimum_ms": -819.895100001304,
+      "maximum_ms": 822.4766999992426,
+      "number_B_faster": 10,
+      "input_token_delta_counts": {
+        "131": 22
+      }
+    }
+  },
+  "review": {
+    "method": "Parent-agent hidden-arm review before unsealing; not human or strictly double blind.",
+    "score_sha256": "89520d17b576508f16d6db48253b8789eb403325d34aa0abe396fb1e1aed409a",
+    "parent_analysis": "parent-review/final-analysis.json",
+    "parent_analysis_sha256": "58c9fc052c96670ae564c63705db8b7acd8bd6c6374bc094eeca6920dc6f9602",
+    "worker_reconciliation": "worker-reconciliation-v2.json",
+    "worker_reconciliation_sha256": "cc9f86d2a68e5fc0c605edeaf1b082555ecd5bd25580468a4bcd9915df764e78",
+    "offline_tests_passed": 10,
+    "fake_total_calls": 60,
+    "frozen_files_independently_checked": 71,
+    "preexisting_worktree_files_unchanged": 68
+  },
+  "archive": {
+    "published": false,
+    "relative_to_Amadeus_checkout": "build/memory-heldout-evidence-use/heldout-evidence-use-evidence-v1.zip",
+    "sha256": "faeea0f7210c66433f977373f68d72f025fdf2a671fecbf76c09cf602431b535",
+    "bytes": 2093122,
+    "members": 544,
+    "internal_manifest": "heldout-evidence-use-evidence-v1-manifest.json",
+    "internal_manifest_sha256": "3b3168e4d764b431080eaa9789de91b7b36bf7e5a6fc6c479c15b8df98ed6561",
+    "all_member_sidecar": "heldout-evidence-use-evidence-v1-members.json",
+    "all_member_sidecar_sha256": "53a3a6c56308d51bd5c1d2ff9ec660c00cd344f48145a95050fc975b15b2bf10",
+    "parent_verified_crc_member_lengths_and_sha256": 544,
+    "raw_requests_and_responses": 56,
+    "note": "Raw synthetic evidence remains local; archive does not authorize another execution."
+  }
+}

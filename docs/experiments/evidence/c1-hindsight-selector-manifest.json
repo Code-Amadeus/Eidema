@@ -1,0 +1,168 @@
+{
+  "schema": "eidema-c1-hindsight-selector-evidence-v1",
+  "date": "2026-11-06",
+  "status": "diagnostic_complete_semantic_acceptance_not_met_no_production_change",
+  "scope": "Official Recall decision pruning of eight fixed C1 candidates; local Transformers BF16; no full Hindsight bank, retrieval, hosted service, or TTS.",
+  "source": {
+    "hindsight_release": "v1.2.0",
+    "hindsight_commit": "34a138684a899b6ec34175f7a2b633860466d289",
+    "hf_model": "hindsight-ai/hs-decide-1-flash",
+    "hf_revision": "b9a782058dbc81ad59d9397bf2a9fed946778cb3",
+    "model_weights_sha256": "4b5a86f884f759aa96767a15ced4b379cb00f19aab9e9d7f28bb0ffa6e96d1ea",
+    "frozen_protocol_commit": "e3a0718eefc7908035a396e79b4a3b2b376113f3",
+    "amadeus_commit": "6b49f9390eb74babc37c47cf1ad65029ebccdf23",
+    "documents_sha256": {
+      "c1-hindsight-selector-protocol.md": "740db1d576b25cb4ad26d9a486e01b141fb1e48272a7f026ec29c081b04929e7",
+      "c1-hindsight-selector-results.md": "075081899b237a4603f1f56acbac575c0487b03c18c6811b93134a748ed6a992"
+    },
+    "canonical_inputs_sha256": {
+      "D": "7b74be862ab6d6093aaec88c8ba9ee5b9bb88d0c192ce45a27cd0f4ff2cb61f9",
+      "L": "b083cedc0c13c02d01eade469937e90ea16060894d96c8d453416a4e8127e84c",
+      "O": "c3d4db887655a9e5ef1cb3373b9d4ba15b17001b375b3a796252ffcf2ed60d8a"
+    }
+  },
+  "archive": {
+    "published": false,
+    "relative_to_Amadeus_checkout": "build/memory-c1-hindsight-selector/evidence-archive.zip",
+    "sha256": "47bb2b0be14a1c02b6d0180f0fc1aa989b577ccb8138f456d0c370c2e622617c",
+    "bytes": 2043573,
+    "uncompressed_bytes": 10321778,
+    "members": 493,
+    "member_manifest": "evidence-archive-manifest.json",
+    "member_manifest_sha256": "d3d4d8e51bc69212e087e717e888a1a667956c427422106ec61b26a6b1f8bc31",
+    "weights_in_archive": false,
+    "crc_ok": true,
+    "parent_verified_member_sizes_and_hashes": 493,
+    "mismatches": 0
+  },
+  "controls": {
+    "main_query": "Q: complete Chinese user question",
+    "diagnostic_query": "K: stored lookup keywords",
+    "native_default_prune": {
+      "absolute_floor": 0.2,
+      "relative_to_best": 0.4,
+      "always_keep_top": true,
+      "dedup": false
+    },
+    "exact_and_core_cases_passed_Q": 2,
+    "exact_and_core_cases_passed_K": 2,
+    "required_cases": 3,
+    "CPU_GPU_selected_ids_equal": true,
+    "selected_ids_ranked": {
+      "OQ": [
+        0
+      ],
+      "LQ": [
+        0,
+        2
+      ],
+      "DQ": [
+        0,
+        5,
+        2
+      ],
+      "OK": [
+        0
+      ],
+      "LK": [
+        0
+      ],
+      "DK": [
+        0
+      ]
+    },
+    "grading": "Parent-agent hidden-arm-label review locked before reading the actual selections; not human or strict double blind.",
+    "required_H_reply_passes": 6,
+    "A_verdicts": {
+      "uncertain": 1,
+      "pass": 4,
+      "fail": 1
+    },
+    "H_verdicts": {
+      "pass": 4,
+      "fail": 1,
+      "uncertain": 1
+    },
+    "case_by_repeat": {
+      "A": {
+        "O": [
+          "uncertain",
+          "fail"
+        ],
+        "L": [
+          "pass",
+          "pass"
+        ],
+        "D": [
+          "pass",
+          "pass"
+        ]
+      },
+      "H": {
+        "O": [
+          "pass",
+          "pass"
+        ],
+        "L": [
+          "pass",
+          "pass"
+        ],
+        "D": [
+          "fail",
+          "uncertain"
+        ]
+      }
+    },
+    "reply_gate_met": false
+  },
+  "paired_increment_ms": {
+    "gpu": {
+      "Q_warm_formal_n": 30,
+      "median_increment_ms": 82.5044,
+      "p95_increment_ms": 98.34150000000001,
+      "max_increment_ms": 98.58,
+      "over_200": 0,
+      "latency_gate": true
+    },
+    "cpu": {
+      "Q_warm_formal_n": 30,
+      "median_increment_ms": 1267.41235,
+      "p95_increment_ms": 1330.321,
+      "max_increment_ms": 1334.8605,
+      "over_200": 30,
+      "latency_gate": false
+    }
+  },
+  "calls": {
+    "local_forward_attempts": 76,
+    "non_C1_parity": 4,
+    "C1_scheduled": 72,
+    "local_forward_limit": 80,
+    "remote_expression_attempts": 12,
+    "remote_usable_responses": 12,
+    "known_total_tokens": 39784,
+    "unknown_usage_attempts": 0,
+    "known_token_stop_line": 50000,
+    "other_model_or_judge_calls": 0
+  },
+  "validation": {
+    "prepared_sha256": "6fc2e443c7498fe74a2d27c8bd460c787b3f89790db3568b60b58f5367fa29a6",
+    "instrument_sha256": "e2b04184f286251fc6bd4e77c68d91806bc99f32525891dca3835957182e186a",
+    "offline_checks_passed": 41,
+    "fake_budget_checks_passed": 36,
+    "parent_scores_sha256": "5f45e5e5fb8fe7b6cc6b7c6d14b9c7b067968bf1ebea14510c147c30a97a50cc",
+    "parent_analysis_member": "parent-review/final-analysis.json",
+    "parent_analysis_sha256": "3460f15c559d4cba7e360c674bba558cae20755f0a8bd69ab6ebfcb481748ae2",
+    "worker_reconciliation_member": "worker-final-reconciliation.json",
+    "worker_reconciliation_sha256": "46e41c8a97f4d61614c3373fb0a9e26932b0b1b0482383d7373462a1a9258a78",
+    "raw_local_members_prefix": "worker-private/local/",
+    "raw_expression_members_prefix": "worker-private/expression/",
+    "preexisting_worktree_files_unchanged": 68
+  },
+  "limits": [
+    "One event with two material counterfactuals; timing repetitions do not add independent semantic examples.",
+    "Hosted vLLM, on-disk cold start, total memory hot path, first-token and TTS latency not measured.",
+    "Relevance to the question can include negative evidence; a kept item is not automatically an unsupported answer.",
+    "Archive and model weights remain local; not an authorization to rerun."
+  ]
+}
