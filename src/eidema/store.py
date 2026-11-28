@@ -319,14 +319,13 @@ class MemoryStore:
                 before += "ALTER TABLE candidates ADD COLUMN reformation_event_id INTEGER REFERENCES reformation_events(event_id);\n"
             if version is not None and version < 18:
                 before += "ALTER TABLE operations ADD COLUMN formation_task_id TEXT REFERENCES formation_tasks(task_id);\n"
-            # One-time physical metadata upgrade. Early unsealed research17
-            # had only the semantic version guard, so inspect that actual layout
-            # too; current17 opens never repeat the terminal-history backfill.
+            # Restore the terminal order when upgrading a legacy layout.
+            # Early schema 17 builds can still lack the physical column.
             maintenance_order_missing = (version in (13, 14, 15, 16, 17)
                 and "maintenance_completion_order" not in {r[1] for r in self._db.execute("PRAGMA table_info(formation_tasks)")})
             if maintenance_order_missing:
                 before += "ALTER TABLE formation_tasks ADD COLUMN maintenance_completion_order INTEGER;\n"
-            if version not in (17, 18, 19) or maintenance_order_missing:
+            if maintenance_order_missing or (version is not None and version < 17):
                 # Public legacy warm maintenance has a last attempt and owns
                 # its stream until terminal. Final-attempt order therefore
                 # reconstructs old completion order once, independent of clocks
@@ -351,7 +350,7 @@ WHERE task_id IN (SELECT task_id FROM completed);
                 self._db.execute("PRAGMA legacy_alter_table=ON")
             try:
                 self._db.executescript("BEGIN IMMEDIATE;\n" + before + schema + after + "\nUPDATE store_state SET schema_version=20 WHERE singleton=1;")
-                if version != 19 and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                if (version is None or version < 19) and self._db.execute("PRAGMA foreign_key_check").fetchone() is not None:
                     raise MemoryValidationError("migration_foreign_key_failure")
                 self._db.execute("COMMIT")
             except BaseException:

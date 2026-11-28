@@ -1,7 +1,6 @@
 """Deterministic scheduler contracts. Providers/embeddings are synthetic only."""
-from dataclasses import replace
 from contextlib import closing
-import sqlite3
+from dataclasses import replace
 import sqlite3
 
 import pytest
@@ -168,6 +167,7 @@ def test_schema19_legacy_scheduler_import_preserves_pending_work_once(tmp_path):
             old.commit()
     finally:
         r.close()
+
     legacy_bytes = legacy.read_bytes()
     with closing(sqlite3.connect(core)) as old, old:
         old.execute("DROP TABLE eidema_runtime_lanes")
@@ -198,6 +198,46 @@ def test_schema19_legacy_scheduler_import_preserves_pending_work_once(tmp_path):
         assert legacy.read_bytes() == legacy_bytes and not tuple(r.db.execute("PRAGMA foreign_key_check"))
     finally:
         r.close()
+
+
+def test_reopening_schema20_preserves_the_resolved_maintenance_cursor(tmp_path, monkeypatch):
+    path = tmp_path / "memory.sqlite"
+    with MemoryStore(path) as store:
+        maintenance = Maintenance(store)
+        maintenance.register_stream(ACCESS, "stream", SCOPE)
+        # Durable completion order is independent of the attempts' physical
+        # rowids. Use the opposite insertion order to distinguish the two.
+        store._db.executemany(
+            "INSERT INTO formation_tasks(task_id,stream_id,pipeline_version,cursor_before,cursor_after,state,"
+            "max_attempts,current_attempt_id,reformation_key,maintenance_completion_order) "
+            "VALUES(?,'stream','pipeline',0,0,'done',1,?,?,?)",
+            (("first", "attempt-first", "quote-gap-repair-v1:first", 1),
+             ("second", "attempt-second", "quote-gap-repair-v1:second", 2)),
+        )
+        store._db.execute("INSERT INTO maintenance_budgets VALUES('window',0,100,2,0,0,0)")
+        store._db.executemany(
+            "INSERT INTO formation_attempts(attempt_id,task_id,reservation_key,window_id,reserved_input_tokens,"
+            "reserved_output_tokens,reserved_cost_units,outcome,reserved_at_ms) "
+            "VALUES(?,?,'initial','window',0,0,0,'no_candidates',0)",
+            (("attempt-second", "second"), ("attempt-first", "first")),
+        )
+        pending = maintenance.list_resolved_maintenance_tasks(ACCESS, "stream", "pipeline", after_task_id="first")
+        assert [task.task_id for task in pending] == ["second"]
+
+    statements = []
+    connect = sqlite3.connect
+
+    def trace_connect(*args, **kwargs):
+        db = connect(*args, **kwargs)
+        db.set_trace_callback(statements.append)
+        return db
+
+    monkeypatch.setattr(sqlite3, "connect", trace_connect)
+    with MemoryStore(path) as reopened:
+        resumed = Maintenance(reopened).list_resolved_maintenance_tasks(
+            ACCESS, "stream", "pipeline", after_task_id="first")
+        assert [task.task_id for task in resumed] == ["second"]
+    assert not any(sql.strip().lower() == "pragma foreign_key_check" for sql in statements)
 
 
 def test_successive_sparse_batches_each_receive_a_fresh_quiet_interval(r):
