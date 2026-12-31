@@ -56,6 +56,9 @@ class LookupPack:
     current: object | None
     max_tokens: int = 1024
     answer_time: dict | None = None
+    # One immutable selection, owned by this answer. Never reconstructed from a role action.
+    deferred_group: tuple[SourceInput, ...] = ()
+    compact: bool = False
 
 
 class LookupAssembly(NamedTuple):
@@ -295,6 +298,24 @@ class LookupEngine:
         signatures = self.require_reads(access, prior, view)
         roots = tuple(group.reference for group in package.groups)
         anchor, visited, state_change = None, (), None
+        deferred = (package.deferred_group if user_requested and (action is None or "query" in action)
+                    and required_originals is None else ())
+        if deferred:
+            if not set(deferred).issubset(prior.sources):
+                raise MemoryConflict("missing_selector_dependencies")
+            additions = tuple(pin for pin in deferred if pin not in package.records)
+            proposed = (*roots, *additions)
+            if not additions or len(proposed) > REPLY_LIMIT or any(
+                    pin.source == package.current for pin in additions):
+                return None, signatures
+            result = self._pack(access, proposed, view, counter, max_tokens=1536)
+            if not _delivered(result, proposed):
+                return None, signatures
+            change = self._package(access, package.current, result, view, payload["coverage"],
+                                   counter, method, prior=prior, max_tokens=1536)
+            return change, change.signatures
+        if action is None:
+            raise MemoryValidationError("invalid_request")
         if required_originals is not None:
             # Each nomination comes from the existing authorized source lookup,
             # independently of the role action and its serializable parameters.
@@ -494,6 +515,34 @@ def _wide_choice(lookup, access, ranked, originals, view, baseline_reads, questi
             scores[pin] = match.chunk_scores
     if len(scores) <= len(originals) or tuple(scores)[:len(originals)] != tuple(originals):
         return None
+    extra, via = {}, []
+    for anchor in tuple(scores)[:ORIGINAL_LIMIT]:
+        for direction in ("previous", "next"):
+            parent, window, crossed = anchor, [], []
+            for _ in range(2):
+                pin, path = lookup._neighbor(access, view, parent, direction)
+                if pin is None or any(p.source == ranked.current or p.recorded_at_ms > cutoff
+                                      for p in (pin, *path)):
+                    break
+                crossed.extend(path)
+                if pin not in scores and pin not in extra:
+                    # A neighbor outside the semantic pool has no scored chunks.
+                    # Only a complete preview can be nominated from position alone.
+                    if len(view.read(pin, discoverable=True).text.encode("utf8")) > EXCERPT_BYTES:
+                        break
+                    window.append(pin)
+                parent = pin
+            if window and len(extra) + len(window) <= 2 * ORIGINAL_LIMIT:
+                extra.update(dict.fromkeys(window))
+                via.extend(crossed)
+    if extra:
+        dependencies = replace(baseline_reads, sources=tuple(dict.fromkeys((*baseline_reads.sources, *via))))
+        extended = {**scores, **extra}
+        plan = _render_choice(lookup, access, extended, view, dependencies, question, cutoff,
+                              scores=extended, split_passage=split_passage)
+        if plan is not None:
+            return plan
+        # The preview byte ceiling must never evict the initial candidate pool.
     return _render_choice(lookup, access, scores, view, baseline_reads, question, cutoff,
                           scores=scores, split_passage=split_passage)
 
@@ -551,7 +600,7 @@ def _render_choice(lookup, access, originals, view, baseline_reads, question, cu
     return ExcerptChoicePlan(aliases, messages, reads, signatures)
 
 
-def requested_pins(proposal, aliases):
+def _requested_groups(proposal, aliases):
     if not isinstance(proposal, str) or len(proposal) > 4096:
         return ()
 
@@ -578,7 +627,24 @@ def requested_pins(proposal, aliases):
             return ()
         ordered.extend(group)
     ids = tuple(dict.fromkeys(ordered))
-    return tuple(aliases[ref] for ref in ids) if len(ids) <= REPLY_LIMIT else ()
+    return tuple(tuple(aliases[ref] for ref in group) for group in groups) if len(ids) <= REPLY_LIMIT else ()
+
+
+def _unique_pins(groups):
+    return tuple(dict.fromkeys(p for group in groups for p in group))
+
+
+def requested_pins(proposal, aliases):
+    return _unique_pins(_requested_groups(proposal, aliases))
+
+
+def _delivered(result, wanted):
+    return result.record_inputs == wanted and all(g.status == "complete" for g in result.groups)
+
+
+def _only_budget(result):
+    return any(g.code == "payload_budget" for g in result.groups) and all(
+        g.status == "complete" or g.code == "payload_budget" for g in result.groups)
 
 
 def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: ExcerptChoicePlan, proposal, counter, method) -> LookupAssembly:
@@ -587,15 +653,55 @@ def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: Excer
     reads = lookup.capture(access, choice.reads)
     signatures = lookup.require_reads(access, reads, view)
     fallback = baseline._replace(read_set=reads, signatures=signatures)
-    wanted = requested_pins(proposal, choice.aliases)
+    groups = _requested_groups(proposal, choice.aliases)
+    wanted = _unique_pins(groups)
     if not wanted or wanted == tuple(group.reference for group in baseline.pack.groups):
         return fallback
     packed = lookup._pack(access, wanted, view, counter)
-    if tuple(packed.record_inputs) != wanted or any(group.status != "complete" for group in packed.groups):
-        return fallback
+    compact = False
+    deferred = ()
+    if not _delivered(packed, wanted):
+        if not _only_budget(packed):
+            return fallback
+        def compact_counter(raw):
+            return counter(json.dumps(json.loads(raw), ensure_ascii=False, separators=(",", ":")))
+        compact = True
+        packed = lookup._pack(access, wanted, view, compact_counter)
+        if not _delivered(packed, wanted):
+            if not _only_budget(packed):
+                return fallback
+            # Preserve selector order, with each group all-or-nothing. A shared
+            # source may be included by a different, independently complete group.
+            kept = ()
+            for group in groups:
+                union = _unique_pins((kept, group))
+                if union == kept:
+                    continue
+                candidate = lookup._pack(access, union, view, compact_counter)
+                if _delivered(candidate, union):
+                    kept, packed = union, candidate
+                elif not _only_budget(candidate):
+                    return fallback
+            if not kept:
+                # Retain the highest-ranked independent original only when the
+                # nominated group fits alongside it under the second-read cap.
+                kept = baseline.pack.records[:1]
+                if not kept or kept[0] in wanted:
+                    return fallback
+                candidate = (*kept, *groups[0])
+                if len(candidate) > REPLY_LIMIT or not _delivered(
+                        lookup._pack(access, candidate, view, counter, max_tokens=1536), candidate):
+                    return fallback
+                packed = lookup._pack(access, kept, view, compact_counter)
+                if not _delivered(packed, kept):
+                    return fallback
+            deferred = next((g for g in groups if not set(g).issubset(kept)), ())
     coverage = {k:v for k,v in baseline.payload["coverage"].items() if k != "context_budget"}
-    return lookup._package(
-        access, baseline.pack.current, packed, view, coverage, counter, method, prior=reads)
+    selected = lookup._package(access, baseline.pack.current, packed, view, coverage,
+                              compact_counter if compact else counter, method, prior=reads)
+    if compact:
+        selected = selected._replace(pack=replace(selected.pack, deferred_group=deferred, compact=True))
+    return selected
 
 
 def serialize_reference(value):
