@@ -710,8 +710,6 @@ def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: Excer
                     return fallback
             prefix = kept
             if not kept:
-                if not baseline.pack.records or baseline.pack.records[0] in wanted:
-                    return fallback
                 # Attribution applies only to this automatic selection. Never
                 # seed it with an unresolved record or part of a joint group.
                 # A whole deferred group can stand alone if no prefix qualifies.

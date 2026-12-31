@@ -4,7 +4,7 @@ import json
 import pytest
 
 from eidema import LookupEngine, SourceContent, SourceSpan
-from eidema.lookup import RankedLookup, apply_excerpt_choice
+from eidema.lookup import RankedLookup, apply_excerpt_choice, requested_pins
 from test_retrieval import ACCESS, cache, setup as setup
 
 
@@ -105,16 +105,39 @@ def test_no_deliverable_selection_preserves_the_baseline(setup):
     assert not selected.pack.deferred_group
 
 
+@pytest.mark.parametrize("ranking", ["ABC", "BAC", "CAB"])
 @pytest.mark.parametrize("independent", ["D", ""])
-def test_unresolved_original_cannot_seed_a_deferred_group(setup, independent):
-    # The baseline includes B, but showing B without C would split the group.
-    costs = {key: 100 for key in "A" + independent}
-    costs.update(B=550, C=550)
+def test_only_independent_records_can_seed_a_deferred_group(setup, independent, ranking):
+    # The baseline includes A and one member of BC, in either order.
+    costs = {key: 550 if key in "BC" else 100 for key in ranking + independent}
     selected, supplement = select(setup, costs, ["BC"], unresolved="A")
     assert records(selected) == independent
     updated = supplement(None)
     assert records(updated) == independent + "BC"
     assert {pin.source.record_key for pin in updated.read_set.sources} == set(costs)
+
+
+@pytest.mark.parametrize("prefix, group", [("", "BCDEFGHI"), ("A", "BCDEFGH")])
+def test_deferred_read_can_deliver_exactly_eight_originals(setup, prefix, group):
+    costs = dict.fromkeys(prefix + group, 160)
+    selected, supplement = select(setup, costs, [group])
+    assert records(selected) == prefix
+    updated = supplement(None)
+    assert records(updated) == prefix + group
+    assert updated.payload["coverage"]["context_budget"]["used_tokens"] == 1280
+
+
+def test_prefix_counts_toward_the_eight_original_followup_limit(setup):
+    # All nine would fit in 1,440 tokens. The independent prefix takes one slot.
+    selected, _ = select(setup, dict.fromkeys("ABCDEFGHI", 160), ["BCDEFGHI"])
+    assert not selected.pack.deferred_group
+    assert records(selected) == "ABCDEF"
+
+
+def test_selector_eight_original_limit_counts_distinct_ids_and_skips_whole_groups():
+    aliases = {key: key for key in "ABCDEFGHI"}
+    proposal = json.dumps({"groups": [list("ABCDEFG"), ["G", "H", "I"], ["G", "I"]]})
+    assert requested_pins(proposal, aliases) == tuple("ABCDEFGI")
 
 
 def test_unresolved_original_can_still_be_found_by_a_new_query(setup):

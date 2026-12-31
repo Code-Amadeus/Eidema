@@ -40,10 +40,11 @@ contained those originals. Independent originals remain eligible for release.
 When compact JSON still exceeds the first budget, the SDK keeps whole groups
 in selector order. For an explicit user lookup it can defer the first remaining
 group that fits alongside the visible originals under the 1,536-token limit.
-If no group fits initially and the top baseline original is outside the
-selection, the SDK tries an independent baseline original as a prefix.
-It skips aliases marked `unresolved` by this proposal and all members of
-the selected groups. If none qualifies, the first pack can have no records
+If no group fits initially, the SDK looks through the baseline in rank order
+for one independent original to use as a prefix. It skips all members of the
+selected groups and aliases marked `unresolved` by this proposal. The prefix
+counts toward the limit of eight distinct originals in the follow-up.
+If none qualifies, the first pack can have no records
 and a complete `deferred_group`. The Host can skip drafting from an empty
 pack and call `supplement` with `user_requested=True` and `action=None` to
 revalidate and deliver that group using the single follow-up read. Use
