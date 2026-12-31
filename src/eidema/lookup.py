@@ -606,9 +606,10 @@ def _render_choice(lookup, access, originals, view, baseline_reads, question, cu
     return ExcerptChoicePlan(aliases, messages, reads, signatures)
 
 
-def _requested_groups(proposal, aliases):
+def _parse_choice(proposal, aliases):
+    """Resolve both parts of one proposal against the same preview aliases."""
     if not isinstance(proposal, str) or len(proposal) > 4096:
-        return ()
+        return (), ()
 
     def unique_fields(fields):
         result = dict(fields)
@@ -619,29 +620,29 @@ def _requested_groups(proposal, aliases):
     try:
         value = json.loads(proposal, object_pairs_hook=unique_fields)
     except (ValueError, RecursionError):
-        return ()
+        return (), ()
     if not isinstance(value, dict) or set(value) not in ({"groups"}, {"unresolved", "groups"}):
-        return ()
+        return (), ()
     unresolved = value.get("unresolved", [])
     if (not isinstance(unresolved, list) or len(unresolved) > REPLY_LIMIT
             or any(not isinstance(ref, str) or ref not in aliases for ref in unresolved)
             or len(unresolved) != len(set(unresolved))):
-        return ()
+        return (), ()
     groups = value["groups"]
     if not isinstance(groups, list) or not 1 <= len(groups) <= REPLY_LIMIT:
-        return ()
+        return (), ()
     kept, ids = [], set()
     for group in groups:
         if (not isinstance(group, list) or not 1 <= len(group) <= REPLY_LIMIT
                 or any(not isinstance(ref, str) or ref not in aliases for ref in group)
                 or len(group) != len(set(group)) or set(unresolved).intersection(group)):
-            return ()
+            return (), ()
         # Count only distinct records, but admit a semantic group as a whole.
         # Continue validating later groups even when no slots remain.
         if len(ids.union(group)) <= REPLY_LIMIT:
             kept.append(tuple(aliases[ref] for ref in group))
             ids.update(group)
-    return tuple(kept)
+    return tuple(kept), tuple(aliases[ref] for ref in unresolved)
 
 
 def _unique_pins(groups):
@@ -649,7 +650,8 @@ def _unique_pins(groups):
 
 
 def requested_pins(proposal, aliases):
-    return _unique_pins(_requested_groups(proposal, aliases))
+    groups, _ = _parse_choice(proposal, aliases)
+    return _unique_pins(groups)
 
 
 def _delivered(result, wanted):
@@ -667,7 +669,7 @@ def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: Excer
     reads = lookup.capture(access, choice.reads)
     signatures = lookup.require_reads(access, reads, view)
     fallback = baseline._replace(read_set=reads, signatures=signatures)
-    groups = _requested_groups(proposal, choice.aliases)
+    groups, unresolved = _parse_choice(proposal, choice.aliases)
     wanted = _unique_pins(groups)
     if not wanted:
         return fallback
@@ -706,11 +708,15 @@ def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: Excer
                     kept, packed = union, candidate
                 elif not _only_budget(candidate):
                     return fallback
-            # If no group fits, try the highest-ranked independent original
-            # as a prefix. Only replace the baseline if a follow-up fits.
-            prefix = kept or baseline.pack.records[:1]
-            if not kept and (not prefix or prefix[0] in wanted):
-                return fallback
+            prefix = kept
+            if not kept:
+                if not baseline.pack.records or baseline.pack.records[0] in wanted:
+                    return fallback
+                # Attribution applies only to this automatic selection. Never
+                # seed it with an unresolved record or part of a joint group.
+                # A whole deferred group can stand alone if no prefix qualifies.
+                prefix = next(((pin,) for pin in baseline.pack.records
+                               if pin not in unresolved and pin not in wanted), ())
             # The only allowed follow-up must be able to deliver the whole
             # group alongside what is already visible, under the actual
             # follow-up serializer. The later read still revalidates it.

@@ -40,12 +40,20 @@ contained those originals. Independent originals remain eligible for release.
 When compact JSON still exceeds the first budget, the SDK keeps whole groups
 in selector order. For an explicit user lookup it can defer the first remaining
 group that fits alongside the visible originals under the 1,536-token limit.
-If no group fits initially, the SDK tries the highest-ranked baseline original
-as a prefix only if it lies outside the selection. If no group fits with that
-prefix, the original baseline stays intact. The Host sends compact JSON when
-`pack.compact` is true. For a nonempty `pack.deferred_group`, the Host can
-call `supplement` with `user_requested=True` and `action=None` to revalidate
-and deliver the group using the single follow-up read.
+If no group fits initially and the top baseline original is outside the
+selection, the SDK tries an independent baseline original as a prefix.
+It skips aliases marked `unresolved` by this proposal and all members of
+the selected groups. If none qualifies, the first pack can have no records
+and a complete `deferred_group`. The Host can skip drafting from an empty
+pack and call `supplement` with `user_requested=True` and `action=None` to
+revalidate and deliver that group using the single follow-up read. Use
+compact JSON when `pack.compact` is true.
+
+The optional `unresolved` list describes uncertain attribution for this
+selection only. A record cannot appear in both lists. An invalid proposal
+or a selection with no deliverable group retains the original baseline.
+The SDK keeps the selector's full read set, including unresolved originals.
+Independent queries can still retrieve them under the usual permissions.
 
 ## Offline ONNX embeddings
 

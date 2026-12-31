@@ -8,7 +8,7 @@ from eidema.lookup import RankedLookup, apply_excerpt_choice
 from test_retrieval import ACCESS, cache, setup as setup
 
 
-def select(setup, costs, groups, *, extra=None):
+def select(setup, costs, groups, *, extra=None, unresolved=()):
     store, maintenance, _, retrieval = setup
     pins, refs = {}, {}
     for name in costs:
@@ -50,11 +50,13 @@ def select(setup, costs, groups, *, extra=None):
                                _original_choice=("question", choices))
     choice, = choices
     names = {pin.source.record_key: alias for alias, pin in choice.aliases.items()}
-    proposal = json.dumps({"groups": [[names[key] for key in group] for group in groups]})
-    selected = apply_excerpt_choice(engine, ACCESS, baseline, choice, proposal, count, "weights")
+    proposal = {"groups": [[names[key] for key in group] for group in groups]}
+    if unresolved:
+        proposal["unresolved"] = [names[key] for key in unresolved]
+    selected = apply_excerpt_choice(engine, ACCESS, baseline, choice, json.dumps(proposal), count, "weights")
 
-    def supplement(action):
-        results = (retrieval.detail(ACCESS, refs[extra]),) if extra else ()
+    def supplement(action, result=extra):
+        results = (retrieval.detail(ACCESS, refs[result]),) if result else ()
         updated, _ = engine.supplement(ACCESS, selected.pack, selected.read_set, action, results,
                                        payload=selected.payload, counter=count, method="weights",
                                        user_requested=True)
@@ -99,5 +101,31 @@ def test_defer_first_deliverable_whole_group(setup, groups):
 
 def test_no_deliverable_selection_preserves_the_baseline(setup):
     selected, _ = select(setup, dict(A=100, B=850, C=850, D=800, E=800), ["BC", "DE"])
+    assert records(selected) == "AB"
+    assert not selected.pack.deferred_group
+
+
+@pytest.mark.parametrize("independent", ["D", ""])
+def test_unresolved_original_cannot_seed_a_deferred_group(setup, independent):
+    # The baseline includes B, but showing B without C would split the group.
+    costs = {key: 100 for key in "A" + independent}
+    costs.update(B=550, C=550)
+    selected, supplement = select(setup, costs, ["BC"], unresolved="A")
+    assert records(selected) == independent
+    updated = supplement(None)
+    assert records(updated) == independent + "BC"
+    assert {pin.source.record_key for pin in updated.read_set.sources} == set(costs)
+
+
+def test_unresolved_original_can_still_be_found_by_a_new_query(setup):
+    selected, supplement = select(setup, dict(A=200, B=300, C=800), ["B"], unresolved="A")
+    assert records(selected) == "B"
+    assert records(supplement({"query": "other subject"}, result="A")) == "BA"
+
+
+@pytest.mark.parametrize("groups", [[], ["A"], ["BC"]])
+def test_unresolved_does_not_filter_the_baseline_on_fallback(setup, groups):
+    # Empty proposal, contradictory proposal, or no deliverable whole group.
+    selected, _ = select(setup, dict(A=100, B=850, C=850), groups, unresolved="A")
     assert records(selected) == "AB"
     assert not selected.pack.deferred_group
