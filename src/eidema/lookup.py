@@ -572,8 +572,10 @@ def _excerpt(text, chunk_scores, split_passage):
 
 def _render_choice(lookup, access, originals, view, baseline_reads, question, cutoff,
                    *, scores=None, split_passage=None):
-    ordered = sorted(dict.fromkeys(originals), key=lambda pin:sha256(
-        (question + pin.source.record_key).encode("utf8")).digest())
+    # A recording timestamp orders the preview, without asserting event
+    # time, adjacency or identity. Retain the opaque tie breaker.
+    ordered = sorted(dict.fromkeys(originals), key=lambda pin:(
+        pin.recorded_at_ms, sha256((question + pin.source.record_key).encode("utf8")).digest()))
     aliases = {f"r{i:02d}": pin for i, pin in enumerate(ordered, 1)}
     rows = []
     for name, pin in aliases.items():
@@ -614,20 +616,28 @@ def _requested_groups(proposal, aliases):
         value = json.loads(proposal, object_pairs_hook=unique_fields)
     except (ValueError, RecursionError):
         return ()
-    if not isinstance(value, dict) or set(value) != {"groups"}:
+    if not isinstance(value, dict) or set(value) not in ({"groups"}, {"unresolved", "groups"}):
+        return ()
+    unresolved = value.get("unresolved", [])
+    if (not isinstance(unresolved, list) or len(unresolved) > REPLY_LIMIT
+            or any(not isinstance(ref, str) or ref not in aliases for ref in unresolved)
+            or len(unresolved) != len(set(unresolved))):
         return ()
     groups = value["groups"]
     if not isinstance(groups, list) or not 1 <= len(groups) <= REPLY_LIMIT:
         return ()
-    ordered = []
+    kept, ids = [], set()
     for group in groups:
         if (not isinstance(group, list) or not 1 <= len(group) <= REPLY_LIMIT
                 or any(not isinstance(ref, str) or ref not in aliases for ref in group)
-                or len(group) != len(set(group))):
+                or len(group) != len(set(group)) or set(unresolved).intersection(group)):
             return ()
-        ordered.extend(group)
-    ids = tuple(dict.fromkeys(ordered))
-    return tuple(tuple(aliases[ref] for ref in group) for group in groups) if len(ids) <= REPLY_LIMIT else ()
+        # Count only distinct records, but admit a semantic group as a whole.
+        # Continue validating later groups even when no slots remain.
+        if len(ids.union(group)) <= REPLY_LIMIT:
+            kept.append(tuple(aliases[ref] for ref in group))
+            ids.update(group)
+    return tuple(kept)
 
 
 def _unique_pins(groups):
@@ -695,7 +705,19 @@ def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: Excer
                 packed = lookup._pack(access, kept, view, compact_counter)
                 if not _delivered(packed, kept):
                     return fallback
-            deferred = next((g for g in groups if not set(g).issubset(kept)), ())
+            # The only allowed follow-up must be able to deliver the whole
+            # group alongside what is already visible, under the actual
+            # follow-up serializer. The later read still revalidates it.
+            for group in groups:
+                proposed = _unique_pins((kept, group))
+                if proposed == kept:
+                    continue
+                preview = lookup._pack(access, proposed, view, counter, max_tokens=1536)
+                if _delivered(preview, proposed):
+                    deferred = group
+                    break
+                if not _only_budget(preview):
+                    return fallback
     coverage = {k:v for k,v in baseline.payload["coverage"].items() if k != "context_budget"}
     selected = lookup._package(access, baseline.pack.current, packed, view, coverage,
                               compact_counter if compact else counter, method, prior=reads)
