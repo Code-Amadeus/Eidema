@@ -32,6 +32,21 @@ source aliases only. The final read set keeps every source sent to the selector,
 including sources left out of its choices. The Host owns sending the request,
 the role prompt, and formatting of the final answer.
 
+In a selector response, each list in `groups` names the originals needed
+together for one fact. A `release_group` request cannot remove one member of
+a fully delivered joint selection, even when the initial ranking already
+contained those originals. Independent originals remain eligible for release.
+
+When compact JSON still exceeds the first budget, the SDK keeps whole groups
+in selector order. For an explicit user lookup it can defer the first remaining
+group that fits alongside the visible originals under the 1,536-token limit.
+If no group fits initially, the SDK tries the highest-ranked baseline original
+as a prefix only if it lies outside the selection. If no group fits with that
+prefix, the original baseline stays intact. The Host sends compact JSON when
+`pack.compact` is true. For a nonempty `pack.deferred_group`, the Host can
+call `supplement` with `user_requested=True` and `action=None` to revalidate
+and deliver the group using the single follow-up read.
+
 ## Offline ONNX embeddings
 
 Install `eidema[onnx]` and construct `eidema.onnx.OnnxTextEmbedder` with local

@@ -83,7 +83,7 @@ coverage before relying on it. See the [note lifecycle API](docs/m1-api.md) and
 
 ## API status
 
-Eidema 0.2.0a3 uses SQLite schema 20. Start with the note lifecycle,
+Eidema 0.2.0a4 uses SQLite schema 20. Start with the note lifecycle,
 scope, retrieval and evidence APIs. Formation, comparison and their scheduler
 are experimental APIs in the 0.x series. The design, experiment, progress and
 review directories contain dated research snapshots. See

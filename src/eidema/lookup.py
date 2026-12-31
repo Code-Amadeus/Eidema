@@ -59,6 +59,9 @@ class LookupPack:
     # One immutable selection, owned by this answer. Never reconstructed from a role action.
     deferred_group: tuple[SourceInput, ...] = ()
     compact: bool = False
+    # Wire groups describe individual originals. A joint selection cannot
+    # release one of its members to make room for a different original.
+    joint_records: frozenset[SourceInput] = frozenset()
 
 
 class LookupAssembly(NamedTuple):
@@ -449,6 +452,7 @@ class LookupEngine:
             pin = group.reference
             if (group.group_id == label and isinstance(pin, SourceInput)
                     and group.sources == (pin.source,) and not group.highlights and pin != anchor
+                    and pin not in package.joint_records
                     and not any(other is not group and pin.source in other.sources for other in package.groups)):
                 return pin
         return None
@@ -665,8 +669,18 @@ def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: Excer
     fallback = baseline._replace(read_set=reads, signatures=signatures)
     groups = _requested_groups(proposal, choice.aliases)
     wanted = _unique_pins(groups)
-    if not wanted or wanted == tuple(group.reference for group in baseline.pack.groups):
+    if not wanted:
         return fallback
+
+    def with_selection(assembly, *, compact=False, deferred=()):
+        visible = set(assembly.pack.records)
+        joint = frozenset(pin for group in groups if len(group) > 1 and visible.issuperset(group)
+                          for pin in group)
+        return assembly._replace(pack=replace(assembly.pack, joint_records=joint,
+                                              deferred_group=deferred, compact=compact))
+
+    if wanted == tuple(group.reference for group in baseline.pack.groups):
+        return with_selection(fallback)
     packed = lookup._pack(access, wanted, view, counter)
     compact = False
     deferred = ()
@@ -692,25 +706,17 @@ def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: Excer
                     kept, packed = union, candidate
                 elif not _only_budget(candidate):
                     return fallback
-            if not kept:
-                # Retain the highest-ranked independent original only when the
-                # nominated group fits alongside it under the second-read cap.
-                kept = baseline.pack.records[:1]
-                if not kept or kept[0] in wanted:
-                    return fallback
-                candidate = (*kept, *groups[0])
-                if len(candidate) > REPLY_LIMIT or not _delivered(
-                        lookup._pack(access, candidate, view, counter, max_tokens=1536), candidate):
-                    return fallback
-                packed = lookup._pack(access, kept, view, compact_counter)
-                if not _delivered(packed, kept):
-                    return fallback
+            # If no group fits, try the highest-ranked independent original
+            # as a prefix. Only replace the baseline if a follow-up fits.
+            prefix = kept or baseline.pack.records[:1]
+            if not kept and (not prefix or prefix[0] in wanted):
+                return fallback
             # The only allowed follow-up must be able to deliver the whole
             # group alongside what is already visible, under the actual
             # follow-up serializer. The later read still revalidates it.
             for group in groups:
-                proposed = _unique_pins((kept, group))
-                if proposed == kept:
+                proposed = _unique_pins((prefix, group))
+                if proposed == prefix or len(proposed) > REPLY_LIMIT:
                     continue
                 preview = lookup._pack(access, proposed, view, counter, max_tokens=1536)
                 if _delivered(preview, proposed):
@@ -718,12 +724,16 @@ def apply_excerpt_choice(lookup, access, baseline: LookupAssembly, choice: Excer
                     break
                 if not _only_budget(preview):
                     return fallback
+            if not kept:
+                if not deferred:
+                    return fallback
+                packed = lookup._pack(access, prefix, view, compact_counter)
+                if not _delivered(packed, prefix):
+                    return fallback
     coverage = {k:v for k,v in baseline.payload["coverage"].items() if k != "context_budget"}
     selected = lookup._package(access, baseline.pack.current, packed, view, coverage,
                               compact_counter if compact else counter, method, prior=reads)
-    if compact:
-        selected = selected._replace(pack=replace(selected.pack, deferred_group=deferred, compact=True))
-    return selected
+    return with_selection(selected, compact=compact, deferred=deferred)
 
 
 def serialize_reference(value):
