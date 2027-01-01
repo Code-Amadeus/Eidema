@@ -436,7 +436,7 @@ unknown irreversible exclusions. The Host owns those recovery decisions.
 
 ## SQLite schema and read-only Host recovery
 
-Eidema 0.2.0a3 creates schema 20 and upgrades schemas 1 through 19 in place.
+Eidema 0.2.0a6 creates schema 20 and upgrades schemas 1 through 19 in place.
 Version 20 adds two scheduler checkpoint tables. Existing source policies,
 notes, candidates, receipts and embeddings retain the same identities. The
 stdlib-only [policy metadata reader](../src/eidema/policy_metadata.py) can read

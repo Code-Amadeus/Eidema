@@ -32,6 +32,30 @@ source aliases only. The final read set keeps every source sent to the selector,
 including sources left out of its choices. The Host owns sending the request,
 the role prompt, and formatting of the final answer.
 
+In a selector response, each list in `groups` names the originals needed
+together for one fact. A `release_group` request cannot remove one member of
+a fully delivered joint selection, even when the initial ranking already
+contained those originals. Independent originals remain eligible for release.
+
+When compact JSON still exceeds the first budget, the SDK keeps whole groups
+in selector order. For an explicit user lookup it can defer the first remaining
+group that fits alongside the visible originals under the 1,536-token limit.
+If no group fits initially, the SDK looks through the baseline in rank order
+for one independent original to use as a prefix. It skips all members of the
+selected groups and aliases marked `unresolved` by this proposal. The prefix
+counts toward the limit of eight distinct originals in the follow-up.
+If none qualifies, the first pack can have no records
+and a complete `deferred_group`. The Host can skip drafting from an empty
+pack and call `supplement` with `user_requested=True` and `action=None` to
+revalidate and deliver that group using the single follow-up read. Use
+compact JSON when `pack.compact` is true.
+
+The optional `unresolved` list describes uncertain attribution for this
+selection only. A record cannot appear in both lists. An invalid proposal
+or a selection with no deliverable group retains the original baseline.
+The SDK keeps the selector's full read set, including unresolved originals.
+Independent queries can still retrieve them under the usual permissions.
+
 ## Offline ONNX embeddings
 
 Install `eidema[onnx]` and construct `eidema.onnx.OnnxTextEmbedder` with local
